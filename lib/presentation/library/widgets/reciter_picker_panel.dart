@@ -25,6 +25,50 @@ class ReciterPickerPanel extends ConsumerStatefulWidget {
 
 class _ReciterPickerPanelState extends ConsumerState<ReciterPickerPanel> {
   String _query = '';
+  int _selectedIndex = -1;
+  late final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  final _keys = <int, GlobalKey>{};
+
+  GlobalKey _keyFor(int id) => _keys.putIfAbsent(id, GlobalKey.new);
+
+  /// Keeps the keyboard-highlighted row on screen, scrolling only when it
+  /// reaches an edge ([down] = moving down the list). A row far off screen
+  /// isn't built yet (the list is lazy): jump near it first, then align.
+  void _scrollToSelected(
+    List<Object> rows,
+    Reciter target, {
+    required bool down,
+    bool retried = false,
+  }) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      final ctx = _keys[target.id]?.currentContext;
+      if (ctx == null) {
+        final i = rows.indexOf(target);
+        if (i < 0 || retried) return;
+        final pos = _scroll.position;
+        _scroll.jumpTo(
+          (pos.maxScrollExtent * i / rows.length).clamp(0, pos.maxScrollExtent),
+        );
+        return _scrollToSelected(rows, target, down: down, retried: true);
+      }
+      Scrollable.ensureVisible(
+        ctx,
+        duration: AppMotion.fast,
+        curve: AppMotion.emphasized,
+        alignmentPolicy: down
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
 
   void _pick(Reciter r) {
     ref.read(playerProvider.notifier).selectReciter(r.id);
@@ -52,6 +96,12 @@ class _ReciterPickerPanelState extends ConsumerState<ReciterPickerPanel> {
         ..addAll(group);
     }
 
+    // Visible reciters in display order.
+    final visible = [
+      for (final r in rows)
+        if (r is Reciter) r,
+    ];
+
     return FrostedPanel(
       title: l.recitersTitle,
       onClose: widget.onClose,
@@ -66,8 +116,46 @@ class _ReciterPickerPanelState extends ConsumerState<ReciterPickerPanel> {
             ),
             child: SearchField(
               hint: l.recitersSearchHint(player.reciters.length),
-              onChanged: (v) => setState(() => _query = v),
-              onSubmit: () => found.isEmpty ? null : _pick(found.first),
+              onChanged: (v) {
+                setState(() {
+                  _query = v;
+                  _selectedIndex = -1;
+                });
+                if (_scroll.hasClients) _scroll.jumpTo(0);
+              },
+              onArrowDown: () {
+                if (visible.isNotEmpty) {
+                  setState(() {
+                    if (_selectedIndex == -1) {
+                      _selectedIndex = 0;
+                    } else if (_selectedIndex < visible.length - 1) {
+                      _selectedIndex++;
+                    }
+                  });
+                  _scrollToSelected(rows, visible[_selectedIndex], down: true);
+                }
+              },
+              onArrowUp: () {
+                if (visible.isNotEmpty) {
+                  setState(() {
+                    if (_selectedIndex == -1) {
+                      _selectedIndex = visible.length - 1;
+                    } else if (_selectedIndex > 0) {
+                      _selectedIndex--;
+                    }
+                  });
+                  _scrollToSelected(rows, visible[_selectedIndex], down: false);
+                }
+              },
+              onSubmit: () {
+                if (visible.isNotEmpty) {
+                  final idx =
+                      _selectedIndex >= 0 && _selectedIndex < visible.length
+                      ? _selectedIndex
+                      : 0;
+                  _pick(visible[idx]);
+                }
+              },
             ),
           ),
           Expanded(
@@ -82,6 +170,7 @@ class _ReciterPickerPanelState extends ConsumerState<ReciterPickerPanel> {
                     ),
                   )
                 : ListView.builder(
+                    controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(
                       AppSpace.sm,
                       0,
@@ -92,8 +181,13 @@ class _ReciterPickerPanelState extends ConsumerState<ReciterPickerPanel> {
                     itemBuilder: (_, i) => switch (rows[i]) {
                       final SyncQuality q => _GroupHeader(q),
                       final Reciter r => _ReciterRow(
+                        key: _keyFor(r.id),
                         reciter: r,
                         selected: r.id == p.$1,
+                        highlighted:
+                            _selectedIndex >= 0 &&
+                            _selectedIndex < visible.length &&
+                            r == visible[_selectedIndex],
                         glow: glow,
                         onTap: () => _pick(r),
                       ),
@@ -144,14 +238,17 @@ class _GroupHeader extends StatelessWidget {
 
 class _ReciterRow extends StatelessWidget {
   const _ReciterRow({
+    super.key,
     required this.reciter,
     required this.selected,
+    this.highlighted = false,
     required this.glow,
     required this.onTap,
   });
 
   final Reciter reciter;
   final bool selected;
+  final bool highlighted;
   final Color glow;
   final VoidCallback onTap;
 
@@ -162,6 +259,7 @@ class _ReciterRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Pressable(
         selected: selected,
+        highlighted: highlighted,
         onTap: onTap,
         child: Row(
           children: [

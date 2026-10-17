@@ -25,6 +25,7 @@ class SurahPickerPanel extends ConsumerStatefulWidget {
 class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
   static const _rowHeight = 58.0;
   String _query = '';
+  int _selectedIndex = -1;
   late final ScrollController _scroll = ScrollController(
     initialScrollOffset: ((ref.read(playerProvider).surah - 3) * _rowHeight)
         .clamp(0, 1e9),
@@ -34,6 +35,17 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _scrollToIndex(int i) {
+    if (!_scroll.hasClients) return;
+    final target = i * _rowHeight;
+    final viewport = _scroll.position.viewportDimension;
+    if (target < _scroll.offset) {
+      _scroll.jumpTo(target);
+    } else if (target + _rowHeight > _scroll.offset + viewport) {
+      _scroll.jumpTo(target + _rowHeight - viewport);
+    }
   }
 
   List<Surah> _filter(List<Surah> all) {
@@ -88,12 +100,47 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
             child: SearchField(
               hint: l.surahsSearchHint,
               onChanged: (v) {
-                setState(() => _query = v);
+                setState(() {
+                  _query = v;
+                  _selectedIndex = -1;
+                });
                 if (_scroll.hasClients) _scroll.jumpTo(0);
               },
-              onSubmit: () => jump != null
-                  ? _jump(jump.surah.number, jump.verse)
-                  : (list.isEmpty ? null : _pick(list.first)),
+              onArrowDown: () {
+                if (list.isNotEmpty) {
+                  setState(() {
+                    if (_selectedIndex == -1) {
+                      _selectedIndex = 0;
+                    } else if (_selectedIndex < list.length - 1) {
+                      _selectedIndex++;
+                    }
+                  });
+                  _scrollToIndex(_selectedIndex);
+                }
+              },
+              onArrowUp: () {
+                if (list.isNotEmpty) {
+                  setState(() {
+                    if (_selectedIndex == -1) {
+                      _selectedIndex = list.length - 1;
+                    } else if (_selectedIndex > 0) {
+                      _selectedIndex--;
+                    }
+                  });
+                  _scrollToIndex(_selectedIndex);
+                }
+              },
+              onSubmit: () {
+                if (jump != null) {
+                  _jump(jump.surah.number, jump.verse);
+                } else if (list.isNotEmpty) {
+                  final idx =
+                      _selectedIndex >= 0 && _selectedIndex < list.length
+                      ? _selectedIndex
+                      : 0;
+                  _pick(list[idx]);
+                }
+              },
             ),
           ),
           if (jump != null)
@@ -153,6 +200,7 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
                     itemBuilder: (_, i) => _SurahRow(
                       surah: list[i],
                       current: list[i].number == p.$2,
+                      highlighted: i == _selectedIndex,
                       onTap: () => _pick(list[i]),
                     ),
                   ),
@@ -167,11 +215,13 @@ class _SurahRow extends StatelessWidget {
   const _SurahRow({
     required this.surah,
     required this.current,
+    this.highlighted = false,
     required this.onTap,
   });
 
   final Surah surah;
   final bool current;
+  final bool highlighted;
   final VoidCallback onTap;
 
   @override
@@ -182,6 +232,7 @@ class _SurahRow extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         selected: current,
+        highlighted: highlighted,
         child: Row(
           children: [
             Transform.rotate(

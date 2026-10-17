@@ -8,6 +8,7 @@ class Pressable extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.selected = false,
+    this.highlighted = false,
     this.radius = AppRadius.md,
     this.padding = const EdgeInsets.symmetric(
       horizontal: AppSpace.md,
@@ -18,6 +19,7 @@ class Pressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final bool selected;
+  final bool highlighted;
   final double radius;
   final EdgeInsetsGeometry padding;
 
@@ -32,7 +34,9 @@ class _PressableState extends State<Pressable> {
   Widget build(BuildContext context) {
     final bg = widget.selected
         ? context.colors.glassStrong
-        : (_hover ? context.colors.glass : Colors.transparent);
+        : (widget.highlighted || _hover
+              ? context.colors.glass
+              : Colors.transparent);
     return MouseRegion(
       cursor: widget.onTap == null
           ? MouseCursor.defer
@@ -49,9 +53,12 @@ class _PressableState extends State<Pressable> {
             color: bg,
             borderRadius: BorderRadius.circular(widget.radius),
             border: Border.all(
-              color: widget.selected
-                  ? context.colors.stroke
-                  : Colors.transparent,
+              color: widget.highlighted
+                  ? context.colors.accent.withValues(alpha: 0.6)
+                  : (widget.selected
+                        ? context.colors.stroke
+                        : Colors.transparent),
+              width: widget.highlighted ? 1.5 : 1.0,
             ),
           ),
           child: widget.child,
