@@ -108,8 +108,8 @@ To install from the tarball, unpack it and run `./install.sh`
 | Ctrl+Alt+K | Lock / unlock the floating lyrics |
 
 Change any of them in Settings: click a shortcut, then press the new keys.
-Inside the window, Space, the arrows, G (go to verse), S (surahs), R and M
-also work.
+Inside the window, Space, the arrows, G (go to verse), S (surahs), F (reciters),
+H (memorise), L (floating lyrics), W (word meanings), R and M also work.
 
 ## How do I…
 

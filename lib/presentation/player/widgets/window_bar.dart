@@ -161,7 +161,7 @@ class WindowBar extends ConsumerWidget {
                       .open(PlayerPanel.settings),
                 ),
               GlassIconButton(
-                icon: Icons.south_east_rounded,
+                icon: Icons.close_rounded,
                 iconSize: 15,
                 size: 30,
                 tooltip: l.windowHideToTray,

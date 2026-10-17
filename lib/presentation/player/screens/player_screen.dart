@@ -59,6 +59,8 @@ class PlayerScreen extends ConsumerWidget {
                   run(PlayerAction.volumeDown),
               const SingleActivator(LogicalKeyboardKey.keyM): () =>
                   run(PlayerAction.toggleMini),
+              const SingleActivator(LogicalKeyboardKey.keyL): () =>
+                  run(PlayerAction.toggleOverlay),
               const SingleActivator(LogicalKeyboardKey.keyR): () =>
                   run(PlayerAction.cycleRepeat),
               const SingleActivator(LogicalKeyboardKey.keyG): () =>
@@ -67,6 +69,11 @@ class PlayerScreen extends ConsumerWidget {
                   ref.read(panelProvider.notifier).open(PlayerPanel.surahs),
               const SingleActivator(LogicalKeyboardKey.keyF): () =>
                   ref.read(panelProvider.notifier).open(PlayerPanel.reciters),
+              const SingleActivator(LogicalKeyboardKey.keyH): () =>
+                  ref.read(panelProvider.notifier).open(PlayerPanel.hifz),
+              const SingleActivator(LogicalKeyboardKey.keyW): () => ref
+                  .read(settingsProvider.notifier)
+                  .update((s) => s.copyWith(showMeaning: !s.showMeaning)),
             },
             const SingleActivator(LogicalKeyboardKey.escape): () =>
                 panel != PlayerPanel.none
@@ -88,9 +95,16 @@ class PlayerScreen extends ConsumerWidget {
                 children: [
                   const Positioned.fill(child: AuroraBackground()),
                   Positioned.fill(
-                    child: AnimatedSwitcher(
-                      duration: AppMotion.medium,
-                      child: mini ? const _MiniLayout() : const _FullLayout(),
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final isMini = mini || box.maxHeight < 260;
+                        return AnimatedSwitcher(
+                          duration: AppMotion.medium,
+                          child: isMini
+                              ? const _MiniLayout(key: ValueKey('mini'))
+                              : const _FullLayout(key: ValueKey('full')),
+                        );
+                      },
                     ),
                   ),
                   const Positioned.fill(child: VolumeHud()),
@@ -106,41 +120,46 @@ class PlayerScreen extends ConsumerWidget {
 }
 
 class _FullLayout extends ConsumerWidget {
-  const _FullLayout();
+  const _FullLayout({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scale = ref.watch(settingsProvider.select((s) => s.fontScale));
     return LayoutBuilder(
-      builder: (context, box) => Column(
-        children: [
-          const WindowBar(),
-          Expanded(
-            child: MushafFrame(
-              child: VerseStage(
-                // Grows a little with the window, then the user's scale.
-                fontSize: (box.maxWidth / 13).clamp(26.0, 40.0) * scale,
+      builder: (context, box) {
+        if (box.maxHeight < 260) {
+          return const _MiniLayout(key: ValueKey('mini'));
+        }
+        return Column(
+          children: [
+            const WindowBar(),
+            Expanded(
+              child: MushafFrame(
+                child: VerseStage(
+                  // Grows a little with the window, then the user's scale.
+                  fontSize: (box.maxWidth / 13).clamp(26.0, 40.0) * scale,
+                ),
               ),
             ),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpace.sm,
-              AppSpace.xs,
-              AppSpace.sm,
-              AppSpace.md,
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.sm,
+                AppSpace.xs,
+                AppSpace.sm,
+                AppSpace.md,
+              ),
+              child: TransportBar(),
             ),
-            child: TransportBar(),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
 
 /// Just the verse. Controls surface only while the cursor is over it.
 class _MiniLayout extends ConsumerStatefulWidget {
-  const _MiniLayout();
+  const _MiniLayout({super.key});
 
   @override
   ConsumerState<_MiniLayout> createState() => _MiniLayoutState();
