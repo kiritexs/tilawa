@@ -1,0 +1,342 @@
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:screen_retriever/screen_retriever.dart';
+import 'package:window_manager/window_manager.dart';
+
+/// One monitor, as the overlay menu needs it.
+class ScreenInfo {
+  const ScreenInfo({
+    required this.id,
+    required this.number,
+    required this.pixels,
+    required this.primary,
+    required this.workArea,
+    required this.scale,
+  });
+
+  final String id;
+
+  /// 1-based, in the order Windows lists the screens.
+  final int number;
+
+  /// The real resolution, e.g. 2560×1440.
+  final Size pixels;
+
+  /// The main display.
+  final bool primary;
+
+  /// The area outside the taskbar, in this screen's own logical pixels.
+  final Rect workArea;
+
+  /// From this screen's units to the space all screens share: its display
+  /// scaling (1.5 = 150%) on Windows, where each screen has its own logical
+  /// pixels; 1 on macOS and Linux, where they already share one space.
+  final double scale;
+
+  /// [workArea] in the space all screens share.
+  Rect get physical => Rect.fromLTRB(
+    workArea.left * scale,
+    workArea.top * scale,
+    workArea.right * scale,
+    workArea.bottom * scale,
+  );
+}
+
+/// The app's one window: frameless, two sizes, closes to the tray.
+class WindowService with WindowListener {
+  static const fullSize = Size(440, 580);
+  static const miniSize = Size(460, 176);
+  static const _minFull = Size(360, 420);
+  static const _minMini = Size(320, 140);
+  static const overlaySize = Size(880, 170);
+  static const _minOverlay = Size(320, 90);
+
+  /// Where the normal window was before the overlay, to put it back.
+  Rect? _beforeOverlay;
+
+  /// False while the window sits in the tray; animations pause on it.
+  final visible = ValueNotifier<bool>(false);
+
+  Future<void> init({
+    required bool mini,
+    required bool alwaysOnTop,
+    required Color background,
+    bool show = true,
+  }) async {
+    await windowManager.ensureInitialized();
+    final size = mini ? miniSize : fullSize;
+    await windowManager.waitUntilReadyToShow(
+      WindowOptions(
+        title: 'Tilawa',
+        size: size,
+        minimumSize: mini ? _minMini : _minFull,
+        center: true,
+        titleBarStyle: TitleBarStyle.hidden,
+        windowButtonVisibility: false,
+        alwaysOnTop: alwaysOnTop,
+        backgroundColor: background,
+      ),
+      () async {
+        await windowManager.setPreventClose(true);
+        if (!show) return; // starts in the tray
+        await windowManager.show();
+        await windowManager.focus();
+        visible.value = true;
+      },
+    );
+    windowManager.addListener(this);
+  }
+
+  Future<void> show() async {
+    await windowManager.show();
+    await windowManager.focus();
+    visible.value = true;
+  }
+
+  Future<void> hide() async {
+    await windowManager.hide();
+    visible.value = false;
+  }
+
+  Future<void> toggle() async {
+    final shown = await windowManager.isVisible();
+    final focused = shown && await windowManager.isFocused();
+    // Shown but buried under other windows → bring it up, don't hide it.
+    if (shown && focused) {
+      await hide();
+    } else {
+      await show();
+    }
+  }
+
+  Future<void> setMini(bool mini) async {
+    await windowManager.setMinimumSize(mini ? _minMini : _minFull);
+    await windowManager.setSize(mini ? miniSize : fullSize);
+  }
+
+  Future<void> setAlwaysOnTop(bool v) => windowManager.setAlwaysOnTop(v);
+  Future<void> startDragging() => windowManager.startDragging();
+  Future<void> startResizing() =>
+      windowManager.startResizing(ResizeEdge.bottomRight);
+
+  /// Floating lyrics: frameless and see-through, above every window, out
+  /// of the taskbar, near the bottom of the screen. Shown without taking
+  /// focus from whatever the user is doing.
+  ///
+  /// [screenId] picks the monitor (see [screens]); empty or unplugged means
+  /// the one Tilawa's window is on. [frame] is where it was left on that
+  /// screen (see [overlayPlacement]); null = bottom-centre.
+  Future<void> enterOverlay({required String screenId, Rect? frame}) async {
+    _beforeOverlay = await windowManager.getBounds();
+    final screen = await _screenFor(screenId);
+    await windowManager.setAsFrameless();
+    await _optional(() => windowManager.setHasShadow(false));
+    await windowManager.setBackgroundColor(const Color(0x00000000));
+    await windowManager.setSkipTaskbar(true);
+    await windowManager.setAlwaysOnTop(true);
+    await windowManager.setMinimumSize(_minOverlay);
+    if (frame != null) {
+      await _placeRect(screen, frame);
+    } else {
+      await _placeOn(screen, overlaySize);
+    }
+    await windowManager.show(inactive: true);
+    visible.value = true;
+  }
+
+  /// Every connected monitor, in Windows' order.
+  Future<List<ScreenInfo>> screens() async {
+    final all = await screenRetriever.getAllDisplays();
+    final primary = await screenRetriever.getPrimaryDisplay();
+    return [
+      for (final (i, d) in all.indexed)
+        _info(i, d, isPrimary: d.id == primary.id && d.name == primary.name),
+    ];
+  }
+
+  ScreenInfo _info(int i, Display d, {required bool isPrimary}) {
+    final scale = (d.scaleFactor ?? 1).toDouble();
+    return ScreenInfo(
+      id: d.id.isNotEmpty ? d.id : (d.name ?? 'screen-$i'),
+      number: i + 1,
+      pixels: Size(
+        (d.size.width * scale).roundToDouble(),
+        (d.size.height * scale).roundToDouble(),
+      ),
+      primary: isPrimary,
+      workArea: (d.visiblePosition ?? Offset.zero) & (d.visibleSize ?? d.size),
+      scale: _sharedScale(scale),
+    );
+  }
+
+  /// Moves the floating lyrics to [screenId], keeping their size.
+  Future<void> moveOverlayTo(String screenId) async {
+    final screen = await _screenFor(screenId);
+    await _placeOn(screen, await windowManager.getSize());
+  }
+
+  /// Which screen the overlay is on and where, relative to that screen's
+  /// work area in its own logical pixels, so it survives restarts and
+  /// screens being rearranged.
+  Future<({String screenId, Rect frame})> overlayPlacement() async {
+    final all = await screens();
+    final screen = await _screenUnderWindow(all);
+    final k = _windowScale() / screen.scale;
+    final b = await windowManager.getBounds();
+    final origin = screen.physical.topLeft / screen.scale;
+    return (
+      screenId: screen.id,
+      frame: Rect.fromLTWH(
+        b.left * k - origin.dx,
+        b.top * k - origin.dy,
+        b.width * k,
+        b.height * k,
+      ),
+    );
+  }
+
+  /// The screen after the one the window is on now, wrapping round; null
+  /// with a single screen.
+  Future<String?> nextScreenId() async {
+    final all = await screens();
+    if (all.length < 2) return null;
+    final here = all.indexOf(await _screenUnderWindow(all));
+    return all[(here + 1) % all.length].id;
+  }
+
+  Future<ScreenInfo> _screenFor(String id) async {
+    final all = await screens();
+    return all.where((s) => s.id == id).firstOrNull ??
+        await _screenUnderWindow(all);
+  }
+
+  /// The screen holding the centre of the window (or of where the normal
+  /// window was, while the overlay is up); the first one if none does.
+  Future<ScreenInfo> _screenUnderWindow(List<ScreenInfo> all) async {
+    final b = await windowManager.getBounds();
+    final centre = b.center * _windowScale();
+    return all.where((s) => s.physical.contains(centre)).firstOrNull ??
+        all.first;
+  }
+
+  /// Bottom-centre of [screen], like subtitles.
+  Future<void> _placeOn(ScreenInfo screen, Size size) {
+    final area = screen.workArea;
+    return _placeRect(
+      screen,
+      Rect.fromLTWH(
+        (area.width - size.width) / 2,
+        area.height - size.height - 40,
+        size.width,
+        size.height,
+      ),
+    );
+  }
+
+  /// Puts the window at [frame] (relative to [screen]'s work area, in its
+  /// logical pixels), pulled back inside the screen if it hangs off.
+  ///
+  /// window_manager converts coordinates with the scale of the screen the
+  /// window is on *now*, while [ScreenInfo] is in the target screen's own
+  /// scale. So: hop onto the target first, wait for Windows to rescale
+  /// the window, then set the final bounds in that screen's units.
+  Future<void> _placeRect(ScreenInfo screen, Rect frame) async {
+    final area = screen.workArea;
+    final w = frame.width.clamp(
+      _minOverlay.width,
+      math.max(_minOverlay.width, area.width),
+    );
+    final h = frame.height.clamp(
+      _minOverlay.height,
+      math.max(_minOverlay.height, area.height / 2),
+    );
+    final topLeft = Offset(
+      area.left + frame.left.clamp(0, math.max(0, area.width - w)),
+      area.top + frame.top.clamp(0, math.max(0, area.height - h)),
+    );
+    await windowManager.setPosition(topLeft * screen.scale / _windowScale());
+    for (
+      var i = 0;
+      i < 20 && (_windowScale() - screen.scale).abs() > 0.01;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
+    await windowManager.setBounds(topLeft & Size(w.toDouble(), h.toDouble()));
+  }
+
+  /// See [ScreenInfo.scale]: only Windows converts per screen.
+  static double _sharedScale(double s) => Platform.isWindows ? s : 1;
+
+  double _windowScale() =>
+      _sharedScale(PlatformDispatcher.instance.views.first.devicePixelRatio);
+
+  /// Calls that some platforms don't implement (click-through and shadows
+  /// on Linux): skipped there, so the rest of the change still happens.
+  static Future<void> _optional(Future<void> Function() call) async {
+    try {
+      await call();
+    } on MissingPluginException {
+      // not on this platform
+    }
+  }
+
+  /// Linux (window_manager) can't let clicks through a window.
+  bool get canClickThrough => !Platform.isLinux;
+
+  /// macOS (window_manager) can't start a resize from a corner grip.
+  bool get canResizeFromCorner => !Platform.isMacOS;
+
+  /// Clicks pass through the overlay to the windows below while locked.
+  Future<void> setClickThrough(bool on) async {
+    await _optional(() => windowManager.setIgnoreMouseEvents(on));
+    // On Windows, click-through makes the window layered, and a layered
+    // window draws nothing until its alpha is set.
+    if (on && Platform.isWindows) await windowManager.setOpacity(1);
+  }
+
+  /// Back to the normal window, where and how it was.
+  Future<void> exitOverlay({
+    required bool mini,
+    required bool alwaysOnTop,
+    required Color background,
+  }) async {
+    await _optional(() => windowManager.setIgnoreMouseEvents(false));
+    await windowManager.setTitleBarStyle(
+      TitleBarStyle.hidden,
+      windowButtonVisibility: false,
+    );
+    await windowManager.setBackgroundColor(background);
+    await windowManager.setSkipTaskbar(false);
+    await windowManager.setAlwaysOnTop(alwaysOnTop);
+    await windowManager.setMinimumSize(mini ? _minMini : _minFull);
+    final before = _beforeOverlay;
+    if (before != null) {
+      await windowManager.setBounds(before);
+    } else {
+      await windowManager.setSize(mini ? miniSize : fullSize);
+    }
+    await show();
+  }
+
+  Future<void> destroy() async {
+    windowManager.removeListener(this);
+    await windowManager.setPreventClose(false);
+    await windowManager.destroy();
+  }
+
+  @override
+  void onWindowClose() => hide();
+
+  @override
+  void onWindowMinimize() => visible.value = false;
+
+  @override
+  void onWindowRestore() => visible.value = true;
+
+  @override
+  void onWindowFocus() => visible.value = true;
+}

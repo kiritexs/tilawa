@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// The three voices of the app: Qur'anic script, Arabic UI, Latin UI.
+abstract final class AppTypography {
+  /// True while the interface is in a right-to-left language (set by the
+  /// app root). Arabic letters join, so letter-spacing is dropped then.
+  static bool rtl = false;
+
+  /// Qur'anic text in the chosen [face] (bundled, works offline).
+  static TextStyle quran(double size, [QuranFace face = QuranFace.fallback]) =>
+      TextStyle(
+        fontFamily: face.family,
+        fontSize: size * face.sizeScale,
+        height: face.lineHeight,
+      );
+
+  static TextStyle arabicUi(
+    double size, {
+    FontWeight weight = FontWeight.w500,
+    Color? color,
+  }) => GoogleFonts.notoKufiArabic(
+    fontSize: size,
+    fontWeight: weight,
+    height: 1.4,
+    color: color,
+  );
+
+  static TextStyle ui(
+    double size, {
+    FontWeight weight = FontWeight.w500,
+    Color? color,
+    double letterSpacing = 0,
+  }) =>
+      GoogleFonts.manrope(
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        letterSpacing: rtl ? 0 : letterSpacing,
+        height: 1.3,
+      ).copyWith(
+        // Manrope has no Arabic letters: translated labels, reciter and surah
+        // names fall back to Noto Kufi Arabic instead of a system font.
+        fontFamilyFallback: [
+          GoogleFonts.notoKufiArabic(fontWeight: weight).fontFamily!,
+        ],
+      );
+
+  /// Small caps-style overline used for section labels.
+  static TextStyle overline(Color color) =>
+      ui(10.5, weight: FontWeight.w700, color: color, letterSpacing: 1.4);
+}
+
+/// A bundled Qur'an typeface and how it wants to be set. Ids are what the
+/// settings store, so the domain never sees a font name.
+class QuranFace {
+  const QuranFace({
+    required this.id,
+    required this.family,
+    required this.label,
+    required this.note,
+    this.lineHeight = 2.0,
+    this.sizeScale = 1.0,
+    this.waqfScale = 1.0,
+  });
+
+  final String id;
+  final String family;
+  final String label;
+  final String note;
+  final double lineHeight;
+
+  /// Faces differ in apparent size at the same point size.
+  final double sizeScale;
+
+  /// Pause marks (ۖ ۗ ۚ …) drawn this much larger; tiny in some faces.
+  final double waqfScale;
+
+  static const kfgqpc2010 = QuranFace(
+    id: 'kfgqpc-2010',
+    family: 'KFGQPC Hafs 2010',
+    label: 'KFGQPC Hafs (Huda)',
+    note: 'King Fahd Complex, v0.09 — the font Huda uses',
+    waqfScale: 1.3,
+  );
+  static const kfgqpcV22 = QuranFace(
+    id: 'kfgqpc-v22',
+    family: 'KFGQPC Hafs V22',
+    label: 'KFGQPC Hafs V22',
+    note: 'King Fahd Complex, newest official release',
+    waqfScale: 1.15,
+  );
+  static const amiriQuran = QuranFace(
+    id: 'amiri-quran',
+    family: 'Amiri Quran',
+    label: 'Amiri Quran',
+    note: 'Classic Naskh, open licence',
+    lineHeight: 2.05,
+  );
+  static const scheherazadeNew = QuranFace(
+    id: 'scheherazade-new',
+    family: 'Scheherazade New',
+    label: 'Scheherazade New',
+    note: "SIL, very complete Qur'anic marks, open licence",
+    lineHeight: 1.9,
+    sizeScale: 1.08,
+    waqfScale: 1.3,
+  );
+
+  static const all = [kfgqpc2010, kfgqpcV22, amiriQuran, scheherazadeNew];
+  static const fallback = kfgqpc2010;
+
+  static QuranFace byId(String id) =>
+      all.firstWhere((f) => f.id == id, orElse: () => fallback);
+}
