@@ -1,0 +1,4 @@
+# Install torch + torchaudio first, from PyTorch's index for your machine
+# (see README.md), then:  pip install -r requirements.txt
+transformers==5.19.0
+numpy>=2.0
