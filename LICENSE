@@ -1,0 +1,363 @@
+Tilawa Source-Available License
+===============================
+(based on the Kiritex Proprietary Software License)
+
+Copyright (c) 2026 Kiritex.
+All Rights Reserved Worldwide.
+
+Tilawa (تلاوة) is a Windows Qur'an player. This software, together with
+its source code, design, user interface, word-timing tool (tool/stt),
+word-timing data made by that tool (assets/timings), configuration,
+documentation, and every other file in this repository that is not listed
+under Section 5 (collectively, the "Work"), is the proprietary property
+of its author, who publishes under the name "Kiritex" (the "Author"). "You" means any person or entity that accesses, views, clones,
+builds, or otherwise uses the Work.
+
+The Work is published in source-available form so that people can read
+it, build it, and use it for themselves. Public visibility is NOT an
+open-source license and does NOT place the Work in the public domain. The
+Author reserves all rights in and to the Work except those expressly
+granted in Section 2.
+
+The Holy Qur'an itself — its text and its recitation — belongs to no one
+and is not claimed by this LICENSE. See Section 5.
+
+BY ACCESSING, VIEWING, CLONING, BUILDING, OR OTHERWISE USING THE WORK,
+YOU ACKNOWLEDGE THAT YOU HAVE READ AND AGREE TO BE BOUND BY THIS LICENSE.
+IF YOU DO NOT AGREE, YOU MUST NOT ACCESS OR USE THE WORK.
+
+
+1. OWNERSHIP
+------------
+
+The Work is owned exclusively by the Author. All intellectual property
+rights in the Work — including copyright, database rights, design rights,
+moral rights, trade secrets, trade dress, and trademarks — belong solely
+to the Author. The Work is protected worldwide under the Berne Convention
+for the Protection of Literary and Artistic Works, the WIPO Copyright
+Treaty, the TRIPS Agreement, and the national laws of every country in
+which protection is available. Nothing in this LICENSE transfers or
+assigns any ownership, in whole or in part, to anyone.
+
+
+2. PERMITTED USE
+----------------
+
+You MAY, free of charge and without asking:
+
+  (a) Read and study the source code.
+
+  (b) Clone the official repository, build the Work, and install and use
+      it on your own devices for your personal, non-commercial use —
+      including everyday listening and reading.
+
+  (c) Change your own local copy for your personal, non-commercial use
+      (for example to add a reciter or adjust a setting), provided the
+      changed version is never distributed, published, or used by anyone
+      else.
+
+  (d) Run the word-timing tool (tool/stt) to make word timings for your
+      personal, non-commercial use, and offer the timings you make to the
+      official repository (Section 4).
+
+  (e) Quote short excerpts of code (up to 25 lines in total per article,
+      review, or other work) in good-faith commentary, education, or
+      review, provided that clear attribution to "Tilawa by Kiritex
+      (https://kiritex.com)" is given, the excerpt is not the substantive
+      content of your work, and the use is not commercial.
+
+  (f) Link to the official repository and share it with others.
+
+Forks created with GitHub's fork feature, as GitHub's Terms of Service
+allow, may be used only to view the Work and to propose contributions to
+the official repository. They grant no further right: they must not be
+built for, distributed to, or used by anyone else, or published anywhere
+else.
+
+
+3. PROHIBITED USE
+-----------------
+
+Except as expressly allowed in Section 2, you MAY NOT, anywhere in the
+world, in any form or medium, in whole or in part, without the prior
+written permission of the Author:
+
+  (a) Copy, mirror, republish, or redistribute the Work or any
+      substantial portion of it — as source code or as a build, installer,
+      or package — including on another repository or website.
+
+  (b) Publish or distribute the Work, or any modified or rebranded
+      version of it, to any app store, marketplace, package registry,
+      download site, or other platform.
+
+  (c) Sell, sublicense, lease, rent, bundle, or otherwise commercialize
+      the Work, or use it in any commercial product or service.
+
+  (d) Create and distribute derivative works, or reuse the Work's
+      architecture, design system, layout, component anatomy, color
+      tokens, typography, copy, or trade dress as the basis of your own
+      product, project, or service.
+
+  (e) Copy or republish the word-timing data in assets/timings, in whole
+      or in substantial part, outside the Work.
+
+  (f) Train, fine-tune, or otherwise use the Work as input to any
+      machine-learning model, dataset, embedding, or AI system, for any
+      purpose, commercial or non-commercial.
+
+  (g) Strip, remove, alter, or obscure any copyright notice, attribution,
+      branding, or this LICENSE file from any copy or excerpt of the Work.
+
+  (h) Use the name "Tilawa" for a Qur'an or audio application, or the
+      name "Kiritex", the Author's name, or any associated mark or visual
+      identity, in any way that suggests the official app, endorsement,
+      partnership, or origin where none exists.
+
+  (i) Reverse-engineer, decompile, or disassemble any compiled build of
+      the Work published by the Author, or circumvent any technical or
+      license measure that protects it.
+
+Any use of the Work beyond Section 2 requires a separate, written license
+granted by the Author.
+
+
+4. CONTRIBUTIONS, FEEDBACK, AND CONTRIBUTOR LIABILITY
+-----------------------------------------------------
+
+Bug reports and word-timing files are welcome in the official repository
+(see CONTRIBUTING.md). Other code contributions are not solicited; please
+open an issue first. If you submit, propose, push, or otherwise make
+available any contribution — including any code, timing data,
+modification, fix, branch, pull request, feedback, suggestion, or idea
+(a "Contribution") — relating to the Work, then by doing so the following
+apply automatically:
+
+  (a) Assignment of ownership to the Author. You irrevocably and
+      unconditionally assign to the Author, worldwide and in perpetuity,
+      all right, title, and interest — including all copyright and other
+      intellectual property rights — in and to your Contribution, and
+      you, to the fullest extent permitted by law, waive — or, where
+      waiver is not permitted, irrevocably agree never to assert — any
+      moral rights in the Contribution against the Author or the Author's
+      successors, assignees, and licensees. To the extent any such
+      assignment is not legally effective, you grant the Author a
+      perpetual, worldwide, exclusive, irrevocable, royalty-free, fully
+      sublicensable license to use, modify, and exploit the Contribution
+      for any purpose. The Work as a whole, including any incorporated
+      Contribution, remains the sole and exclusive property of the
+      Author. The Author may credit contributors in the Work's
+      documentation but is not obliged to.
+
+  (b) Your warranties. You represent and warrant that the Contribution is
+      your own original work, that you have the full right and authority
+      to submit it, and that it does not infringe, misappropriate, or
+      violate any patent, copyright, trademark, trade secret, or other
+      right of any third party.
+
+  (c) Your sole responsibility and indemnity. You are solely and
+      exclusively responsible and liable for your own Contribution. You
+      agree to defend, indemnify, and hold the Author harmless from and
+      against any claim, demand, loss, damage, cost, or expense
+      (including reasonable legal fees) arising out of or relating to
+      your Contribution, including any allegation that it infringes or
+      misappropriates a third party's rights. The Author bears no
+      responsibility or liability whatsoever for any Contribution.
+
+  (d) No obligation. The Author is under no obligation to review, accept,
+      use, retain, credit, compensate, or keep confidential any
+      Contribution, and may modify, reject, or remove it at any time.
+
+
+5. THE QUR'AN AND THIRD-PARTY COMPONENTS
+----------------------------------------
+
+The following are NOT part of the Work, are not owned by the Author, and
+are not licensed by this LICENSE. Each stays under its own terms, listed
+in THIRD_PARTY_NOTICES.md:
+
+  (a) The text of the Holy Qur'an, its translations and word glosses,
+      which the Work displays as fetched from quran.com.
+
+  (b) The recitation audio, which belongs to the reciters and their
+      publishers and is streamed from its hosts (quran.com,
+      quranicaudio.com, Tarteel). The Work does not include any
+      recording.
+
+  (c) Word timings published by quran.com and by Tarteel's Quranic
+      Universal Library (QUL), which the Work reads at run time.
+
+  (d) The bundled fonts in assets/fonts: the KFGQPC Uthmanic Script HAFS
+      fonts (King Fahd Glorious Qur'an Printing Complex; free to use and
+      distribute, not to be sold or modified; see
+      assets/fonts/LICENSE-KFGQPC.txt), Amiri Quran and Scheherazade New
+      (SIL Open Font License 1.1; see assets/fonts/OFL-*.txt).
+
+  (e) The speech model the word-timing tool downloads
+      (rabah2026/wav2vec2-large-xlsr-53-arabic-quran-v_final,
+      Apache-2.0), and every software library, SDK, and package the Work
+      depends on (MIT, BSD, Apache-2.0, and others).
+
+Nothing in this LICENSE grants additional rights to those components or
+modifies their original licenses. Nothing in this LICENSE restricts
+anyone's use of the Qur'an.
+
+
+6. TRADEMARKS
+-------------
+
+"Kiritex" and the Kiritex wordmark, monogram, and visual identity, and
+the name "Tilawa" with its icon as used for this app, identify the
+Author's work. Use of these names for identification, attribution, or
+critical commentary in good faith is permitted. All other uses —
+including in app names, domain names, project names, social handles, or
+marketing material for a Qur'an or audio application — require explicit
+prior written permission.
+
+
+7. RESERVATION OF RIGHTS
+------------------------
+
+All rights not expressly granted in Section 2 are reserved by the Author.
+No license or right is granted by implication, estoppel, or otherwise
+under any patent, trademark, or other intellectual property right of the
+Author. The Author may change, withdraw, relicense, or stop distributing
+the Work at any time without notice.
+
+
+8. TERMINATION
+--------------
+
+The permissions in Section 2 terminate automatically and immediately,
+without notice, upon any breach of this LICENSE. Upon termination you
+must cease all use of the Work and destroy all copies in your possession
+or control. Sections 1, 3, 4, 5, 6, 7, 9, 11, 12, and 13 survive
+termination.
+
+
+9. ENFORCEMENT
+--------------
+
+Unauthorized use of the Work is a violation of copyright law, trademark
+law, and (where applicable) the terms of this LICENSE. The Author
+reserves the right to pursue all available legal remedies, in any
+jurisdiction where infringement occurs, including (where available) DMCA
+and equivalent takedown notices, cease-and-desist demands, statutory and
+actual damages, account of profits, injunctive relief, and recovery of
+legal fees, against any party found in violation.
+
+If you discover unauthorized copies, derivatives, or redeployments of the
+Work, please report them to: kiritex@spacie.net
+
+
+10. PERMISSION REQUESTS
+-----------------------
+
+For any use not expressly permitted above — including redistribution,
+publishing a build, commercial licensing, or extensive code reuse —
+contact:
+
+  Kiritex
+  kiritex@spacie.net
+
+Permission, if granted, will be in writing and will specify the scope,
+duration, territory, and any compensation involved.
+
+
+11. DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY
+------------------------------------------------------
+
+THE WORK IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND
+NON-INFRINGEMENT. WORD TIMINGS, INCLUDING THOSE MADE BY THE WORD-TIMING
+TOOL, ARE APPROXIMATE AND MAY HIGHLIGHT THE WRONG WORD; ALWAYS RELY ON
+THE RECITATION ITSELF AND ON A VERIFIED MUSHAF.
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, IN NO EVENT SHALL THE AUTHOR BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR
+EXEMPLARY DAMAGES, OR FOR ANY CLAIM OR LIABILITY WHATSOEVER, WHETHER IN
+CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH
+THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK. IN ANY EVENT, THE
+AUTHOR'S TOTAL AGGREGATE LIABILITY SHALL NOT EXCEED THE AMOUNT YOU PAID
+FOR THE WORK, WHICH FOR A NO-CHARGE LICENSE IS ZERO (USD 0).
+
+
+12. INTERNATIONAL PROTECTION, GOVERNING LAW, AND JURISDICTION
+------------------------------------------------------------
+
+  (a) Worldwide protection. The Work is protected by copyright and
+      related rights worldwide under the international treaties named in
+      Section 1, as implemented by the national laws of each country. The
+      Author may assert and enforce these rights in every country in
+      which the Work is protected.
+
+  (b) Governing law. This LICENSE is governed by and construed under the
+      laws of the Arab Republic of Egypt, without regard to its
+      conflict-of-laws rules, together with the international treaties
+      referenced above.
+
+  (c) Non-exclusive jurisdiction. The competent courts of Cairo, Egypt
+      have jurisdiction over disputes arising under this LICENSE. This
+      jurisdiction is NON-EXCLUSIVE: the Author may, at the Author's sole
+      option, bring proceedings, seek relief, or enforce any judgment
+      against an infringing party in any other competent court or
+      jurisdiction — including where the infringer resides, is
+      established, or holds assets, or where the infringement occurs —
+      and you submit to the jurisdiction of any such forum chosen by the
+      Author.
+
+  (d) Equitable relief. You acknowledge that any breach may cause the
+      Author irreparable harm for which monetary damages are inadequate,
+      and that the Author is entitled to seek injunctive and other
+      equitable relief in any competent jurisdiction, without the need to
+      post bond.
+
+
+13. GENERAL
+-----------
+
+  (a) Entire agreement. This LICENSE is the entire agreement between you
+      and the Author concerning the Work and supersedes all prior or
+      contemporaneous understandings regarding it.
+
+  (b) No waiver. The Author's failure to enforce any provision is not a
+      waiver of the right to enforce it later.
+
+  (c) Severability. If any provision is held invalid or unenforceable, it
+      shall be limited or severed to the minimum extent necessary, and the
+      remaining provisions shall continue in full force and effect.
+
+  (d) Assignment. The Author may freely assign or transfer this LICENSE
+      and all rights in the Work. You may not assign or transfer any
+      rights or obligations under this LICENSE without the Author's prior
+      written consent.
+
+  (e) Headings. Headings are for convenience only and do not affect
+      interpretation.
+
+  (f) Compliance and export control. You shall use the Work only in
+      compliance with all applicable laws, and shall not access, use,
+      export, or re-export the Work in violation of any applicable export
+      control or economic-sanctions laws or regulations.
+
+  (g) No waiver of mandatory rights. Nothing in this LICENSE excludes or
+      limits any right or remedy that cannot be excluded or limited under
+      applicable mandatory law; this LICENSE applies to the maximum extent
+      permitted by such law.
+
+  (h) Notices. Legal notices to the Author may be sent to
+      kiritex@spacie.net and are deemed given when sent.
+
+  (i) License versions. The Author may publish revised versions of this
+      LICENSE. The version distributed with a given copy of the Work
+      governs that copy.
+
+
+--------------------------------------------------------------------------------
+
+  Last updated: 2026-10-18
+  Copyright:    Kiritex  (All Rights Reserved Worldwide)
+  Contact:      kiritex@spacie.net
+  Trade name:   Kiritex
+  Site:         https://kiritex.com
+  SPDX-Id:      LicenseRef-Tilawa-Source-Available
