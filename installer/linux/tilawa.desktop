@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Tilawa
+Name[ar]=تلاوة
+GenericName=Qur'an player
+GenericName[ar]=مشغّل القرآن
+Comment=Qur'an recitation, word by word
+Comment[ar]=تلاوة القرآن كلمة بكلمة
+Exec=@APP@/tilawa
+Icon=@APP@/tilawa.png
+Terminal=false
+Categories=AudioVideo;Audio;Player;Education;
+StartupWMClass=com.kiritex.tilawa
