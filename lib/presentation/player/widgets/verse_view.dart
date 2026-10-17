@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'dart:math' as math;
 
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/widgets/word_view.dart';
 
@@ -20,6 +22,7 @@ class VerseView extends StatefulWidget {
     required this.face,
     required this.glow,
     required this.onWordTap,
+    this.onCopy,
   });
 
   final Verse verse;
@@ -31,6 +34,7 @@ class VerseView extends StatefulWidget {
   final QuranFace face;
   final Color glow;
   final void Function(int position) onWordTap;
+  final VoidCallback? onCopy;
 
   @override
   State<VerseView> createState() => _VerseViewState();
@@ -126,6 +130,7 @@ class _VerseViewState extends State<VerseView> {
                       number: w.verse.number,
                       size: w.fontSize * 1.05,
                       glow: w.glow,
+                      onCopy: w.onCopy,
                     ),
                   ],
                 ),
@@ -139,31 +144,87 @@ class _VerseViewState extends State<VerseView> {
 }
 
 /// The verse-end ornament: an eight-pointed star holding the number.
-class VerseMarker extends StatelessWidget {
+/// Click to copy the verse to the clipboard.
+class VerseMarker extends StatefulWidget {
   const VerseMarker({
     super.key,
     required this.number,
     required this.size,
     required this.glow,
+    this.onCopy,
   });
 
   final int number;
   final double size;
   final Color glow;
+  final VoidCallback? onCopy;
+
+  @override
+  State<VerseMarker> createState() => _VerseMarkerState();
+}
+
+class _VerseMarkerState extends State<VerseMarker> {
+  bool _copied = false;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _trigger() {
+    widget.onCopy?.call();
+    setState(() => _copied = true);
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(
-        painter: _StarPainter(glow.withValues(alpha: 0.55)),
-        child: Center(
-          child: Text(
-            arabicDigits(number),
-            style: AppTypography.arabicUi(
-              size * (number > 99 ? 0.26 : 0.32),
-              weight: FontWeight.w600,
-            ).copyWith(color: context.colors.textSecondary, height: 1),
+    final size = widget.size;
+    final l = context.l10n;
+    return Tooltip(
+      message: _copied ? l.verseCopied : l.copyVerse,
+      child: MouseRegion(
+        cursor: widget.onCopy != null
+            ? SystemMouseCursors.click
+            : MouseCursor.defer,
+        child: GestureDetector(
+          onTap: widget.onCopy != null ? _trigger : null,
+          child: SizedBox.square(
+            dimension: size,
+            child: CustomPaint(
+              painter: _StarPainter(
+                widget.glow.withValues(alpha: _copied ? 0.95 : 0.55),
+              ),
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: AppMotion.fast,
+                  child: _copied
+                      ? Icon(
+                          Icons.check_rounded,
+                          key: const ValueKey('copied'),
+                          size: size * 0.45,
+                          color: widget.glow,
+                        )
+                      : Text(
+                          arabicDigits(widget.number),
+                          key: ValueKey(widget.number),
+                          style:
+                              AppTypography.arabicUi(
+                                size * (widget.number > 99 ? 0.26 : 0.32),
+                                weight: FontWeight.w600,
+                              ).copyWith(
+                                color: context.colors.textSecondary,
+                                height: 1,
+                              ),
+                        ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

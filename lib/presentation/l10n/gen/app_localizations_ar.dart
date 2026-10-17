@@ -187,6 +187,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get windowHideToTray => 'إخفاء إلى علبة النظام';
 
   @override
+  String get copyVerse => 'نسخ الآية';
+
+  @override
+  String get verseCopied => 'تم نسخ الآية';
+
+  @override
   String get stageOfflineTitle => 'تعذّر الاتصال بـ quran.com';
 
   @override

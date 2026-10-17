@@ -392,6 +392,18 @@ abstract class AppLocalizations {
   /// **'Hide to tray'**
   String get windowHideToTray;
 
+  /// Tooltip of the verse marker button that copies the verse to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy verse'**
+  String get copyVerse;
+
+  /// Feedback message when a verse has been copied to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse copied'**
+  String get verseCopied;
+
   /// Error title on the verse stage when the network is down.
   ///
   /// In en, this message translates to:

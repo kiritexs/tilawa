@@ -183,6 +183,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get windowHideToTray => 'Hide to tray';
 
   @override
+  String get copyVerse => 'Copy verse';
+
+  @override
+  String get verseCopied => 'Verse copied';
+
+  @override
   String get stageOfflineTitle => 'Can\'t reach quran.com';
 
   @override

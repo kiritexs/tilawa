@@ -27,16 +27,32 @@ final surahTranslationProvider = FutureProvider<Map<int, String>?>((ref) {
 });
 
 /// The meaning of the verse being recited, under the verse. Quietly absent
-/// while loading or offline: the verse itself is what matters.
-class TranslationLine extends ConsumerWidget {
+/// while loading or offline: the verse itself is what matters. Tap to expand
+/// or collapse longer translations.
+class TranslationLine extends ConsumerStatefulWidget {
   const TranslationLine({super.key, required this.verse});
 
   final int verse;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TranslationLine> createState() => _TranslationLineState();
+}
+
+class _TranslationLineState extends ConsumerState<TranslationLine> {
+  bool _expanded = false;
+
+  @override
+  void didUpdateWidget(TranslationLine old) {
+    super.didUpdateWidget(old);
+    if (old.verse != widget.verse) {
+      _expanded = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final source = ref.watch(translationSourceProvider);
-    final text = ref.watch(surahTranslationProvider).value?[verse];
+    final text = ref.watch(surahTranslationProvider).value?[widget.verse];
     final show = source != null && text != null && text.isNotEmpty;
     final colors = context.colors;
     final style = source != null && source.rtl
@@ -58,21 +74,40 @@ class TranslationLine extends ConsumerWidget {
               ),
               child: AnimatedSwitcher(
                 duration: AppMotion.medium,
-                child: Tooltip(
-                  key: ValueKey('$verse:${source.id}'),
-                  // Long passages (tafsir) are cut to 3 lines; all of it
-                  // is a hover away.
-                  message: text,
-                  waitDuration: const Duration(milliseconds: 700),
-                  child: Text(
-                    text,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    textDirection: source.rtl
-                        ? TextDirection.rtl
-                        : TextDirection.ltr,
-                    style: style.copyWith(height: 1.45),
+                child: MouseRegion(
+                  key: ValueKey('${widget.verse}:${source.id}:$_expanded'),
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _expanded = !_expanded),
+                    child: Tooltip(
+                      message: _expanded ? '' : text,
+                      waitDuration: const Duration(milliseconds: 700),
+                      child: _expanded
+                          ? ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 110),
+                              child: SingleChildScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                child: Text(
+                                  text,
+                                  textAlign: TextAlign.center,
+                                  textDirection: source.rtl
+                                      ? TextDirection.rtl
+                                      : TextDirection.ltr,
+                                  style: style.copyWith(height: 1.45),
+                                ),
+                              ),
+                            )
+                          : Text(
+                              text,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              textDirection: source.rtl
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                              style: style.copyWith(height: 1.45),
+                            ),
+                    ),
                   ),
                 ),
               ),

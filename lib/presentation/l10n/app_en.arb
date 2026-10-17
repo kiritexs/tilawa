@@ -244,6 +244,14 @@
   "@windowHideToTray": {
     "description": "Tooltip of the window bar button that hides the window to the system tray."
   },
+  "copyVerse": "Copy verse",
+  "@copyVerse": {
+    "description": "Tooltip of the verse marker button that copies the verse to the clipboard."
+  },
+  "verseCopied": "Verse copied",
+  "@verseCopied": {
+    "description": "Feedback message when a verse has been copied to the clipboard."
+  },
   "stageOfflineTitle": "Can't reach quran.com",
   "@stageOfflineTitle": {
     "description": "Error title on the verse stage when the network is down."

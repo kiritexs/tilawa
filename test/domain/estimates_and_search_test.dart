@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
+import 'package:tilawa/domain/rules/arabic_text.dart';
 import 'package:tilawa/domain/rules/search.dart';
 import 'package:tilawa/domain/rules/timing_estimates.dart';
 
@@ -84,6 +85,40 @@ void main() {
       expect(parseVerseRef(' 18 10 '), (18, 10));
       expect(parseVerseRef('115:1'), isNull);
       expect(parseVerseRef('baqarah'), isNull);
+    });
+  });
+
+  group('formatVerseForCopy', () {
+    test('formats verse with brackets and surah reference', () {
+      final res = formatVerseForCopy(
+        surahName: 'الملك',
+        verseNumber: 1,
+        words: ['تَبَارَكَ', 'الَّذِي', 'بِيَدِهِ', 'الْمُلْكُ'],
+      );
+      expect(res, '﴿تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ﴾ [الملك: 1]');
+    });
+
+    test('appends trimmed translation on a new line when provided', () {
+      final res = formatVerseForCopy(
+        surahName: 'Al-Mulk',
+        verseNumber: 1,
+        words: ['تَبَارَكَ', 'الَّذِي', 'بِيَدِهِ', 'الْمُلْكُ'],
+        translation: 'Blessed is He in whose hand is the kingdom...',
+      );
+      expect(
+        res,
+        '﴿تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ﴾ [Al-Mulk: 1]\nBlessed is He in whose hand is the kingdom...',
+      );
+    });
+
+    test('ignores empty or whitespace-only translation', () {
+      final res = formatVerseForCopy(
+        surahName: 'Al-Mulk',
+        verseNumber: 1,
+        words: ['تَبَارَكَ'],
+        translation: '   ',
+      );
+      expect(res, '﴿تَبَارَكَ﴾ [Al-Mulk: 1]');
     });
   });
 }

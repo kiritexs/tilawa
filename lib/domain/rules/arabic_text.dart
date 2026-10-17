@@ -30,3 +30,21 @@ double spokenLetterWeight(String letter) => switch (letter) {
   'ح' || 'ر' || 'ط' || 'ه' || 'ي' => 4,
   _ => 8, // ل م ن ق ص ع س ك ش
 };
+
+/// Formats a verse for copying to the clipboard:
+/// `﴿<arabic text>﴾ [<surah name>: <verse number>]`
+/// followed optionally by the translation or tafsir on a new line.
+String formatVerseForCopy({
+  required String surahName,
+  required int verseNumber,
+  required Iterable<String> words,
+  String? translation,
+}) {
+  final arabicWords = words.join(' ');
+  final buffer = StringBuffer()
+    ..write('﴿$arabicWords﴾ [$surahName: $verseNumber]');
+  if (translation != null && translation.trim().isNotEmpty) {
+    buffer.write('\n${translation.trim()}');
+  }
+  return buffer.toString();
+}

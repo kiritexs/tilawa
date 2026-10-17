@@ -49,6 +49,8 @@
   "windowKeepOnTop": "إبقاء في المقدمة",
   "windowSettings": "الإعدادات",
   "windowHideToTray": "إخفاء إلى علبة النظام",
+  "copyVerse": "نسخ الآية",
+  "verseCopied": "تم نسخ الآية",
   "stageOfflineTitle": "تعذّر الاتصال بـ quran.com",
   "stageOfflineBody": "تحقّق من اتصالك بالإنترنت ثم حاول مجددًا.",
   "stageTryAgain": "حاول مجددًا",

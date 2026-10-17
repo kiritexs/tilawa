@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/rules/arabic_text.dart';
 import 'package:tilawa/domain/rules/timeline.dart';
 import 'package:tilawa/presentation/player/providers/player_actions.dart';
@@ -89,6 +91,19 @@ class _VerseStageState extends ConsumerState<VerseStage> {
     super.dispose();
   }
 
+  void _copyVerse(Verse verse, int surah) {
+    final player = ref.read(playerProvider);
+    final surahName = player.surahInfo?.nameArabic ?? '$surah';
+    final translation = ref.read(surahTranslationProvider).value?[verse.number];
+    final text = formatVerseForCopy(
+      surahName: surahName,
+      verseNumber: verse.number,
+      words: verse.words.map((w) => w.text),
+      translation: translation,
+    );
+    Clipboard.setData(ClipboardData(text: text));
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(playerProvider, (_, _) => _locate());
@@ -157,6 +172,7 @@ class _VerseStageState extends ConsumerState<VerseStage> {
                 onWordTap: (w) => ref
                     .read(playerProvider.notifier)
                     .seekToWord(pos.verseIndex, w),
+                onCopy: () => _copyVerse(verse, p.$3),
               );
 
         final meaning = showMeaning && !pos.inIntro
