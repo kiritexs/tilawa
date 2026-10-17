@@ -1,0 +1,119 @@
+import 'dart:async';
+import 'dart:io';
+
+/// A slice of a file that passed through the relay.
+typedef RelayBytes = ({String url, int offset, List<int> bytes, int? total});
+
+/// A loopback HTTP relay the audio player streams through, so the bytes it
+/// downloads can be read by the app too (verse-break analysis) without
+/// fetching the file a second time.
+///
+/// Range requests (seeking) are forwarded as-is. Only [allowedHosts] are
+/// relayed, and only on 127.0.0.1 — it is not a general proxy.
+class AudioRelay {
+  AudioRelay({
+    this.allowedHosts = const {
+      'download.quranicaudio.com',
+      'audio-cdn.tarteel.ai',
+    },
+  });
+
+  final Set<String> allowedHosts;
+  final _client = HttpClient()..autoUncompress = false;
+  final _bytes = StreamController<RelayBytes>.broadcast(sync: true);
+  HttpServer? _server;
+
+  /// Everything streamed to the player, as it streams.
+  Stream<RelayBytes> get bytes => _bytes.stream;
+
+  Future<void> start() async {
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _server!.listen(_handle, onError: (_) {});
+  }
+
+  /// The address the player should open instead of [upstream]. Falls back
+  /// to [upstream] itself if the relay isn't running or the host isn't ours.
+  String urlFor(String upstream) {
+    final s = _server;
+    final host = Uri.tryParse(upstream)?.host;
+    if (s == null || host == null || !allowedHosts.contains(host)) {
+      return upstream;
+    }
+    return 'http://127.0.0.1:${s.port}/a?u=${Uri.encodeComponent(upstream)}';
+  }
+
+  Future<void> _handle(HttpRequest req) async {
+    final res = req.response;
+    final asked = req.uri.queryParameters['u'] ?? '';
+    final target = Uri.tryParse(asked);
+    if (req.uri.path != '/a' ||
+        target == null ||
+        target.scheme != 'https' ||
+        !allowedHosts.contains(target.host)) {
+      res.statusCode = HttpStatus.forbidden;
+      await res.close();
+      return;
+    }
+    HttpClientResponse? up;
+    try {
+      final out = await _client.openUrl(req.method, target);
+      final range = req.headers.value(HttpHeaders.rangeHeader);
+      if (range != null) out.headers.set(HttpHeaders.rangeHeader, range);
+      out.followRedirects = true;
+      up = await out.close();
+
+      res.statusCode = up.statusCode;
+      for (final h in const [
+        HttpHeaders.contentTypeHeader,
+        HttpHeaders.contentLengthHeader,
+        HttpHeaders.contentRangeHeader,
+        HttpHeaders.acceptRangesHeader,
+        HttpHeaders.lastModifiedHeader,
+        HttpHeaders.etagHeader,
+      ]) {
+        final v = up.headers.value(h);
+        if (v != null) res.headers.set(h, v);
+      }
+      if (req.method == 'HEAD') {
+        await res.close();
+        return;
+      }
+
+      final (offset, total) = _span(up);
+      final url = asked; // exactly as the app asked: it matches on this
+      var at = offset;
+      // addStream, not add: it waits while the player isn't reading, so
+      // the relay downloads only as fast as the player consumes (its
+      // ~32 MB buffer), and it stops the moment the player hangs up.
+      await res.addStream(
+        up.map((chunk) {
+          _bytes.add((url: url, offset: at, bytes: chunk, total: total));
+          at += chunk.length;
+          return chunk;
+        }),
+      );
+      await res.close();
+    } catch (_) {
+      // The player hung up (it does on every seek) or the network dropped.
+      try {
+        await res.close();
+      } catch (_) {}
+    }
+  }
+
+  /// Where this response starts in the file, and the file's full size.
+  static (int, int?) _span(HttpClientResponse up) {
+    final cr = up.headers.value(HttpHeaders.contentRangeHeader);
+    final m = cr == null
+        ? null
+        : RegExp(r'bytes (\d+)-\d+/(\d+|\*)').firstMatch(cr);
+    if (m != null) return (int.parse(m.group(1)!), int.tryParse(m.group(2)!));
+    return (0, up.contentLength >= 0 ? up.contentLength : null);
+  }
+
+  Future<void> close() async {
+    await _server?.close(force: true);
+    _client.close(force: true);
+    await _bytes.close();
+  }
+}

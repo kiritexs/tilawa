@@ -1,0 +1,516 @@
+import 'dart:math' as math;
+
+import 'package:tilawa/domain/entities/pause.dart';
+import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/domain/entities/recitation.dart';
+import 'package:tilawa/domain/rules/arabic_text.dart';
+import 'package:tilawa/domain/rules/word_pacing.dart';
+
+/// Places verses on a recording that has no timings, using its pauses.
+///
+/// Reciters stop at the end of every verse, and sometimes inside long
+/// ones (waqf marks, breath). Dynamic programming chooses which pauses are
+/// verse ends: each verse's spoken length should match its text at the
+/// reciter's pace, and longer, deeper pauses make better verse ends. An
+/// optional lead-in (isti'adha and/or basmala) may come before verse 1.
+///
+/// Returns null when there is too little to go on.
+PauseAlignment? alignByPauses(
+  List<Pause> pauses,
+  List<Verse> verses,
+  int durationMs, {
+  required int surah,
+  List<double>? referenceWeights,
+  Map<int, VerseWordShape> wordShapes = const {},
+  AlignTuning tuning = const AlignTuning(),
+  int? coveredMs,
+}) {
+  final all = verses.length;
+  if (all == 0 || durationMs <= 0) return null;
+  // How long each verse "should" take, relatively. Other reciters' real
+  // timings are far better than letter counts (same tajweed rules, so the
+  // same elongations and stops); letters are the fallback.
+  final allWeights = referenceWeights != null && referenceWeights.length == all
+      ? referenceWeights
+      : [for (final v in verses) _weight(v, surah)];
+  final totalW = allWeights.fold(0.0, (a, b) => a + b);
+  // The lead-in is sized in letters; convert to whatever unit the weights
+  // use so "a basmala's worth" means the same thing for both.
+  final letters = [for (final v in verses) _weight(v, surah)];
+  final unitsPerLetter = totalW / letters.fold(0.0, (a, b) => a + b);
+
+  // Speech starts after any leading silence.
+  final onset = pauses.isNotEmpty && pauses.first.startMs < 200
+      ? pauses.first.endMs
+      : 0;
+  final speech = (durationMs - onset).toDouble();
+
+  // Still downloading: align only the verses expected to end well inside
+  // what has arrived, and leave the last one's end open.
+  final partial = coveredMs != null && coveredMs < durationMs - 1000;
+  final limit = partial ? coveredMs : durationMs;
+  var n = all;
+  if (partial) {
+    var cum = 0.0;
+    n = 0;
+    for (final w in allWeights) {
+      cum += w;
+      if (onset + speech * cum / totalW > limit * 0.85) break;
+      n++;
+    }
+    if (n < _minPartialVerses) return null;
+  }
+  final weights = allWeights.sublist(0, n);
+  final placed = verses.sublist(0, n);
+
+  // Candidate boundaries: every pause, plus the end of the recording.
+  // Some reciters glide between verses with echo filling the gap, so a
+  // verse end may show no detectable pause; a sparse grid of "unheard"
+  // boundaries (at a cost) lets the timing still fall where it must.
+  // In noisy recordings most "pauses" are background flutter; keep the
+  // strongest few per verse (also keeps long surahs fast).
+  final heard = [
+    for (final p in pauses)
+      if (p.endMs < limit - 300) p,
+  ];
+  final keep = tuning.pausesPerVerse == null
+      ? heard.length
+      : (tuning.pausesPerVerse! * n).ceil();
+  final real = heard.length <= keep
+      ? heard
+      : ((([...heard]..sort((a, b) => _strength(b).compareTo(_strength(a))))
+              .take(keep)
+              .toList())
+          ..sort((a, b) => a.startMs.compareTo(b.startMs)));
+  final grid = <Pause>[];
+  if (tuning.gridPenalty != null) {
+    var r = 0;
+    for (var t = 1000; t < limit - 1000; t += _gridMs) {
+      while (r < real.length && real[r].endMs < t - _gridMs ~/ 2) {
+        r++;
+      }
+      final near = r < real.length && real[r].startMs <= t + _gridMs ~/ 2;
+      if (!near) grid.add(Pause(t, t, _unheard));
+    }
+  }
+  final ends = [...real, ...grid]
+    ..sort((a, b) => a.startMs.compareTo(b.startMs));
+  if (!partial) ends.add(Pause(durationMs, durationMs, 1));
+  final m = ends.length;
+  if (m < n) return null;
+
+  // Where each verse is expected to end if the reciter kept an even pace;
+  // the search for verse k stays within a band around it (long surahs
+  // would otherwise take minutes).
+  final expectedEnds = <int>[];
+  var cumW = 0.0;
+  for (var k = 0; k < n; k++) {
+    cumW += weights[k];
+    expectedEnds.add((onset + speech * cumW / totalW).round());
+  }
+  final band = math.max(_minBandMs, durationMs * _bandShare).round();
+
+  var pace = speech * 0.8 / totalW; // first guess; refined below
+  PauseAlignment? result;
+  for (var pass = 0; pass < 3; pass++) {
+    final picked = _solve(
+      ends,
+      weights,
+      onset,
+      pace,
+      surah,
+      tuning,
+      unitsPerLetter,
+      openEnd: partial,
+      typicalPauseMs: _median([for (final p in real) p.lengthMs]),
+      expectedEnds: expectedEnds,
+      bandMs: band,
+    );
+    if (picked == null) return result;
+    var timings = _toTimings(picked, ends, placed, onset, wordShapes);
+    // Self-check: how many verse ends fell on a pause we actually heard,
+    // and how evenly paced the verses came out against the guide.
+    final unheard = [
+      for (var k = 0; k < n - 1; k++)
+        if (ends[picked.ends[k]].depth == _unheard) k,
+    ].length;
+    final devs = <double>[
+      for (var k = 0; k < n; k++)
+        (math.log(
+          (_speechEnd(ends[picked.ends[k]]) - picked.starts[k]).clamp(
+                1,
+                1 << 30,
+              ) /
+              (weights[k] * pace),
+        )).abs(),
+    ]..sort();
+    // The last verses of a partial run have nothing after them to pin
+    // their end; keep only the ones that are settled.
+    if (partial) timings = timings.sublist(0, n - _unsettled);
+    result = PauseAlignment(
+      timings,
+      heardShare: n <= 1 ? 1 : 1 - unheard / (n - 1),
+      paceSpread: devs[n * 3 ~/ 4],
+      complete: !partial,
+    );
+    // Re-estimate pace from what we chose (median: robust to outliers).
+    final rates = <double>[
+      for (var k = 0; k < n; k++)
+        (_speechEnd(ends[picked.ends[k]]) - picked.starts[k]) / weights[k],
+    ]..sort();
+    pace = rates[n ~/ 2];
+  }
+  return result;
+}
+
+/// A partial run needs this many verses to say anything…
+const _minPartialVerses = 4;
+
+/// How far from its even-pace position a verse end may be searched for.
+const _minBandMs = 120000;
+const _bandShare = 0.12;
+
+/// …and its settled verses count only once there are this many.
+const _minTrustedPartial = 8;
+
+/// …and keeps all but its last [_unsettled].
+const _unsettled = 2;
+
+class PauseAlignment {
+  const PauseAlignment(
+    this.timings, {
+    required this.heardShare,
+    required this.paceSpread,
+    this.agreement = 1,
+    this.complete = true,
+  });
+
+  /// The verses placed — all of them, or (while the recording is still
+  /// arriving) the settled ones from the start.
+  final List<VerseTiming> timings;
+
+  /// False when only the beginning of the recording was available.
+  final bool complete;
+
+  /// Share of verse ends placed on a pause that was actually heard.
+  final double heardShare;
+
+  /// 75th percentile of |log(actual / expected)| verse length.
+  final double paceSpread;
+
+  /// Share of verse ends a differently-tuned second run put within 1.5 s
+  /// of this one. Right answers are stable; guesses are not.
+  final double agreement;
+
+  /// Worth showing only if it paces evenly against the guide (good runs
+  /// 0.06–0.15 on hand-timed recordings, failed ones 0.22+) AND a second,
+  /// differently-tuned run lands on the same verse ends. Together these
+  /// never passed a bad alignment in testing; they do send a few good ones
+  /// to manual follow, which is the safe way to be wrong.
+  /// It must also rest on what was heard: if under a quarter of verse
+  /// ends fall on a real pause, it is just the guide's guess.
+  ///
+  /// A partial result also needs enough verses: on three, two runs agree
+  /// trivially and the spread means little.
+  bool get trustworthy =>
+      paceSpread <= 0.18 &&
+      agreement >= 0.8 &&
+      heardShare >= 0.25 &&
+      (complete || timings.length >= _minTrustedPartial);
+
+  PauseAlignment withAgreement(double a) => PauseAlignment(
+    timings,
+    heardShare: heardShare,
+    paceSpread: paceSpread,
+    agreement: a,
+    complete: complete,
+  );
+}
+
+/// Per-verse start (ms) and the index into `ends` where each verse ends.
+typedef _Picked = ({List<int> starts, List<int> ends});
+
+/// Knobs for [alignByPauses]. Defaults were chosen by sweeping against
+/// hand-timed continuous recordings (tool/align_probe.dart).
+class AlignTuning {
+  const AlignTuning({
+    this.durationWeight = 8,
+    this.lengthReward = 0,
+    this.depthReward = 1,
+    this.introPenalty = 0,
+    this.skipPenalty = 0.5,
+    this.introScale = 0.4,
+    this.gridPenalty = 2.5,
+    this.pausesPerVerse = 6,
+  });
+
+  /// How strongly a verse's length must match its text at the pace.
+  final double durationWeight;
+
+  /// Reward for ending a verse on a long pause (log of its length).
+  final double lengthReward;
+
+  /// Reward for ending a verse on a deep pause.
+  final double depthReward;
+
+  /// Cost of assuming a lead-in before verse 1.
+  final double introPenalty;
+
+  /// Cost per unit of pause strength a segment passes over without ending:
+  /// verse ends are the strongest pauses, so swallowing them is unlikely.
+  final double skipPenalty;
+
+  /// The lead-in is recited faster than the surah's average (which
+  /// includes every elongation and verse-end pause); its expected length
+  /// is scaled by this.
+  final double introScale;
+
+  /// Cost of ending a verse where no pause was heard; null forbids it.
+  final double? gridPenalty;
+
+  /// Keep only the strongest this-many pauses per verse; null keeps all.
+  final double? pausesPerVerse;
+}
+
+const _gridMs = 1000;
+
+/// Marks a grid boundary (no pause heard there).
+const _unheard = -1.0;
+
+/// A verse may run at most this many times its expected length.
+const _maxStretch = 5.0;
+const _introUnits = [0.0, 26.0, 30.0, 56.0]; // none, basmala, isti'adha, both
+
+_Picked? _solve(
+  List<Pause> ends,
+  List<double> weights,
+  int onset,
+  double pace,
+  int surah,
+  AlignTuning tune,
+  double unitsPerLetter, {
+  bool openEnd = false,
+  double typicalPauseMs = 250,
+  List<int>? expectedEnds,
+  int? bandMs,
+}) {
+  final n = weights.length, m = ends.length;
+  // Candidate index range [lo[k], hi[k]) where verse k may end.
+  int firstAtOrAfter(int t) {
+    var a = 0, b = m;
+    while (a < b) {
+      final mid = (a + b) >> 1;
+      if (ends[mid].startMs < t) {
+        a = mid + 1;
+      } else {
+        b = mid;
+      }
+    }
+    return a;
+  }
+
+  final lo = List<int>.filled(n, 0), hi = List<int>.filled(n, m);
+  if (expectedEnds != null && bandMs != null) {
+    for (var k = 0; k < n; k++) {
+      lo[k] = firstAtOrAfter(expectedEnds[k] - bandMs);
+      hi[k] = firstAtOrAfter(expectedEnds[k] + bandMs + 1);
+    }
+    if (!openEnd) hi[n - 1] = m; // the recording's end is always allowed
+  }
+  const inf = double.infinity;
+  // cost[k][j]: verses 0..k placed, verse k ends at candidate j.
+  final cost = List.generate(n, (_) => List<double>.filled(m, inf));
+  final back = List.generate(n, (_) => List<int>.filled(m, -1));
+
+  double fit(double ms, double units) {
+    if (ms <= 0) return 1e9;
+    final r = math.log(ms / (units * pace));
+    return tune.durationWeight * r * r;
+  }
+
+  double strength(Pause p) =>
+      p.depth <= 0 ? 0 : p.depth * math.log(1 + p.lengthMs / 150);
+  final skipped = List<double>.filled(m + 1, 0); // prefix sums
+  for (var i = 0; i < m; i++) {
+    skipped[i + 1] = skipped[i] + strength(ends[i]);
+  }
+  // Strength of pauses strictly between candidates a and b.
+  double inside(int a, int b) =>
+      b - a <= 1 ? 0 : tune.skipPenalty * (skipped[b] - skipped[a + 1]);
+
+  // A pause counts for its depth and for how much longer it is than this
+  // reciter's usual pause: some breathe long at verse ends in rooms whose
+  // echo keeps the dip shallow, so length is their clearest signal.
+  double reward(Pause p) => p.depth == _unheard
+      ? -(tune.gridPenalty ?? 1e9)
+      : tune.lengthReward * math.max(0, math.log(p.lengthMs / typicalPauseMs)) +
+            tune.depthReward * p.depth;
+
+  // Verse 0 may follow a lead-in that ends at pause i (-1 = no lead-in).
+  final startOptions = <int, double>{-1: 0};
+  {
+    for (var i = 0; i < m - 1 && ends[i].startMs - onset < 40000; i++) {
+      final intro = (ends[i].startMs - onset).toDouble();
+      var best = inf;
+      for (final u in _introUnits.skip(1)) {
+        if (!opensWithBasmala(surah) && u != 30) continue;
+        best = math.min(best, fit(intro, u * unitsPerLetter * tune.introScale));
+      }
+      startOptions[i] =
+          best + tune.introPenalty + inside(-1, i) - reward(ends[i]);
+    }
+  }
+
+  for (final e in startOptions.entries) {
+    final from = e.key < 0 ? onset : ends[e.key].endMs;
+    for (var j = math.max(e.key + 1, lo[0]); j < hi[0]; j++) {
+      if (ends[j].startMs - from > _maxStretch * weights[0] * pace + 5000) {
+        break;
+      }
+      final c =
+          e.value +
+          fit((_speechEnd(ends[j]) - from).toDouble(), weights[0]) +
+          inside(e.key, j) -
+          reward(ends[j]);
+      if (c < cost[0][j]) {
+        cost[0][j] = c;
+        back[0][j] = e.key; // remember the lead-in pause (-1 = none)
+      }
+    }
+  }
+
+  for (var k = 1; k < n; k++) {
+    final prev = cost[k - 1], cur = cost[k], bk = back[k];
+    for (var i = lo[k - 1]; i < hi[k - 1]; i++) {
+      final base = prev[i];
+      if (base == inf) continue;
+      final from = ends[i].endMs;
+      final span = _maxStretch * weights[k] * pace + 5000;
+      for (var j = math.max(i + 1, lo[k]); j < hi[k]; j++) {
+        if (ends[j].startMs - from > span) break;
+        final c =
+            base +
+            fit((_speechEnd(ends[j]) - from).toDouble(), weights[k]) +
+            inside(i, j) -
+            reward(ends[j]);
+        if (c < cur[j]) {
+          cur[j] = c;
+          bk[j] = i;
+        }
+      }
+    }
+  }
+
+  // Normally the last verse ends with the recording; with an open end it
+  // ends wherever fits best.
+  var last = m - 1;
+  if (openEnd) {
+    for (var j = 0; j < m; j++) {
+      if (cost[n - 1][j] < cost[n - 1][last]) last = j;
+    }
+  }
+  if (cost[n - 1][last] == inf) return null;
+  final endIdx = List<int>.filled(n, 0);
+  final starts = List<int>.filled(n, 0);
+  var j = last;
+  for (var k = n - 1; k >= 0; k--) {
+    endIdx[k] = j;
+    final i = back[k][j];
+    starts[k] = k == 0 ? (i < 0 ? onset : ends[i].endMs) : ends[i].endMs;
+    j = i;
+  }
+  return (starts: starts, ends: endIdx);
+}
+
+int _speechEnd(Pause p) => p.startMs;
+
+List<VerseTiming> _toTimings(
+  _Picked picked,
+  List<Pause> ends,
+  List<Verse> verses,
+  int onset,
+  Map<int, VerseWordShape> shapes,
+) {
+  final out = <VerseTiming>[];
+  for (var k = 0; k < verses.length; k++) {
+    final speechFrom = picked.starts[k];
+    final speechTo = _speechEnd(ends[picked.ends[k]]);
+    out.add(
+      VerseTiming(
+        verseNumber: verses[k].number,
+        // Verse 1 owns the lead-in so the intro card can show over it.
+        fromMs: k == 0 ? 0 : out.last.toMs,
+        toMs: ends[picked.ends[k]].midMs,
+        segments: spreadWords(
+          verses[k].words,
+          speechFrom.toDouble(),
+          speechTo.toDouble(),
+          shape: shapes[verses[k].number],
+        ),
+      ),
+    );
+  }
+  return out;
+}
+
+double _weight(Verse v, int surah) {
+  if (muqattaatSurahs.contains(surah) && v.number == 1 && v.words.isNotEmpty) {
+    return stripMarks(
+          v.words.first.text,
+        ).split('').fold<double>(0, (a, l) => a + spokenLetterWeight(l)) +
+        v.words.skip(1).fold(0, (a, w) => a + letterCount(w.text)) +
+        1;
+  }
+  return v.words.fold<double>(0, (a, w) => a + letterCount(w.text)) + 1;
+}
+
+double _median(List<int> xs) {
+  if (xs.isEmpty) return 250;
+  final s = [...xs]..sort();
+  return s[s.length ~/ 2].toDouble();
+}
+
+/// How convincing a pause is as a verse end: long and deep.
+double _strength(Pause p) => math.log(1 + p.lengthMs / 150) + p.depth;
+
+/// [alignByPauses], checked: aligns a second time with different tuning
+/// and records how much the two agree (see [PauseAlignment.trustworthy]).
+PauseAlignment? alignAndVerify(
+  List<Pause> pauses,
+  List<Verse> verses,
+  int durationMs, {
+  required int surah,
+  List<double>? referenceWeights,
+  Map<int, VerseWordShape> wordShapes = const {},
+  int? coveredMs,
+}) {
+  PauseAlignment? run(AlignTuning t) => alignByPauses(
+    pauses,
+    verses,
+    durationMs,
+    surah: surah,
+    referenceWeights: referenceWeights,
+    wordShapes: wordShapes,
+    coveredMs: coveredMs,
+    tuning: t,
+  );
+  final main = run(const AlignTuning());
+  if (main == null) return null;
+  final check = run(_checkTuning);
+  return main.withAgreement(
+    check == null ? 0 : _agreement(main.timings, check.timings),
+  );
+}
+
+/// Fewer pauses, stricter pacing: a genuinely different way to the answer.
+const _checkTuning = AlignTuning(pausesPerVerse: 3.5, durationWeight: 14);
+
+double _agreement(List<VerseTiming> a, List<VerseTiming> b) {
+  final n = math.min(a.length, b.length) - 1;
+  if (n <= 0) return 1;
+  var same = 0;
+  for (var k = 0; k < n; k++) {
+    if ((a[k].toMs - b[k].toMs).abs() <= 1500) same++;
+  }
+  return same / n;
+}

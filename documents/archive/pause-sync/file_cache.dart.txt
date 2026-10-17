@@ -1,0 +1,49 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+/// Small binary blobs kept between runs, in `cache/<folder>` under the
+/// directory [_baseDir] returns (bootstrap passes the app's support
+/// folder). A miss or a corrupt file is just a miss: everything here can
+/// be rebuilt.
+class FileCache {
+  FileCache(this._baseDir, this._folder);
+
+  final Future<String> Function() _baseDir;
+  final String _folder;
+  Directory? _dir;
+
+  Future<Directory> _root() async {
+    final d = _dir ??= Directory(
+      '${await _baseDir()}'
+      '${Platform.pathSeparator}cache${Platform.pathSeparator}$_folder',
+    );
+    if (!d.existsSync()) await d.create(recursive: true);
+    return d;
+  }
+
+  Future<File> _file(String key) async {
+    final safe = key.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    return File('${(await _root()).path}${Platform.pathSeparator}$safe');
+  }
+
+  Future<Uint8List?> read(String key) async {
+    try {
+      final f = await _file(key);
+      return f.existsSync() ? await f.readAsBytes() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Writes via a temp file + rename so a crash never leaves half a blob.
+  Future<void> write(String key, List<int> bytes) async {
+    try {
+      final f = await _file(key);
+      final tmp = File('${f.path}.tmp');
+      await tmp.writeAsBytes(bytes, flush: true);
+      await tmp.rename(f.path);
+    } catch (_) {
+      // Cache is best-effort.
+    }
+  }
+}

@@ -1,0 +1,134 @@
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tilawa/domain/entities/pause.dart';
+import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/domain/rules/pause_alignment.dart';
+
+const _ms = 13.0;
+
+/// A synthetic recitation: speech at gain ~175, a deep 600 ms pause after
+/// every verse, shallow breath dips inside long verses. Verse lengths
+/// follow [weights] with ±15% jitter, like a real reciter's.
+({List<int> levels, List<int> trueEnds}) _record(List<double> weights) {
+  final rnd = math.Random(7);
+  final levels = <int>[];
+  final ends = <int>[];
+  void add(int ms, int Function() level) {
+    for (var i = 0; i < ms / _ms; i++) {
+      levels.add(level());
+    }
+  }
+
+  add(400, () => 120); // lead-in silence
+  for (final w in weights) {
+    final len = (w * 250 * (0.85 + rnd.nextDouble() * 0.3)).round();
+    if (len > 5000) {
+      add(len ~/ 2, () => 172 + rnd.nextInt(8));
+      add(160, () => 165); // a breath: shallow and short
+      add(len - len ~/ 2, () => 172 + rnd.nextInt(8));
+    } else {
+      add(len, () => 172 + rnd.nextInt(8));
+    }
+    ends.add((levels.length * _ms).round());
+    add(600, () => 125 + rnd.nextInt(4));
+  }
+  return (levels: levels, trueEnds: ends);
+}
+
+List<Verse> _verses(int n) => [
+  for (var k = 1; k <= n; k++)
+    Verse(
+      number: k,
+      words: [Word(position: 1, text: 'كلمة')],
+    ),
+];
+
+void main() {
+  final weights = <double>[8, 30, 12, 45, 20, 9, 26, 14, 38, 11, 17, 24];
+
+  test('finds the verse-end pauses and not the breaths', () {
+    final r = _record(weights);
+    final pauses = findPauses(r.levels, _ms);
+    for (final end in r.trueEnds.take(weights.length - 1)) {
+      expect(
+        pauses.any((p) => (p.startMs - end).abs() < 150),
+        isTrue,
+        reason: 'no pause at $end',
+      );
+    }
+  });
+
+  test('aligns verses to the right pauses and trusts the result', () {
+    final r = _record(weights);
+    final result = alignByPauses(
+      findPauses(r.levels, _ms),
+      _verses(weights.length),
+      (r.levels.length * _ms).round(),
+      surah: 9, // no basmala lead-in to account for
+      referenceWeights: weights,
+    )!;
+    expect(result.trustworthy, isTrue);
+    for (var k = 0; k < weights.length - 1; k++) {
+      expect(result.timings[k].toMs, closeTo(r.trueEnds[k] + 300, 400));
+    }
+  });
+
+  test('a guide that does not fit the recording is not trusted', () {
+    final r = _record(weights);
+    final result = alignByPauses(
+      findPauses(r.levels, _ms),
+      _verses(weights.length),
+      (r.levels.length * _ms).round(),
+      surah: 9,
+      referenceWeights: weights.reversed.toList(), // wrong surah's shape
+    );
+    expect(result?.trustworthy ?? false, isFalse);
+  });
+
+  test('a clean recording passes the double check', () {
+    final r = _record(weights);
+    final result = alignAndVerify(
+      findPauses(r.levels, _ms),
+      _verses(weights.length),
+      (r.levels.length * _ms).round(),
+      surah: 9,
+      referenceWeights: weights,
+    )!;
+    expect(result.agreement, greaterThanOrEqualTo(0.8));
+    expect(result.trustworthy, isTrue);
+  });
+
+  test('noise everywhere: runs disagree, so it is not trusted', () {
+    // Flutter with no real verse breaks (like a noisy live recording).
+    final rnd = math.Random(3);
+    final levels = [for (var i = 0; i < 9000; i++) 150 + rnd.nextInt(10)];
+    final result = alignAndVerify(
+      findPauses(levels, _ms),
+      _verses(weights.length),
+      (levels.length * _ms).round(),
+      surah: 9,
+      referenceWeights: weights,
+    );
+    expect(result?.trustworthy ?? false, isFalse);
+  });
+
+  test('a partial recording places only the settled opening verses', () {
+    final r = _record(weights);
+    final total = (r.levels.length * _ms).round();
+    final half = r.levels.sublist(0, r.levels.length ~/ 2);
+    final result = alignByPauses(
+      findPauses(half, _ms),
+      _verses(weights.length),
+      total,
+      surah: 9,
+      referenceWeights: weights,
+      coveredMs: (half.length * _ms).round(),
+    )!;
+    expect(result.complete, isFalse);
+    expect(result.timings.length, inInclusiveRange(2, weights.length ~/ 2));
+    for (var k = 0; k < result.timings.length; k++) {
+      expect(result.timings[k].toMs, closeTo(r.trueEnds[k] + 300, 400));
+    }
+  });
+}

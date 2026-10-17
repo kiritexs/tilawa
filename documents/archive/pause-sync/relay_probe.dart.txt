@@ -1,0 +1,34 @@
+// ignore_for_file: avoid_print
+// Dev probe: does the relay serve a URL the way the server does?
+import 'dart:io';
+import 'package:tilawa/core/network/audio_relay.dart';
+
+Future<void> main(List<String> urls) async {
+  final relay = AudioRelay();
+  await relay.start();
+  final client = HttpClient();
+  for (final u in urls) {
+    for (final via in ['direct', 'relay']) {
+      final target = via == 'direct' ? u : relay.urlFor(u);
+      try {
+        final req = await client.getUrl(Uri.parse(target));
+        req.headers.set('Range', 'bytes=0-1023');
+        final res = await req.close();
+        var n = 0;
+        await for (final c in res) {
+          n += c.length;
+        }
+        print(
+          '$via ${u.split('/').skip(3).join('/')}: ${res.statusCode} '
+          'len=${res.headers.value('content-length')} '
+          'range=${res.headers.value('content-range')} got=$n',
+        );
+      } catch (e) {
+        print('$via ${u.split('/').skip(3).join('/')}: ERROR $e');
+      }
+    }
+  }
+  await relay.close();
+  client.close();
+  exit(0);
+}

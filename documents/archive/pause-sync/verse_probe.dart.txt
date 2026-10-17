@@ -1,0 +1,56 @@
+// ignore_for_file: avoid_print
+// Dev probe: how did the aligner place verses A..B of an untimed recording?
+//   dart run tool/verse_probe.dart 134:36 38 45
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:tilawa/core/network/api_client.dart';
+import 'package:tilawa/data/datasources/remote/quran_remote_data_source.dart';
+import 'package:tilawa/data/repositories/quran_repository_impl.dart';
+import 'package:tilawa/domain/entities/pause.dart';
+import 'package:tilawa/domain/rules/pause_alignment.dart';
+import 'package:tilawa/domain/rules/reference_pacing.dart';
+
+Future<void> main(List<String> a) async {
+  final [r, s] = a[0].split(':').map(int.parse).toList();
+  final from = int.parse(a[1]), to = int.parse(a[2]);
+  final repo = QuranRepositoryImpl(
+    QuranRemoteDataSource(ApiClient(baseUrl: 'https://api.quran.com/api/v4')),
+  );
+  final verses = await repo.verses(s);
+  final f = File('${Platform.environment['TEMP']}/claude_env_$r-$s.bin');
+  final b = f.readAsBytesSync();
+  final ms = ByteData.sublistView(b, 0, 8).getFloat64(0);
+  final levels = b.sublist(8);
+  final refs = [
+    for (final id in referenceReciters) await repo.recitation(id, s),
+  ];
+  final w = referenceWeights(refs, verses.length)!;
+  final pauses = findPauses(levels, ms);
+  final got = alignByPauses(
+    pauses,
+    verses,
+    (levels.length * ms).round(),
+    surah: s,
+    referenceWeights: w,
+  )!;
+  final pace =
+      (got.timings.last.toMs - got.timings.first.fromMs) /
+      w.fold(0.0, (x, y) => x + y);
+  for (var k = from - 1; k < to; k++) {
+    final t = got.timings[k];
+    final near = pauses
+        .where((p) => p.startMs > t.fromMs - 500 && p.endMs < t.toMs + 500)
+        .map(
+          (p) =>
+              '${(p.startMs / 1000).toStringAsFixed(1)}(${p.lengthMs}ms,d${(p.depth * 30).round()})',
+        )
+        .join(' ');
+    print(
+      'v${t.verseNumber}: ${(t.fromMs / 1000).toStringAsFixed(1)}–${(t.toMs / 1000).toStringAsFixed(1)} s '
+      '(${((t.toMs - t.fromMs) / 1000).toStringAsFixed(1)} s, guide ≈ ${(w[k] * pace / 1000).toStringAsFixed(1)} s) '
+      'pauses: $near',
+    );
+  }
+  exit(0);
+}

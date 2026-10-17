@@ -1,0 +1,148 @@
+# 01 · Architecture
+
+Follows Spanime-refactor's target architecture, scaled down to a one-screen
+app. Where this differs from Spanime it says why. How timings are chosen is
+in [../timing/01-how-timing-works.md](../timing/01-how-timing-works.md).
+
+## 1. Layers
+
+```
+  main.dart / app.dart     runApp after Bootstrap.start(); MaterialApp
+  bootstrap/               composition root: builds every service once, in
+                           order; binds provider seams; desktop wiring
+        │ imports everything (it is the top)
+        ▼
+  presentation/ ─────────► domain/ ◄───────── data/
+  screens, widgets,         entities, repository   datasources (remote,
+  providers/controllers     contracts, rules       local), DTOs, mappers,
+                            (pure Dart)            repository impls
+        │                                             │
+        └────────────────────┬────────────────────────┘
+                             ▼
+  core/   errors, network (ApiClient), storage (KeyValueStore),
+          platform (audio, window, tray, hotkeys), theme
+```
+
+## 2. Rules (enforced by `test/architecture_test.dart`)
+
+| Layer | Must not import |
+|---|---|
+| `domain/` | anything but `dart:*` and `domain/` — no Flutter, no packages |
+| `core/` | `domain/`, `data/`, `presentation/`, `bootstrap/` |
+| `data/` | `presentation/`, `bootstrap/` |
+| `presentation/` | `data/`, `bootstrap/` |
+
+Plus: only `core/storage/` touches SharedPreferences; only `core/network/`
+touches `package:http`; no file over 600 lines (Spanime's budget).
+
+`core/` sits below the domain here (Spanime lets core's pure part be
+imported by domain). That's why `HotkeyService` takes a plain `KeyChord`
+record, not the domain `Shortcut`: `bootstrap/desktop_wiring.dart` maps one
+to the other.
+
+## 3. Where things live
+
+```
+lib/
+  bootstrap/   bootstrap.dart (startup order, which timing sources exist),
+               desktop_wiring.dart (tray, hotkeys, window ← state;
+               OS events → PlayerActions)
+  core/        errors/failure.dart · network/api_client.dart ·
+               storage/key_value_store.dart (+ StorageKeys) ·
+               platform/{audio_engine,window_service,tray_service,hotkey_service}.dart ·
+               theme/app_tokens.dart (TilawaColors themes, SurahPalette,
+               spacing/radius/motion) · app_typography.dart (QuranFace
+               fonts) · app_theme.dart (AppTheme.of(colors))
+  domain/
+    entities/  quran (Surah, Verse, Word, Reciter) · recitation (Recitation,
+               VerseTiming, WordSegment, SyncQuality) · app_settings ·
+               shortcut · player_action
+    repositories/repositories.dart   QuranRepository, SettingsRepository
+    rules/     timeline       "who is saying which word now" (single source)
+               basmala        finds a basmala folded into verse 1
+               word_pacing    word placement for verse-timed reciters
+               timing_estimates  rough text-based layout (audio-only seeks)
+               arabic_text · search
+  data/
+    datasources/remote/  quran_remote_data_source (quran.com v4),
+                         qul_remote_data_source (Tarteel QUL)
+    datasources/local/   reciter_catalog (+ qulWordTimed, audioSubstitutes),
+                         local_timings_source (tool/stt output, then assets/timings)
+    models/ (wire + stored shapes) · mappers/ (the only DTO↔entity seam)
+    repositories/        QuranRepositoryImpl (picks the timing source,
+                         caches), SettingsRepositoryImpl
+  presentation/
+    providers/app_providers.dart   seams, bound in bootstrap, faked in tests
+    player/     providers: PlayerController, PlayerState + PlaybackClock,
+                PlayerActions + panel, reference_guide
+                OverlayController (floating lyrics)
+                screens/player_screen.dart (full, mini and overlay layouts)
+                widgets: aurora, verse stage/view/word,
+                stage_states (basmala, loading, problems, audio-only,
+                untimed bar), mushaf_frame, overlay_lyrics, scrubber,
+                transport, window bar, volume HUD
+                player_labels.dart (all player wording, shared with the tray)
+    library/    surah, verse and reciter pickers
+    settings/   SettingsController, settings panel, shortcut recorder,
+                theme picker, font picker
+    widgets/common/  FrostedPanel, GlassIconButton, Pressable, Keycap,
+                     SearchField, quran_text (pause-mark enlarging)
+tool/   dev probes: resolve_probe (which source a reciter/surah uses),
+        word_probe (word placement accuracy), basmala_probe
+```
+
+## 4. Decisions
+
+- **Riverpod 3, no codegen.** Plain `Notifier`s; the app is too small for
+  build_runner to pay for itself.
+- **One dispatcher for intents.** Hotkeys, tray and buttons all call
+  `PlayerActions.run(PlayerAction)`, so "next verse" has one implementation.
+- **Settings are the source of truth for the window.** Mini/full and
+  always-on-top are settings; `DesktopWiring` makes the window follow.
+- **One frame clock.** `PlaybackClock` extrapolates the engine's ~150 ms
+  position reports with a stopwatch; `PlaybackTime` runs the single ticker
+  (only while playing and visible). The verse stage rebuilds only when the
+  spoken *word* changes; the sweep inside a word is a separate listenable.
+- **`AudioEngine` is an interface** because the controller is tested
+  against a fake. Nothing else got an interface it didn't need.
+- **media_kit (libmpv)** for audio: streams with range requests, so seeking
+  inside a 100 MB surah is instant, and Windows is first-class.
+- **Global hotkeys pause while recording** a new one, so the old chord
+  doesn't fire while you're replacing it.
+- **Single instance**: a second launch surfaces the first window instead
+  of adding a second tray icon. `windows/runner/main.cpp` on Windows, a
+  unique GApplication in `linux/runner/my_application.cc`, and macOS's
+  default behaviour.
+- **One codebase, three desktops.** Platform differences stay in
+  `core/platform/` (and the native runners): see
+  [../platforms.md](../platforms.md). Presentation asks capabilities
+  (`WindowService.canClickThrough`), never `Platform.isX`.
+- **Colours come from the theme, never from code.** `TilawaColors` is a
+  `ThemeExtension`; widgets read `context.colors`. Three palettes (Night,
+  Light, Mushaf) with field-wise `lerp`, so switching animates.
+- **Floating lyrics are a mode of the one window**, not a second window: a
+  second Flutter window would be a second engine with no shared player
+  state. Overlay state is not persisted, so a launch always shows the
+  normal window and a click-through overlay can't lock the user out.
+- **Honest sync.** A recitation is `words`, `verses` or `none`; the UI never
+  highlights from a guess. `none` is the audio-only screen.
+
+## 5. API notes
+
+**quran.com v4**
+- `/chapter_recitations/{reciter}/{surah}?segments=true` → `audio_url` and
+  per-verse `timestamps` with `segments: [[wordPos, startMs, endMs], …]`.
+  Times are **absolute in the surah file**. Some entries are malformed
+  (`[1]`), some values are floats (`0.0`); `TimestampDtoMapper` filters.
+- `/verses/by_chapter/{surah}?words=true&word_fields=text_uthmani&per_page=300`
+  → one request for any surah. Drop `char_type_name == "end"` (the ayah
+  number glyph); word `position` matches the segment's `wordPos`.
+- The official reciter lists show ~14 reciters, but `/chapter_recitations`
+  serves 158 ids; see the research log.
+
+**Tarteel QUL**
+- `/api/v1/audio/surah_segments/{id}?chapter=n&per_page=300` → `audio.url`
+  and `segments: {"s:a": {time_from, time_to, segments}}`. Same reciter ids
+  as quran.com. Timings belong to the URL it returns.
+  `AudioFileDto.fromQul` normalises it into quran.com's shape. Licence and
+  terms not yet reviewed.

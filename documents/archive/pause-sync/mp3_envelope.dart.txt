@@ -1,0 +1,173 @@
+import 'dart:typed_data';
+
+/// Reads a loudness envelope straight out of an MP3's frame side info,
+/// without decoding audio: each Layer III granule carries a `global_gain`
+/// (the quantizer step, which tracks loudness) and `big_values` (how many
+/// spectral lines carry real signal — zero in silence). One value per
+/// granule (~13 ms at 44.1 kHz MPEG-1, ~26 ms for MPEG-2) is plenty to
+/// find the pauses between verses.
+///
+/// Feed bytes as they download with [add]; read [levels] at any time.
+class Mp3Envelope {
+  final _levels = <int>[];
+  final _pending = BytesBuilder(copy: false);
+  Uint8List _buf = Uint8List(0);
+  int _skip = 0; // bytes of an ID3 tag still to skip
+  bool _headerChecked = false;
+
+  /// Milliseconds per level; known after the first frame.
+  double msPerLevel = 0;
+
+  /// 0 = silence; otherwise the granule's global_gain (≈ loudness).
+  List<int> get levels => _levels;
+
+  void add(List<int> chunk) {
+    _pending.add(chunk);
+    _buf = Uint8List.fromList([..._buf, ..._pending.takeBytes()]);
+    var i = 0;
+    if (!_headerChecked && _buf.length >= 10) {
+      _headerChecked = true;
+      if (_buf[0] == 0x49 && _buf[1] == 0x44 && _buf[2] == 0x33) {
+        // ID3v2: 10-byte header + synchsafe size.
+        _skip =
+            10 +
+            ((_buf[6] & 0x7f) << 21 |
+                (_buf[7] & 0x7f) << 14 |
+                (_buf[8] & 0x7f) << 7 |
+                (_buf[9] & 0x7f));
+      }
+    }
+    if (_skip > 0) {
+      final n = _skip < _buf.length ? _skip : _buf.length;
+      _skip -= n;
+      i = n;
+    }
+    while (i + 4 <= _buf.length) {
+      final h =
+          _buf[i] << 24 | _buf[i + 1] << 16 | _buf[i + 2] << 8 | _buf[i + 3];
+      final f = _Frame.parse(h);
+      if (f == null) {
+        i++; // resync
+        continue;
+      }
+      if (i + f.length > _buf.length) break; // wait for the rest
+      _readSideInfo(i, f);
+      i += f.length;
+    }
+    _buf = Uint8List.sublistView(_buf, i);
+  }
+
+  void _readSideInfo(int start, _Frame f) {
+    final r = _Bits(_buf, start + 4 + (f.crc ? 2 : 0));
+    final mono = f.channels == 1;
+    if (f.mpeg1) {
+      r.skip(9 + (mono ? 5 : 3) + 4 * f.channels);
+    } else {
+      r.skip(8 + (mono ? 1 : 2));
+    }
+    msPerLevel = 576 * 1000 / f.sampleRate;
+    for (var gr = 0; gr < f.granules; gr++) {
+      var level = 0;
+      for (var ch = 0; ch < f.channels; ch++) {
+        r.skip(12); // part2_3_length
+        final bigValues = r.read(9);
+        final gain = r.read(8);
+        r.skip(f.mpeg1 ? 4 + 1 + 22 + 3 : 9 + 1 + 22 + 2);
+        final l = bigValues == 0 ? 0 : gain;
+        if (l > level) level = l;
+      }
+      _levels.add(level);
+    }
+  }
+}
+
+class _Frame {
+  const _Frame(
+    this.mpeg1,
+    this.channels,
+    this.sampleRate,
+    this.length,
+    this.crc,
+  );
+
+  final bool mpeg1;
+  final int channels;
+  final int sampleRate;
+  final int length;
+  final bool crc;
+
+  int get granules => mpeg1 ? 2 : 1;
+
+  static const _br1 = [
+    0,
+    32,
+    40,
+    48,
+    56,
+    64,
+    80,
+    96,
+    112,
+    128,
+    160,
+    192,
+    224,
+    256,
+    320,
+  ];
+  static const _br2 = [
+    0,
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64,
+    80,
+    96,
+    112,
+    128,
+    144,
+    160,
+  ];
+  static const _sr = {
+    3: [44100, 48000, 32000], // MPEG-1
+    2: [22050, 24000, 16000], // MPEG-2
+    0: [11025, 12000, 8000], // MPEG-2.5
+  };
+
+  static _Frame? parse(int h) {
+    if ((h >> 21) & 0x7ff != 0x7ff) return null;
+    final version = (h >> 19) & 3;
+    if (version == 1 || (h >> 17) & 3 != 1) return null; // Layer III only
+    final bi = (h >> 12) & 0xf, si = (h >> 10) & 3;
+    if (bi == 0 || bi == 15 || si == 3) return null;
+    final mpeg1 = version == 3;
+    final bitrate = (mpeg1 ? _br1 : _br2)[bi] * 1000;
+    final sr = _sr[version]![si];
+    final pad = (h >> 9) & 1;
+    final len = (mpeg1 ? 144 : 72) * bitrate ~/ sr + pad;
+    final channels = (h >> 6) & 3 == 3 ? 1 : 2;
+    return _Frame(mpeg1, channels, sr, len, (h >> 16) & 1 == 0);
+  }
+}
+
+class _Bits {
+  _Bits(this._b, int byteOffset) : _pos = byteOffset * 8;
+  final Uint8List _b;
+  int _pos;
+
+  void skip(int n) => _pos += n;
+
+  int read(int n) {
+    var v = 0;
+    for (var k = 0; k < n; k++) {
+      final byte = _b[_pos >> 3];
+      v = (v << 1) | ((byte >> (7 - (_pos & 7))) & 1);
+      _pos++;
+    }
+    return v;
+  }
+}

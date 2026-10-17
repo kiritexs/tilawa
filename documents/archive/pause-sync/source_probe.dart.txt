@@ -1,0 +1,48 @@
+// ignore_for_file: avoid_print
+// Dev probe: the envelope source as the app uses it. A fake "player" pulls
+// the first 3 MB through the relay, then stops (like a filled buffer).
+import 'dart:async';
+import 'dart:io';
+
+import 'package:tilawa/core/network/api_client.dart';
+import 'package:tilawa/core/network/audio_relay.dart';
+import 'package:tilawa/data/datasources/remote/audio_envelope_source.dart';
+
+Future<void> main(List<String> args) async {
+  final url = args[0];
+  final relay = AudioRelay();
+  await relay.start();
+  final api = ApiClient(baseUrl: '');
+  final source = AudioEnvelopeSource(api, relay);
+  final sw = Stopwatch()..start();
+  final sub = source
+      .watch(url, playheadMs: () => 0)
+      .listen(
+        (e) => print(
+          '${sw.elapsed.inSeconds}s: ${e.complete ? 'COMPLETE' : 'partial'} '
+          '${(e.durationMs / 1000).round()}s of audio',
+        ),
+        onError: (Object e) => print('error $e'),
+        onDone: () => print('done'),
+      );
+  // The "player": stream through the relay, stop after 3 MB.
+  final client = HttpClient();
+  final req = await client.getUrl(Uri.parse(relay.urlFor(url)));
+  req.headers.set('Range', 'bytes=0-');
+  final res = await req.close();
+  var got = 0;
+  final done = Completer<void>();
+  late StreamSubscription<List<int>> s;
+  s = res.listen((c) {
+    got += c.length;
+    if (got > 3 * 1024 * 1024) {
+      s.cancel();
+      done.complete();
+    }
+  });
+  await done.future;
+  print('player stopped after ${got ~/ 1024} KB');
+  await Future<void>.delayed(const Duration(seconds: 25));
+  await sub.cancel();
+  exit(0);
+}

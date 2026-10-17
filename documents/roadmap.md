@@ -1,0 +1,74 @@
+# Roadmap
+
+## Now
+
+- **Owner review of the UI pass** (2026-10-10), see
+  [ui/01-ui.md](ui/01-ui.md):
+  - pick a Qur'an font;
+  - check the three themes;
+  - check the floating lyrics on a real desktop (transparency,
+    click-through and moving between monitors can only be verified in a
+    running build).
+- **Owner review of the feature pass** (2026-10-15), see
+  [ui/02-features.md](ui/02-features.md), none of it run yet:
+  - memorisation (hifz);
+  - sleep timer;
+  - translation line;
+  - Arabic interface;
+  - start with Windows;
+  - the installer;
+  - media keys and the Windows media flyout.
+
+- **macOS and Linux builds** (folders added 2026-10-16): run each once
+  on a real machine; see [platforms.md](platforms.md).
+
+## Before launch
+
+- **The quran.com API move (decided 2026-10-15).**
+  - The situation: Quran Foundation is moving developers from the open
+    `api.quran.com/api/v4` to its authenticated Content API (client id
+    and secret, tokens that expire hourly). A secret can't be hidden in a
+    public desktop app: obfuscation (envied) or a paste site is
+    extractable, and an abused key gets revoked for every user.
+  - The plan:
+    - a small **Cloudflare Worker** (free tier, 100k requests a day) holds
+      the secret, fetches the token, and forwards `/content/api/v4/...`;
+    - the app calls the Worker instead of api.quran.com;
+    - the key can be rotated without an app update.
+  - When: build it once the open endpoint shows signs of closing, or
+    before a wide public release, whichever comes first. `ApiClient`'s
+    `baseUrl` is the only thing the app needs changed.
+- **Licences/terms:**
+  - Tarteel QUL: no published licence found for the timing data we read
+    live.
+  - quranicaudio and Tarteel CDN audio.
+  - The STT model is Apache-2.0.
+  - The fonts are covered in THIRD_PARTY_NOTICES.md.
+- **Release build check:**
+  - `installer\build.ps1` (release build + Inno Setup);
+  - tray icon, hotkeys, media keys, single instance, the media_kit and
+    smtc DLLs, fonts, start with Windows;
+  - an install and an uninstall on a clean user.
+- **Git:** a repository was initialised 2026-10-10 under the Tilawa
+  Source-Available License; first commit and publish to GitHub.
+
+## Deferred (owner's call, 2026-10-15: "later, not now")
+
+- **Fatih Seferagic, all 114 surahs** with the STT tool
+  ([timing/02-word-timings-by-stt.md](timing/02-word-timings-by-stt.md)):
+  - add chunked alignment for long surahs (Al-Baqarah 129 min, An-Nisa 68,
+    Al Imran 65, Al-A'raf 62, Al-An'am 56);
+  - run (≈ 2.5–3 h on the owner's PC), deleting each MP3 after use;
+  - spot-check by ear: opening letters, isti'adha, long surahs;
+  - copy the files into `assets/timings/134/` (Al-Mulk is already there).
+- **Bundling the UI fonts** (Manrope and Noto Kufi Arabic are fetched by
+  google_fonts at run time). The app needs the network for text and
+  audio anyway, so this matters little for now.
+
+## Later
+
+- More audio-only reciters through the STT tool (same steps as Fatih).
+- Montreal Forced Aligner Hafs model as a word-edge refinement, if needed.
+- Offline caching of surah audio.
+- An in-app updater (the installer is per-user, so it can update without
+  admin rights).

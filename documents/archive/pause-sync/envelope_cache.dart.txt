@@ -1,0 +1,44 @@
+import 'dart:typed_data';
+
+import 'package:tilawa/core/storage/file_cache.dart';
+import 'package:tilawa/domain/entities/pause.dart';
+
+/// Envelopes on disk, keyed by audio URL: a recording is downloaded and
+/// analysed once, ever. Format: float64 ms-per-level, then one byte per
+/// level (MP3 global gain is 8 bits, so nothing is lost). ~550 KB for the
+/// longest surah.
+class EnvelopeCache {
+  EnvelopeCache(this._files);
+
+  final FileCache _files;
+  // v1 could hold truncated envelopes marked complete (fixed 2026-10-09).
+  static const _version = 'v3';
+
+  String _key(String url) =>
+      '$_version-${_fnv1a(url)}-'
+      '${url.split('/').where((p) => p.isNotEmpty).toList().reversed.take(3).join('_')}';
+
+  Future<LoudnessEnvelope?> read(String url) async {
+    final b = await _files.read(_key(url));
+    if (b == null || b.length < 9) return null;
+    final ms = ByteData.sublistView(b, 0, 8).getFloat64(0);
+    if (!(ms > 0 && ms < 100)) return null;
+    return LoudnessEnvelope(Uint8List.sublistView(b, 8), ms, complete: true);
+  }
+
+  Future<void> write(String url, LoudnessEnvelope env) {
+    final b = Uint8List(8 + env.levels.length);
+    ByteData.sublistView(b, 0, 8).setFloat64(0, env.msPerLevel);
+    b.setRange(8, b.length, env.levels.map((l) => l.clamp(0, 255)));
+    return _files.write(_key(url), b);
+  }
+
+  /// Stable across runs, unlike String.hashCode.
+  static String _fnv1a(String s) {
+    var h = 0x811c9dc5;
+    for (final c in s.codeUnits) {
+      h = ((h ^ c) * 0x01000193) & 0xffffffff;
+    }
+    return h.toRadixString(16);
+  }
+}

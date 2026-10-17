@@ -1,0 +1,107 @@
+/// A recording's loudness over time: one level per [msPerLevel], 0 for
+/// silence, higher is louder (MP3 global gain, ~1.5 dB per step).
+class LoudnessEnvelope {
+  /// [complete] is required on purpose: a partial envelope mistaken for a
+  /// whole one once made a 30 s snippet stand for a 2-hour surah.
+  const LoudnessEnvelope(
+    this.levels,
+    this.msPerLevel, {
+    required this.complete,
+  });
+
+  final List<int> levels;
+  final double msPerLevel;
+
+  /// False while the recording is still arriving: [levels] covers only the
+  /// beginning of it.
+  final bool complete;
+
+  int get durationMs => (levels.length * msPerLevel).round();
+}
+
+/// A quiet stretch in a recording, found from its loudness envelope.
+class Pause {
+  const Pause(this.startMs, this.endMs, this.depth);
+
+  final int startMs;
+  final int endMs;
+
+  /// How clearly it stands out from the speech around it, 0..1.
+  final double depth;
+
+  int get lengthMs => endMs - startMs;
+  int get midMs => (startMs + endMs) ~/ 2;
+}
+
+/// Finds pauses in a loudness envelope ([levels], one per [msPerLevel]).
+///
+/// Not a fixed threshold: echo (mosque acoustics, studio reverb) keeps
+/// many gaps well above any global "silence" level. Instead a pause is a
+/// dip that sits clearly below the louder speech on *both* sides of it,
+/// measured within a couple of seconds.
+List<Pause> findPauses(
+  List<int> levels,
+  double msPerLevel, {
+  double minProminence = 6,
+}) {
+  if (levels.length < 20 || msPerLevel <= 0) return const [];
+  int frames(int ms) => (ms / msPerLevel).round().clamp(1, 1 << 20);
+
+  // Smooth over ~100 ms: syllable-internal dips vanish, pauses don't.
+  final w = frames(50);
+  final n = levels.length;
+  final prefix = List<int>.filled(n + 1, 0);
+  for (var i = 0; i < n; i++) {
+    prefix[i + 1] = prefix[i] + levels[i];
+  }
+  final s = List<double>.generate(n, (i) {
+    final a = (i - w).clamp(0, n), b = (i + w + 1).clamp(0, n);
+    return (prefix[b] - prefix[a]) / (b - a);
+  });
+
+  final reach = frames(1500), local = frames(250);
+
+  final pauses = <Pause>[];
+  var i = 0;
+  while (i < n) {
+    // Is s[i] the minimum of its ±250 ms neighbourhood?
+    var isMin = true;
+    for (var k = i - local; k <= i + local && isMin; k++) {
+      if (k >= 0 && k < n && s[k] < s[i]) isMin = false;
+    }
+    if (!isMin) {
+      i++;
+      continue;
+    }
+    var left = s[i], right = s[i];
+    for (var k = i - reach; k < i; k++) {
+      if (k >= 0 && s[k] > left) left = s[k];
+    }
+    for (var k = i + 1; k <= i + reach && k < n; k++) {
+      if (s[k] > right) right = s[k];
+    }
+    final prominence = (left < right ? left : right) - s[i];
+    if (prominence >= minProminence) {
+      // Extent: where the level is in the lower half of the dip.
+      final cut = s[i] + prominence / 2;
+      var a = i, b = i;
+      while (a > 0 && s[a - 1] < cut) {
+        a--;
+      }
+      while (b < n - 1 && s[b + 1] < cut) {
+        b++;
+      }
+      pauses.add(
+        Pause(
+          (a * msPerLevel).round(),
+          ((b + 1) * msPerLevel).round(),
+          (prominence / 30).clamp(0.0, 1.0),
+        ),
+      );
+      i = b + local; // one pause per dip
+    } else {
+      i++;
+    }
+  }
+  return pauses;
+}

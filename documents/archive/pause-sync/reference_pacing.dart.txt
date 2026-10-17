@@ -1,0 +1,29 @@
+import 'package:tilawa/domain/entities/recitation.dart';
+
+/// Reciters with exact word timings whose verse lengths guide the
+/// alignment of untimed recordings. Murattal, Hafs, complete — chosen so
+/// their average pacing is typical.
+const referenceReciters = [7, 3, 6, 9, 2];
+
+/// Each verse's share of the surah's recitation time (per mille), averaged
+/// over [refs]. Every Hafs reciter follows the same tajweed — the same
+/// elongations, the same obligatory stops — so these shares predict an
+/// untimed reciter far better than letter counts do.
+///
+/// Null when no reference has exactly [verseCount] timed verses.
+List<double>? referenceWeights(List<Recitation> refs, int verseCount) {
+  final out = List<double>.filled(verseCount, 0);
+  var used = 0;
+  for (final r in refs) {
+    if (r.timings.length != verseCount) continue;
+    final d = [for (final t in r.timings) (t.toMs - t.fromMs).toDouble()];
+    final total = d.fold(0.0, (a, b) => a + b);
+    if (total <= 0 || d.any((x) => x <= 0)) continue;
+    for (var k = 0; k < verseCount; k++) {
+      out[k] += d[k] / total * 1000;
+    }
+    used++;
+  }
+  if (used == 0) return null;
+  return [for (final x in out) x / used];
+}

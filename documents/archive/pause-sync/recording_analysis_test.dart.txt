@@ -1,0 +1,104 @@
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tilawa/domain/entities/pause.dart';
+import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/domain/entities/recitation.dart';
+import 'package:tilawa/domain/repositories/repositories.dart';
+import 'package:tilawa/presentation/player/providers/recording_analysis.dart';
+
+const _ms = 13.0;
+const _weights = <double>[8, 30, 12, 45, 20, 9, 26, 14, 38, 11, 17, 24];
+
+/// Speech with a deep pause after each verse (see pause_alignment_test).
+List<int> _record() {
+  final rnd = math.Random(7);
+  final levels = <int>[];
+  void add(int ms, int Function() l) {
+    for (var i = 0; i < ms / _ms; i++) {
+      levels.add(l());
+    }
+  }
+
+  add(400, () => 120);
+  for (final w in _weights) {
+    add(
+      (w * 250 * (0.85 + rnd.nextDouble() * 0.3)).round(),
+      () => 172 + rnd.nextInt(8),
+    );
+    add(600, () => 125 + rnd.nextInt(4));
+  }
+  return levels;
+}
+
+class _Repo implements QuranRepository {
+  _Repo(this.levels);
+  final List<int> levels;
+
+  @override
+  Stream<LoudnessEnvelope> envelope(String url, {int Function()? playheadMs}) =>
+      Stream.fromIterable([
+        LoudnessEnvelope(
+          levels.sublist(0, levels.length ~/ 2),
+          _ms,
+          complete: false,
+        ),
+        LoudnessEnvelope(levels, _ms, complete: true),
+      ]);
+
+  /// Reference reciters: timed in proportion to the guide weights.
+  @override
+  Future<Recitation> recitation(int reciterId, int surah) async {
+    var at = 0;
+    return Recitation(
+      audioUrl: 'ref',
+      timings: [
+        for (var k = 0; k < _weights.length; k++)
+          VerseTiming(
+            verseNumber: k + 1,
+            fromMs: at,
+            toMs: at += (_weights[k] * 100).round(),
+            segments: [WordSegment(1, at - 1, at)],
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<List<Surah>> chapters() async => const [];
+  @override
+  Future<List<Verse>> verses(int surah) async => const [];
+  @override
+  Future<bool> hasAnalysis(String audioUrl) async => false;
+
+  @override
+  List<Reciter> reciters() => const [];
+}
+
+void main() {
+  test('analyses on a background isolate, partial then complete', () async {
+    final levels = _record();
+    final verses = [
+      for (var k = 1; k <= _weights.length; k++)
+        Verse(
+          number: k,
+          words: const [Word(position: 1, text: 'كلمة')],
+        ),
+    ];
+    final results = await analyseRecording(
+      _Repo(levels),
+      audioUrl: 'x',
+      verses: verses,
+      surah: 9,
+      reciterId: 134,
+      durationMs: () => (levels.length * _ms).round(),
+      playheadMs: () => 0,
+    ).toList();
+
+    expect(results, isNotEmpty);
+    final last = results.last!;
+    expect(last.complete, isTrue);
+    expect(last.trustworthy, isTrue);
+    expect(last.timings, hasLength(_weights.length));
+  });
+}

@@ -1,0 +1,145 @@
+import 'dart:async';
+
+import 'package:tilawa/core/errors/failure.dart';
+import 'package:tilawa/core/network/api_client.dart';
+import 'package:tilawa/core/network/audio_relay.dart';
+import 'package:tilawa/data/audio/mp3_envelope.dart';
+import 'package:tilawa/domain/entities/pause.dart';
+
+/// Builds a recording's loudness envelope from the bytes the player is
+/// already downloading (via [AudioRelay]), so analysis costs no extra data.
+///
+/// Emits a growing envelope as the contiguous prefix from byte 0 extends,
+/// then a final `complete` one. Only when the player's bytes stop coming
+/// while the listener is right at the end of what's analysed (paused before
+/// playing) does it fetch the next slice itself — never a skipped stretch.
+class AudioEnvelopeSource {
+  AudioEnvelopeSource(this._api, this._relay);
+
+  final ApiClient _api;
+  final AudioRelay _relay;
+
+  static const _slice = 4 * 1024 * 1024;
+  static const _stallAfter = Duration(seconds: 3);
+  static const _aheadMs = 90 * 1000;
+  static const _maxGapMs = 30 * 1000;
+
+  Stream<LoudnessEnvelope> watch(String url, {int Function()? playheadMs}) {
+    final out = StreamController<LoudnessEnvelope>();
+    final env = Mp3Envelope();
+    var next = 0; // bytes fed so far (contiguous from 0)
+    int? total;
+    var emittedMs = 0.0;
+    var lastGrowth = DateTime.now();
+    var fetching = false;
+    StreamSubscription<RelayBytes>? relaySub;
+    Timer? watchdog;
+
+    double coveredMs() => env.levels.length * env.msPerLevel;
+    bool done() => total != null && next >= total!;
+
+    void finish() {
+      relaySub?.cancel();
+      watchdog?.cancel();
+      if (!out.isClosed) {
+        out.add(
+          LoudnessEnvelope(
+            List.unmodifiable(env.levels),
+            env.msPerLevel,
+            complete: true,
+          ),
+        );
+        out.close();
+      }
+    }
+
+    void feed(int offset, List<int> bytes) {
+      if (out.isClosed || offset > next) return; // a gap: not ours yet
+      final skip = next - offset;
+      if (skip >= bytes.length) return; // already have it
+      env.add(skip == 0 ? bytes : bytes.sublist(skip));
+      next += bytes.length - skip;
+      lastGrowth = DateTime.now();
+      if (done()) return finish();
+      // Re-align when the analysed span has grown by half (or 5 minutes):
+      // quick early results, few re-runs on long surahs.
+      final c = coveredMs();
+      if (c >= emittedMs * 1.5 + 30000 || c >= emittedMs + 300000) {
+        emittedMs = c;
+        out.add(
+          LoudnessEnvelope(
+            List.unmodifiable(env.levels),
+            env.msPerLevel,
+            complete: false,
+          ),
+        );
+      }
+    }
+
+    Future<void> fetchSlice() async {
+      fetching = true;
+      try {
+        final from = next;
+        var at = from;
+        await for (final chunk in _api.download(
+          url,
+          from: from,
+          to: from + _slice - 1,
+          onTotal: (t) => total ??= t,
+        )) {
+          feed(at, chunk);
+          at += chunk.length;
+        }
+        // Done only when every byte of the file (by the server's own count)
+        // is in. A slice that ends early is just continued from next time.
+        if (done()) finish();
+      } on ServerFailure catch (e) {
+        if (!out.isClosed) out.addError(e);
+      } catch (e) {
+        if (!out.isClosed) out.addError(e);
+      } finally {
+        fetching = false;
+      }
+    }
+
+    relaySub = _relay.bytes.where((b) => b.url == url).listen((b) {
+      total ??= b.total;
+      feed(b.offset, b.bytes);
+    });
+    // Fetch only to bridge a small gap right at the listening point (the
+    // player paused before playing). A big gap — the listener jumped far
+    // ahead — is followed manually instead of downloading what was skipped.
+    bool needed() {
+      final playhead = playheadMs?.call() ?? 0;
+      final covered = coveredMs();
+      return playhead + _aheadMs > covered && playhead - covered < _maxGapMs;
+    }
+
+    // Once the player's bytes have stalled, fetch slice after slice for as
+    // long as the listener needs more than has been analysed.
+    var pumping = false;
+    Future<void> fetchWhileNeeded() async {
+      pumping = true;
+      try {
+        while (!out.isClosed && !done() && needed()) {
+          final before = next;
+          await fetchSlice();
+          if (next == before) break; // no progress (offline): retry later
+        }
+      } finally {
+        pumping = false;
+      }
+    }
+
+    watchdog = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (out.isClosed || fetching || pumping || done()) return;
+      final stalled = DateTime.now().difference(lastGrowth) > _stallAfter;
+      if (stalled && needed()) fetchWhileNeeded();
+    });
+    out.onCancel = () {
+      relaySub?.cancel();
+      watchdog?.cancel();
+    };
+    return out.stream;
+  }
+}

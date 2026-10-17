@@ -1,0 +1,292 @@
+// ignore_for_file: avoid_print
+// Dev probe for the pause aligner. Takes recordings that quran.com HAS
+// timed (reciter:surah), aligns them as if it hadn't, and scores the result
+// against the real timings.
+//
+//   dart run tool/align_probe.dart 13:36 104:67          score defaults
+//   dart run tool/align_probe.dart --sweep 13:36 …        search settings
+//
+// Envelopes are cached in %TEMP% so re-runs don't re-download audio.
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'package:tilawa/core/network/api_client.dart';
+import 'package:tilawa/data/audio/mp3_envelope.dart';
+import 'package:tilawa/data/datasources/remote/quran_remote_data_source.dart';
+import 'package:tilawa/data/repositories/quran_repository_impl.dart';
+import 'package:tilawa/domain/entities/pause.dart';
+import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/domain/entities/recitation.dart';
+import 'package:tilawa/domain/rules/pause_alignment.dart';
+import 'package:tilawa/domain/rules/reference_pacing.dart';
+import 'package:tilawa/domain/rules/timeline.dart';
+
+class _Case {
+  _Case(
+    this.name,
+    this.levels,
+    this.msPer,
+    this.verses,
+    this.surah,
+    this.truth,
+    this.refs,
+  );
+  final String name;
+  final List<int> levels;
+  final double msPer;
+  final List<Verse> verses;
+  final int surah;
+  final List<VerseTiming> truth;
+  final List<double>? refs;
+  int get duration => (levels.length * msPer).round();
+}
+
+Future<void> main(List<String> argv) async {
+  if (argv.isNotEmpty && argv.first == '--stability') {
+    return stability(argv.skip(1).toList());
+  }
+  if (argv.isNotEmpty && argv.first == '--untimed') {
+    return _untimed(argv.skip(1).toList());
+  }
+  final sweep = argv.contains('--sweep');
+  final cases = await _load(argv.where((a) => a != '--sweep').toList());
+  if (!sweep) {
+    for (final c in cases) {
+      final a = _align(c, const AlignTuning(), 6);
+      print(
+        '${c.name}: ${_score(a?.timings, c)}  '
+        '[${a?.trustworthy == true ? 'TRUSTED' : 'manual'}, '
+        'spread ${a?.paceSpread.toStringAsFixed(2)}, '
+        ']',
+      );
+    }
+    exit(0);
+  }
+  final rows = <(double, String, AlignTuning, double)>[];
+  for (final mp in [6.0]) {
+    for (final is_ in [0.4]) {
+      for (final dw in [8.0]) {
+        for (final lr in [0.0]) {
+          for (final ppv in <double?>[null, 2.5, 4.0, 6.0]) {
+            for (final dr in [1.0]) {
+              for (final ip in [0.0]) {
+                for (final sp in [0.5]) {
+                  for (final gp in <double?>[2.5]) {
+                    final t = AlignTuning(
+                      durationWeight: dw,
+                      lengthReward: lr,
+                      pausesPerVerse: ppv,
+                      depthReward: dr,
+                      introPenalty: ip,
+                      skipPenalty: sp,
+                      introScale: is_,
+                      gridPenalty: gp,
+                    );
+                    var sum = 0.0;
+                    for (final c in cases) {
+                      sum += _wrong(_run(c, t, mp), c.truth);
+                    }
+                    rows.add((
+                      sum / cases.length,
+                      'ppv=$ppv lr=$lr gp=$gp is=$is_ mp=$mp dw=$dw dr=$dr ip=$ip sp=$sp',
+                      t,
+                      mp,
+                    ));
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  rows.sort((a, b) => a.$1.compareTo(b.$1));
+  for (final r in rows.take(6)) {
+    print('${r.$1.toStringAsFixed(1)}% wrong  ${r.$2}');
+  }
+  for (final c in cases) {
+    final a = _align(c, rows.first.$3, rows.first.$4);
+    print(
+      '  ${c.name}: ${_score(a?.timings, c)}  '
+      '[heard ${((a?.heardShare ?? 0) * 100).round()}%, '
+      'spread ${a?.paceSpread.toStringAsFixed(2)}, '
+      ']',
+    );
+  }
+  exit(0);
+}
+
+List<VerseTiming>? _run(_Case c, AlignTuning t, double mp) =>
+    _align(c, t, mp)?.timings;
+
+PauseAlignment? _align(_Case c, AlignTuning t, double mp) => alignByPauses(
+  findPauses(c.levels, c.msPer, minProminence: mp),
+  c.verses,
+  c.duration,
+  surah: c.surah,
+  referenceWeights: c.refs,
+  tuning: t,
+);
+
+Future<List<_Case>> _load(
+  List<String> args, {
+  bool allowUntimed = false,
+}) async {
+  final repo = QuranRepositoryImpl(
+    QuranRemoteDataSource(ApiClient(baseUrl: 'https://api.quran.com/api/v4')),
+  );
+  final out = <_Case>[];
+  for (final a in args) {
+    final [r, s] = a.split(':').map(int.parse).toList();
+    final verses = await repo.verses(s);
+    final truth = await repo.recitation(r, s);
+    final (levels, msPer) = await _envelope(truth.audioUrl, '$r-$s');
+    final dur = (levels.length * msPer).round();
+    if (truth.timings.isEmpty && allowUntimed) {
+      final refs = [
+        for (final id in referenceReciters) await repo.recitation(id, s),
+      ];
+      out.add(
+        _Case(
+          a,
+          levels,
+          msPer,
+          verses,
+          s,
+          const [],
+          referenceWeights(refs, verses.length),
+        ),
+      );
+      continue;
+    }
+    if ((truth.timings.last.toMs - dur).abs() > dur * 0.02) {
+      print('skip $a: its timings belong to a different recording');
+      continue;
+    }
+    final refs = [
+      for (final id in referenceReciters)
+        if (id != r) await repo.recitation(id, s),
+    ];
+    out.add(
+      _Case(
+        a,
+        levels,
+        msPer,
+        verses,
+        s,
+        truth.timings,
+        referenceWeights(refs, verses.length),
+      ),
+    );
+  }
+  return out;
+}
+
+double _wrong(List<VerseTiming>? got, List<VerseTiming> truth) {
+  if (got == null) return 100;
+  var wrong = 0, total = 0;
+  for (var ms = truth.first.fromMs; ms < truth.last.toMs; ms += 100) {
+    total++;
+    if (verseIndexAt(got, ms) != verseIndexAt(truth, ms)) wrong++;
+  }
+  return wrong * 100 / total;
+}
+
+String _score(List<VerseTiming>? got, _Case c) {
+  if (got == null) return 'no alignment';
+  final truth = c.truth;
+  final errs = <int>[
+    for (var k = 0; k < truth.length - 1; k++)
+      (got[k].toMs - truth[k].toMs).abs(),
+  ]..sort();
+  final within = errs.where((e) => e <= 1000).length * 100 ~/ errs.length;
+  final firstBad = [
+    for (var k = 0; k < truth.length - 1; k++)
+      if ((got[k].toMs - truth[k].toMs).abs() > 1500) k,
+  ].firstOrNull;
+  return 'wrong verse ${_wrong(got, truth).toStringAsFixed(1)}% of time, '
+      'boundary err median ${errs[errs.length ~/ 2]} ms, $within% ≤1s'
+      '${firstBad == null ? '' : ', first miss v${firstBad + 1}'}';
+}
+
+Future<(List<int>, double)> _envelope(String url, String key) async {
+  final f = File('${Platform.environment['TEMP']}/claude_env_$key.bin');
+  if (f.existsSync()) {
+    final b = f.readAsBytesSync();
+    return (b.sublist(8).toList(), ByteData.sublistView(b, 0, 8).getFloat64(0));
+  }
+  final env = Mp3Envelope();
+  final res = await http.Client().send(http.Request('GET', Uri.parse(url)));
+  await for (final c in res.stream) {
+    env.add(c);
+  }
+  final head = ByteData(8)..setFloat64(0, env.msPerLevel);
+  f.writeAsBytesSync([...head.buffer.asUint8List(), ...env.levels]);
+  return (env.levels, env.msPerLevel);
+}
+
+/// Recordings with no timings at all: what would the app decide?
+Future<void> _untimed(List<String> args) async {
+  final repo = QuranRepositoryImpl(
+    QuranRemoteDataSource(ApiClient(baseUrl: 'https://api.quran.com/api/v4')),
+  );
+  for (final a in args) {
+    final [r, s] = a.split(':').map(int.parse).toList();
+    final verses = await repo.verses(s);
+    final rec = await repo.recitation(r, s);
+    final (levels, msPer) = await _envelope(rec.audioUrl, '$r-$s');
+    final refs = [
+      for (final id in referenceReciters) await repo.recitation(id, s),
+    ];
+    final got = alignAndVerify(
+      findPauses(levels, msPer),
+      verses,
+      (levels.length * msPer).round(),
+      surah: s,
+      referenceWeights: referenceWeights(refs, verses.length),
+    );
+    print(
+      '$a (${(levels.length * msPer / 1000).round()} s): '
+      '${got == null ? 'no alignment' : '${got.trustworthy ? 'TRUSTED → synced from audio' : 'not sure → manual follow'}, spread ${got.paceSpread.toStringAsFixed(2)}, agreement ${(got.agreement * 100).round()}%'}',
+    );
+    if (got != null) {
+      print(
+        '   verse ends (s): ${got.timings.take(8).map((t) => (t.toMs / 1000).toStringAsFixed(1)).join(', ')} …',
+      );
+    }
+  }
+  exit(0);
+}
+
+/// Share of verse ends (first n-1) that two alignments put within 1.5 s.
+double agreement(List<VerseTiming> a, List<VerseTiming> b) {
+  final n = math.min(a.length, b.length) - 1;
+  if (n <= 0) return 1;
+  var ok = 0;
+  for (var k = 0; k < n; k++) {
+    if ((a[k].toMs - b[k].toMs).abs() <= 1500) ok++;
+  }
+  return ok / n;
+}
+
+Future<void> stability(List<String> args) async {
+  for (final c in await _load(args, allowUntimed: true)) {
+    final a = _align(c, const AlignTuning(), 6);
+    final b = _align(
+      c,
+      const AlignTuning(pausesPerVerse: 3.5, durationWeight: 14),
+      6,
+    );
+    final agree = a == null || b == null
+        ? 0.0
+        : agreement(a.timings, b.timings);
+    print(
+      '${c.name}: agreement ${(agree * 100).round()}%'
+      '${c.truth.isEmpty ? '' : '  (truth: ${_wrong(a?.timings, c.truth).toStringAsFixed(1)}% wrong)'}',
+    );
+  }
+  exit(0);
+}

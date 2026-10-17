@@ -1,0 +1,164 @@
+import 'dart:async';
+import 'dart:isolate';
+
+import 'package:flutter/foundation.dart';
+
+import 'package:tilawa/domain/entities/pause.dart';
+import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/domain/entities/recitation.dart';
+import 'package:tilawa/domain/repositories/repositories.dart';
+import 'package:tilawa/domain/rules/pause_alignment.dart';
+import 'package:tilawa/domain/rules/reference_pacing.dart';
+import 'package:tilawa/domain/rules/word_pacing.dart';
+
+/// Finds where the verses fall in a recording that has no usable timings,
+/// progressively: as the player downloads the audio (through the relay),
+/// its pauses are found and the verses aligned to them, guided by how long
+/// each verse takes the word-timed reciters. Each result covers more of
+/// the surah; the last one is `complete`. Alignment runs off the UI
+/// isolate, always on the newest audio (stale snapshots are skipped).
+///
+/// Yields null for a snapshot it couldn't align (too little audio yet, or,
+/// for the final one, nothing usable).
+Stream<PauseAlignment?> analyseRecording(
+  QuranRepository repo, {
+  required String audioUrl,
+  required List<Verse> verses,
+  required int surah,
+  required int reciterId,
+  required int Function() durationMs,
+  required int Function() playheadMs,
+}) async* {
+  final refs = await _references(repo, surah, reciterId);
+  final weights = referenceWeights(refs, verses.length);
+  final shapes = referenceWordShapes(refs, verses);
+
+  LoudnessEnvelope? latest;
+  var ended = false;
+  Object? failure;
+  var wake = Completer<void>();
+  void poke() {
+    if (!wake.isCompleted) wake.complete();
+  }
+
+  final sub = repo
+      .envelope(audioUrl, playheadMs: playheadMs)
+      .listen(
+        (e) {
+          latest = e;
+          poke();
+        },
+        onError: (Object e) {
+          failure = e;
+          ended = true;
+          poke();
+        },
+        onDone: () {
+          ended = true;
+          poke();
+        },
+      );
+  try {
+    while (true) {
+      await wake.future;
+      wake = Completer<void>();
+      final env = latest;
+      latest = null;
+      if (env != null) {
+        final playerMs = durationMs();
+        if (env.complete && playerMs > 0 && env.durationMs < playerMs * 0.9) {
+          if (kDebugMode) {
+            debugPrint(
+              '[sync] envelope ${(env.durationMs / 1000).round()}s is too '
+              'short for ${(playerMs / 1000).round()}s of audio: ignored',
+            );
+          }
+          yield null;
+          return;
+        }
+        final total = env.complete ? env.durationMs : playerMs;
+        final r = total <= 0
+            ? null
+            : await _alignOffThread(env, verses, total, surah, weights, shapes);
+        if (kDebugMode) {
+          debugPrint(
+            '[sync] ${env.complete ? 'complete' : 'partial'} '
+            '${(env.durationMs / 1000).round()}s of ${(total / 1000).round()}s'
+            ' → ${r == null ? 'nothing yet' : '${r.timings.length} verses, '
+                      'spread ${r.paceSpread.toStringAsFixed(2)}, '
+                      'agree ${(r.agreement * 100).round()}%, '
+                      'heard ${(r.heardShare * 100).round()}% → '
+                      '${r.trustworthy ? 'TRUSTED' : 'not sure'}'}',
+          );
+        }
+        yield r;
+        if (env.complete) return;
+      }
+      if (ended && latest == null) {
+        if (failure != null) {
+          if (kDebugMode) debugPrint('[sync] envelope failed: $failure');
+          yield null; // offline or odd file
+        }
+        return;
+      }
+    }
+  } finally {
+    await sub.cancel();
+  }
+}
+
+/// Runs the alignment on another isolate. Deliberately a top-level
+/// function taking plain data: a closure written inside [analyseRecording]
+/// would capture that generator's whole context (completers, the stream
+/// subscription), which can't cross isolates.
+Future<PauseAlignment?> _alignOffThread(
+  LoudnessEnvelope env,
+  List<Verse> verses,
+  int totalMs,
+  int surah,
+  List<double>? weights,
+  Map<int, VerseWordShape> shapes,
+) async {
+  final levels = List<int>.of(env.levels, growable: false);
+  final msPerLevel = env.msPerLevel;
+  final covered = env.complete ? null : env.durationMs;
+  try {
+    return await Isolate.run(
+      () => alignAndVerify(
+        findPauses(levels, msPerLevel),
+        verses,
+        totalMs,
+        surah: surah,
+        referenceWeights: weights,
+        wordShapes: shapes,
+        coveredMs: covered,
+      ),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Word shapes learned from the reference reciters for [surah], for
+/// placing words inside verse-timed recordings. Empty when unavailable.
+Future<Map<int, VerseWordShape>> referenceShapesFor(
+  QuranRepository repo, {
+  required List<Verse> verses,
+  required int surah,
+  required int reciterId,
+}) async =>
+    referenceWordShapes(await _references(repo, surah, reciterId), verses);
+
+/// The reference reciters' timings for [surah] (cached by the repository),
+/// leaving out the reciter being guided. Missing ones are skipped.
+Future<List<Recitation>> _references(
+  QuranRepository repo,
+  int surah,
+  int reciterId,
+) async => [
+  for (final id in referenceReciters)
+    if (id != reciterId)
+      ?await repo
+          .recitation(id, surah)
+          .then<Recitation?>((r) => r, onError: (Object _) => null),
+];
