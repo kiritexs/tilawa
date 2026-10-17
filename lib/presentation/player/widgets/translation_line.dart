@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/presentation/player/providers/player_controller.dart';
+import 'package:tilawa/presentation/providers/app_providers.dart';
+import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
+
+/// The chosen translation (or tafsir) source; null when none is chosen.
+final translationSourceProvider = Provider<TranslationSource?>((ref) {
+  final id = ref.watch(settingsProvider.select((s) => s.translationId));
+  if (id == 0) return null;
+  return ref
+      .read(quranRepositoryProvider)
+      .translationSources()
+      .where((t) => t.id == id)
+      .firstOrNull;
+});
+
+/// The chosen meaning for every verse of the current surah.
+final surahTranslationProvider = FutureProvider<Map<int, String>?>((ref) {
+  final source = ref.watch(translationSourceProvider);
+  final surah = ref.watch(playerProvider.select((p) => p.surah));
+  if (source == null) return Future.value(null);
+  return ref.read(quranRepositoryProvider).translation(source.id, surah);
+});
+
+/// The meaning of the verse being recited, under the verse. Quietly absent
+/// while loading or offline: the verse itself is what matters.
+class TranslationLine extends ConsumerWidget {
+  const TranslationLine({super.key, required this.verse});
+
+  final int verse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final source = ref.watch(translationSourceProvider);
+    final text = ref.watch(surahTranslationProvider).value?[verse];
+    final show = source != null && text != null && text.isNotEmpty;
+    final colors = context.colors;
+    final style = source != null && source.rtl
+        ? AppTypography.arabicUi(13.5, color: colors.textSecondary)
+        : AppTypography.ui(12.5, color: colors.textSecondary);
+
+    return AnimatedSize(
+      duration: AppMotion.medium,
+      curve: AppMotion.emphasized,
+      alignment: Alignment.topCenter,
+      child: !show
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.xl,
+                AppSpace.xs,
+                AppSpace.xl,
+                AppSpace.sm,
+              ),
+              child: AnimatedSwitcher(
+                duration: AppMotion.medium,
+                child: Tooltip(
+                  key: ValueKey('$verse:${source.id}'),
+                  // Long passages (tafsir) are cut to 3 lines; all of it
+                  // is a hover away.
+                  message: text,
+                  waitDuration: const Duration(milliseconds: 700),
+                  child: Text(
+                    text,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    textDirection: source.rtl
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
+                    style: style.copyWith(height: 1.45),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}

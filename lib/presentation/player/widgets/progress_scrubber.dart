@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/domain/rules/timeline.dart';
+import 'package:tilawa/presentation/player/player_labels.dart';
+import 'package:tilawa/presentation/player/providers/player_controller.dart';
+import 'package:tilawa/presentation/player/widgets/playback_time.dart';
+
+/// The surah's timeline. Thickens on hover and names the verse under the
+/// cursor, so you can aim for "the one with the long pause" by number.
+class ProgressScrubber extends ConsumerStatefulWidget {
+  const ProgressScrubber({super.key, this.showTimes = true});
+
+  final bool showTimes;
+
+  @override
+  ConsumerState<ProgressScrubber> createState() => _ProgressScrubberState();
+}
+
+class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
+  double? _hoverX;
+  double? _dragFraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = PlaybackTime.of(context);
+    final p = ref.watch(
+      playerProvider.select(
+        (s) => (s.duration.inMilliseconds, s.recitation, s.surah),
+      ),
+    );
+    final total = p.$1;
+    final colors = context.colors;
+    final glow = colors.glowFor(SurahPalette.forSurah(p.$3));
+    final timeStyle = _timeStyle.copyWith(color: colors.textTertiary);
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        double fracAt(double x) => (x / w).clamp(0.0, 1.0);
+
+        String? hoverLabel;
+        if (_hoverX != null &&
+            total > 0 &&
+            p.$2 != null &&
+            p.$2!.timings.isNotEmpty) {
+          final ms = (fracAt(_hoverX!) * total).round();
+          final t = p.$2!.timings[verseIndexAt(p.$2!.timings, ms)];
+          hoverLabel = '${p.$3}:${t.verseNumber}';
+        }
+
+        final hovering = _hoverX != null || _dragFraction != null;
+        final bar = MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onHover: (e) => setState(() => _hoverX = e.localPosition.dx),
+          onExit: (_) => setState(() => _hoverX = null),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (e) => ref
+                .read(playerProvider.notifier)
+                .seekFraction(fracAt(e.localPosition.dx)),
+            onHorizontalDragUpdate: (e) =>
+                setState(() => _dragFraction = fracAt(e.localPosition.dx)),
+            onHorizontalDragCancel: () => setState(() => _dragFraction = null),
+            onHorizontalDragEnd: (_) {
+              final f = _dragFraction;
+              setState(() => _dragFraction = null);
+              if (f != null) ref.read(playerProvider.notifier).seekFraction(f);
+            },
+            child: SizedBox(
+              height: 18,
+              width: double.infinity,
+              child: ValueListenableBuilder<int>(
+                valueListenable: time,
+                builder: (_, ms, _) {
+                  final f =
+                      _dragFraction ??
+                      (total <= 0 ? 0.0 : (ms / total).clamp(0.0, 1.0));
+                  return CustomPaint(
+                    painter: _BarPainter(
+                      fraction: f,
+                      thick: hovering,
+                      glow: glow,
+                      colors: colors,
+                      hoverX: _hoverX,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 16,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (hoverLabel != null)
+                    Positioned(
+                      left: (_hoverX! - 22).clamp(0.0, w - 44),
+                      width: 44,
+                      child: Text(
+                        hoverLabel,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.ui(
+                          10.5,
+                          weight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            bar,
+            if (widget.showTimes)
+              ValueListenableBuilder<int>(
+                valueListenable: time,
+                builder: (_, ms, _) => Row(
+                  children: [
+                    Text(formatTime(ms), style: timeStyle),
+                    const Spacer(),
+                    Text(
+                      '-${formatTime((total - ms).clamp(0, total))}',
+                      style: timeStyle,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+final _timeStyle = AppTypography.ui(
+  10.5,
+  weight: FontWeight.w600,
+).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+class _BarPainter extends CustomPainter {
+  _BarPainter({
+    required this.fraction,
+    required this.thick,
+    required this.glow,
+    required this.colors,
+    this.hoverX,
+  });
+
+  final double fraction;
+  final bool thick;
+  final Color glow;
+  final TilawaColors colors;
+  final double? hoverX;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = thick ? 6.0 : 3.0;
+    final y = size.height / 2;
+    final track = RRect.fromLTRBR(
+      0,
+      y - h / 2,
+      size.width,
+      y + h / 2,
+      Radius.circular(h),
+    );
+    canvas.drawRRect(track, Paint()..color = colors.glassStrong);
+    if (hoverX != null) {
+      canvas.drawRRect(
+        RRect.fromLTRBR(0, y - h / 2, hoverX!, y + h / 2, Radius.circular(h)),
+        Paint()..color = colors.glass,
+      );
+    }
+    final x = size.width * fraction;
+    final fill = RRect.fromLTRBR(
+      0,
+      y - h / 2,
+      x,
+      y + h / 2,
+      Radius.circular(h),
+    );
+    canvas.drawRRect(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [glow.withValues(alpha: 0.75), colors.wordActive],
+        ).createShader(fill.outerRect),
+    );
+    if (thick) {
+      canvas.drawCircle(
+        Offset(x, y),
+        6.5,
+        Paint()
+          ..color = glow.withValues(alpha: 0.35)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+      canvas.drawCircle(Offset(x, y), 5, Paint()..color = colors.wordActive);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarPainter o) =>
+      o.fraction != fraction ||
+      o.thick != thick ||
+      o.hoverX != hoverX ||
+      o.glow != glow ||
+      o.colors != colors;
+}
