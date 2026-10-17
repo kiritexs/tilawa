@@ -1,0 +1,799 @@
+{
+  "@@locale": "en",
+  "languageSystem": "Same as the system",
+  "@languageSystem": {
+    "description": "Interface language option: follow the operating system language."
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Settings row label for the interface language."
+  },
+  "versesCount": "{count, plural, =1{1 verse} other{{count} verses}}",
+  "@versesCount": {
+    "description": "Number of verses in a surah, shown in the surah header and the surah list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelClose": "Close (Esc)",
+  "@panelClose": {
+    "description": "Tooltip of the close button on every overlay panel (Esc is the key name)."
+  },
+  "playerActionPlayPause": "Play / pause",
+  "@playerActionPlayPause": {
+    "description": "Name of the play/pause action: shortcut list in Settings and tray menu."
+  },
+  "playerActionNextVerse": "Next verse",
+  "@playerActionNextVerse": {
+    "description": "Name of the next-verse action: shortcut list, tray menu and the transport button tooltip."
+  },
+  "playerActionPrevVerse": "Previous verse",
+  "@playerActionPrevVerse": {
+    "description": "Name of the previous-verse action: shortcut list, tray menu and the transport button tooltip."
+  },
+  "playerActionNextSurah": "Next surah",
+  "@playerActionNextSurah": {
+    "description": "Name of the next-surah action: shortcut list and tray menu."
+  },
+  "playerActionPrevSurah": "Previous surah",
+  "@playerActionPrevSurah": {
+    "description": "Name of the previous-surah action: shortcut list and tray menu."
+  },
+  "playerActionCycleRepeat": "Repeat mode",
+  "@playerActionCycleRepeat": {
+    "description": "Name of the action that cycles the repeat mode: shortcut list in Settings."
+  },
+  "playerActionVolumeUp": "Volume up",
+  "@playerActionVolumeUp": {
+    "description": "Name of the volume-up action: shortcut list in Settings."
+  },
+  "playerActionVolumeDown": "Volume down",
+  "@playerActionVolumeDown": {
+    "description": "Name of the volume-down action: shortcut list in Settings."
+  },
+  "playerActionToggleWindow": "Show / hide window",
+  "@playerActionToggleWindow": {
+    "description": "Name of the action that shows or hides the main window: shortcut list in Settings."
+  },
+  "playerActionToggleMini": "Mini / full view",
+  "@playerActionToggleMini": {
+    "description": "Name of the action that switches between the mini and full view: shortcut list in Settings."
+  },
+  "playerActionToggleOverlay": "Floating lyrics",
+  "@playerActionToggleOverlay": {
+    "description": "Name of the action that shows the floating lyrics (the verse on top of every app): shortcut list in Settings."
+  },
+  "playerActionToggleOverlayLock": "Lock / unlock floating lyrics",
+  "@playerActionToggleOverlayLock": {
+    "description": "Name of the action that locks the floating lyrics so clicks pass through: shortcut list in Settings."
+  },
+  "playerRepeatOff": "Off",
+  "@playerRepeatOff": {
+    "description": "Repeat mode: no repeat."
+  },
+  "playerRepeatVerse": "Verse",
+  "@playerRepeatVerse": {
+    "description": "Repeat mode: repeat the current verse."
+  },
+  "playerRepeatSurah": "Surah",
+  "@playerRepeatSurah": {
+    "description": "Repeat mode: repeat the whole surah."
+  },
+  "playerRepeatState": "Repeat: {mode}",
+  "@playerRepeatState": {
+    "description": "Repeat button tooltip and tray menu item; mode is Off, Verse or Surah.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "playerChooseReciter": "Choose a reciter",
+  "@playerChooseReciter": {
+    "description": "Placeholder in the reciter line of the player footer when no reciter is selected."
+  },
+  "playerMemoriseTooltip": "Memorise (repeat a range of verses)",
+  "@playerMemoriseTooltip": {
+    "description": "Tooltip of the memorise (hifz) button in the player footer."
+  },
+  "playerSpeedTooltip": "Speed · tap for {next}",
+  "@playerSpeedTooltip": {
+    "description": "Tooltip of the playback speed chip; next is the speed the next tap selects, like 1.25×.",
+    "placeholders": {
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "reciterSyncWords": "Word by word",
+  "@reciterSyncWords": {
+    "description": "Reciter list group title: recordings with the exact timing of every word."
+  },
+  "reciterSyncVerses": "Verse timed",
+  "@reciterSyncVerses": {
+    "description": "Reciter list group title: recordings with verse timings only."
+  },
+  "reciterSyncNone": "Audio only",
+  "@reciterSyncNone": {
+    "description": "Reciter list group title: recordings without verse timings."
+  },
+  "reciterSyncVersesShort": "≈ word timing",
+  "@reciterSyncVersesShort": {
+    "description": "Short note under the reciter's name in the player footer: word timing is estimated."
+  },
+  "reciterSyncNoneShort": "audio only",
+  "@reciterSyncNoneShort": {
+    "description": "Short note under the reciter's name in the player footer: the text is not synced to the audio."
+  },
+  "reciterSyncWordsHelp": "quran.com or Tarteel has the exact moment of every word for these recordings.",
+  "@reciterSyncWordsHelp": {
+    "description": "Tooltip on the 'Word by word' group header in the reciter list. Tarteel and quran.com are service names."
+  },
+  "reciterSyncVersesHelp": "Verses change exactly on time; inside a verse, words are paced by other reciters' timing.",
+  "@reciterSyncVersesHelp": {
+    "description": "Tooltip on the 'Verse timed' group header in the reciter list."
+  },
+  "reciterSyncNoneHelp": "No verse timings exist for these recordings, so the text isn't synced. Show it with the button and move along with ← →.",
+  "@reciterSyncNoneHelp": {
+    "description": "Tooltip on the 'Audio only' group header in the reciter list and on the 'Not synced' pill. The arrows are the arrow keys."
+  },
+  "recitersTitle": "Reciters",
+  "@recitersTitle": {
+    "description": "Title of the reciter picker panel."
+  },
+  "recitersSearchHint": "Search {count} reciters · بحث",
+  "@recitersSearchHint": {
+    "description": "Search box hint in the reciter picker; the other language is deliberately included in the hint.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recitersNoMatch": "No reciter matches “{query}”",
+  "@recitersNoMatch": {
+    "description": "Empty state in the reciter picker when the search finds nothing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "surahsTitle": "Surahs",
+  "@surahsTitle": {
+    "description": "Title of the surah picker panel."
+  },
+  "surahsSearchHint": "Name, meaning, number — or 2:255",
+  "@surahsSearchHint": {
+    "description": "Search box hint in the surah picker; 2:255 is an example surah:verse reference."
+  },
+  "surahsGoTo": "Go to {surah}, verse {verse}",
+  "@surahsGoTo": {
+    "description": "Result row in the surah picker when the user types a reference like 2:255.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "surahsFewerVerses": "That surah has fewer verses",
+  "@surahsFewerVerses": {
+    "description": "Empty state in the surah picker when the typed verse number is past the end of the surah."
+  },
+  "surahsNoMatch": "No surah matches “{query}”",
+  "@surahsNoMatch": {
+    "description": "Empty state in the surah picker when the search finds nothing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "versesTitle": "Verses",
+  "@versesTitle": {
+    "description": "Title of the verse picker panel when no surah is loaded."
+  },
+  "versesTitleNamed": "{surah} · Verses",
+  "@versesTitleNamed": {
+    "description": "Title of the verse picker panel, with the surah's name.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
+  "versesSearchHint": "Verse number (1–{count}), then Enter",
+  "@versesSearchHint": {
+    "description": "Search box hint in the verse picker; Enter is the key name.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "windowGoToVerse": "Go to verse (G)",
+  "@windowGoToVerse": {
+    "description": "Tooltip of the verse chip in the window bar; G is the shortcut key."
+  },
+  "windowFullView": "Full view",
+  "@windowFullView": {
+    "description": "Tooltip of the window bar button that leaves the mini view."
+  },
+  "windowMiniView": "Mini view",
+  "@windowMiniView": {
+    "description": "Tooltip of the window bar button that enters the mini view."
+  },
+  "windowUnpin": "Unpin from top",
+  "@windowUnpin": {
+    "description": "Tooltip of the window bar pin button while the window is kept on top."
+  },
+  "windowKeepOnTop": "Keep on top",
+  "@windowKeepOnTop": {
+    "description": "Tooltip of the window bar pin button while the window is not on top."
+  },
+  "windowSettings": "Settings",
+  "@windowSettings": {
+    "description": "Tooltip of the window bar button that opens Settings."
+  },
+  "windowHideToTray": "Hide to tray",
+  "@windowHideToTray": {
+    "description": "Tooltip of the window bar button that hides the window to the system tray."
+  },
+  "stageOfflineTitle": "Can't reach quran.com",
+  "@stageOfflineTitle": {
+    "description": "Error title on the verse stage when the network is down."
+  },
+  "stageOfflineBody": "Check your connection, then try again.",
+  "@stageOfflineBody": {
+    "description": "Error text on the verse stage when the network is down."
+  },
+  "stageTryAgain": "Try again",
+  "@stageTryAgain": {
+    "description": "Retry button on the verse stage error screens."
+  },
+  "stageMissingTitle": "Not recorded by this reciter",
+  "@stageMissingTitle": {
+    "description": "Error title on the verse stage when the reciter has no recording of this surah."
+  },
+  "stageMissingBody": "This surah isn't in their collection. Pick another voice.",
+  "@stageMissingBody": {
+    "description": "Error text on the verse stage when the reciter has no recording of this surah."
+  },
+  "stageChooseReciter": "Choose reciter",
+  "@stageChooseReciter": {
+    "description": "Button on the 'not recorded' error screen; opens the reciter picker."
+  },
+  "stageServerTitle": "quran.com had a hiccup",
+  "@stageServerTitle": {
+    "description": "Error title on the verse stage when the server fails."
+  },
+  "stageServerBody": "The recitation didn't load. Try again in a moment.",
+  "@stageServerBody": {
+    "description": "Error text on the verse stage when the server fails."
+  },
+  "stageAudioOnly": "Audio only: this recording has no verse timings.",
+  "@stageAudioOnly": {
+    "description": "Line on the verse stage for a recording without timings."
+  },
+  "stageShowText": "Show text",
+  "@stageShowText": {
+    "description": "Button on the audio-only screen that shows the verse text anyway."
+  },
+  "stageHideText": "Hide text",
+  "@stageHideText": {
+    "description": "Button above the unsynced text that goes back to audio only."
+  },
+  "stageNotSynced": "Not synced · move with ← →",
+  "@stageNotSynced": {
+    "description": "Pill above verse text that is not synced to the audio; the arrows are the arrow keys."
+  },
+  "hifzTitle": "Memorise",
+  "@hifzTitle": {
+    "description": "Title of the memorisation (hifz) panel."
+  },
+  "hifzIntro": "Hear a few verses again and again until they stay. {surah}, {count, plural, =1{1 verse} other{{count} verses}}.",
+  "@hifzIntro": {
+    "description": "Intro text in the memorise panel, with the surah's name and its verse count.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzNoTimings": "This recording has no verse timings, so it can't be split into verses. Pick a word-by-word or verse-timed reciter to memorise with.",
+  "@hifzNoTimings": {
+    "description": "Text in the memorise panel when the current recording cannot be split into verses."
+  },
+  "hifzFromVerse": "From verse",
+  "@hifzFromVerse": {
+    "description": "Memorise panel stepper label: first verse of the range."
+  },
+  "hifzToVerse": "To verse",
+  "@hifzToVerse": {
+    "description": "Memorise panel stepper label: last verse of the range."
+  },
+  "hifzHearEach": "Hear each verse",
+  "@hifzHearEach": {
+    "description": "Memorise panel stepper label: how many times each verse is played."
+  },
+  "hifzGoThrough": "Go through the range",
+  "@hifzGoThrough": {
+    "description": "Memorise panel stepper label: how many passes over the range (∞ = endless)."
+  },
+  "hifzAfterEach": "After each hearing",
+  "@hifzAfterEach": {
+    "description": "Memorise panel heading above the pause options."
+  },
+  "hifzGapNone": "Continue",
+  "@hifzGapNone": {
+    "description": "Memorise pause option: go straight on."
+  },
+  "hifzGapShort": "Short pause",
+  "@hifzGapShort": {
+    "description": "Memorise pause option: a brief pause."
+  },
+  "hifzGapRecite": "Pause to recite",
+  "@hifzGapRecite": {
+    "description": "Memorise pause option: wait so the user can recite the verse back."
+  },
+  "hifzReciteNote": "The player waits about as long as the verse, so you can recite it back. Press play to continue sooner.",
+  "@hifzReciteNote": {
+    "description": "Explanation under the pause options when 'Pause to recite' is chosen."
+  },
+  "hifzStop": "Stop",
+  "@hifzStop": {
+    "description": "Memorise panel button: stop the practice."
+  },
+  "hifzRestart": "Restart",
+  "@hifzRestart": {
+    "description": "Memorise panel button: start the practice again with new settings."
+  },
+  "hifzStart": "Start",
+  "@hifzStart": {
+    "description": "Memorise panel button: start the practice."
+  },
+  "hifzLess": "Less",
+  "@hifzLess": {
+    "description": "Tooltip of the minus button on a stepper in the memorise panel."
+  },
+  "hifzMore": "More",
+  "@hifzMore": {
+    "description": "Tooltip of the plus button on a stepper in the memorise panel."
+  },
+  "hifzYourTurn": "Your turn: recite verse {verse}",
+  "@hifzYourTurn": {
+    "description": "Status pill above the verse while the player waits for the user to recite.",
+    "placeholders": {
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzRange": "Memorising {from}–{to}",
+  "@hifzRange": {
+    "description": "First part of the memorise status pill: the verse range being practised.",
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzHearing": "hearing {current}/{total}",
+  "@hifzHearing": {
+    "description": "Memorise status pill part: which hearing of the current verse this is.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzPass": "pass {pass}",
+  "@hifzPass": {
+    "description": "Memorise status pill part for endless passes: the pass number.",
+    "placeholders": {
+      "pass": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzPassOf": "pass {pass}/{total}",
+  "@hifzPassOf": {
+    "description": "Memorise status pill part: which pass over the range this is.",
+    "placeholders": {
+      "pass": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hifzStopTooltip": "Stop memorising",
+  "@hifzStopTooltip": {
+    "description": "Tooltip of the close button in the memorise status pill."
+  },
+  "sleepTooltip": "Sleep timer",
+  "@sleepTooltip": {
+    "description": "Tooltip of the sleep timer button and tray menu title when no timer runs."
+  },
+  "sleepEndOfSurah": "End of this surah",
+  "@sleepEndOfSurah": {
+    "description": "Sleep timer choice: stop when the current surah ends."
+  },
+  "sleepMinutes": "{minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@sleepMinutes": {
+    "description": "Sleep timer choice: stop after this many minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sleepTurnOff": "Turn off",
+  "@sleepTurnOff": {
+    "description": "Sleep timer choice: cancel the running timer."
+  },
+  "sleepLeftSurah": "surah",
+  "@sleepLeftSurah": {
+    "description": "Shown beside the moon icon while the sleep timer waits for the surah to end."
+  },
+  "sleepLeftUnderMinute": "<1m",
+  "@sleepLeftUnderMinute": {
+    "description": "Shown beside the moon icon when less than a minute is left on the sleep timer."
+  },
+  "sleepLeftMinutes": "{minutes}m",
+  "@sleepLeftMinutes": {
+    "description": "Shown beside the moon icon: minutes left on the sleep timer (m = minutes).",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trayPlay": "Play",
+  "@trayPlay": {
+    "description": "Tray menu item: start playback."
+  },
+  "trayPause": "Pause",
+  "@trayPause": {
+    "description": "Tray menu item: pause playback."
+  },
+  "traySleepOn": "Sleep timer (on)",
+  "@traySleepOn": {
+    "description": "Tray menu title while a timed sleep timer runs."
+  },
+  "traySleepEndOfSurah": "Sleep timer (end of surah)",
+  "@traySleepEndOfSurah": {
+    "description": "Tray menu title while the sleep timer waits for the surah to end."
+  },
+  "trayShow": "Show Tilawa",
+  "@trayShow": {
+    "description": "Tray menu item: show the main window (Tilawa is the app name)."
+  },
+  "trayLockOverlay": "Lock floating lyrics",
+  "@trayLockOverlay": {
+    "description": "Tray menu item: lock the floating lyrics so clicks pass through."
+  },
+  "trayOverlayOn": "Floating lyrics on",
+  "@trayOverlayOn": {
+    "description": "Tray submenu title: choose the screen for the floating lyrics."
+  },
+  "trayMiniView": "Mini view",
+  "@trayMiniView": {
+    "description": "Tray menu item (checkable): mini view."
+  },
+  "trayAlwaysOnTop": "Always on top",
+  "@trayAlwaysOnTop": {
+    "description": "Tray menu item (checkable): keep the window above other windows."
+  },
+  "trayQuit": "Quit",
+  "@trayQuit": {
+    "description": "Tray menu item: quit the app."
+  },
+  "overlayDragToMove": "Drag to move",
+  "@overlayDragToMove": {
+    "description": "Hint in the floating lyrics toolbar."
+  },
+  "overlayLockWithKey": "Lock: clicks pass through ({chord} to unlock)",
+  "@overlayLockWithKey": {
+    "description": "Tooltip of the lock button on the floating lyrics; chord is the keyboard shortcut that unlocks.",
+    "placeholders": {
+      "chord": {
+        "type": "String"
+      }
+    }
+  },
+  "overlayLockFromTray": "Lock: clicks pass through (unlock from the tray)",
+  "@overlayLockFromTray": {
+    "description": "Tooltip of the lock button on the floating lyrics when no unlock shortcut is set."
+  },
+  "overlayClose": "Close floating lyrics",
+  "@overlayClose": {
+    "description": "Tooltip of the close button on the floating lyrics."
+  },
+  "overlayNextScreen": "Move to the next screen",
+  "@overlayNextScreen": {
+    "description": "Tooltip of the button that moves the floating lyrics to another monitor."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the Settings panel."
+  },
+  "settingsSectionShortcuts": "Global shortcuts",
+  "@settingsSectionShortcuts": {
+    "description": "Settings section title (shown in capitals in English)."
+  },
+  "settingsReset": "Reset",
+  "@settingsReset": {
+    "description": "Settings button that restores the default shortcuts."
+  },
+  "settingsShortcutsHint": "Work system-wide, even with Tilawa hidden. Click one to change it; Backspace clears.",
+  "@settingsShortcutsHint": {
+    "description": "Explanation under the Global shortcuts title. Tilawa is the app name; Backspace is a key name."
+  },
+  "settingsSectionPlayback": "Playback",
+  "@settingsSectionPlayback": {
+    "description": "Settings section title (shown in capitals in English)."
+  },
+  "settingsSpeed": "Speed",
+  "@settingsSpeed": {
+    "description": "Settings row label: playback speed."
+  },
+  "settingsVolume": "Volume",
+  "@settingsVolume": {
+    "description": "Settings row label: volume."
+  },
+  "settingsAutoAdvance": "Continue to the next surah",
+  "@settingsAutoAdvance": {
+    "description": "Settings switch: play the next surah when one ends."
+  },
+  "settingsSectionTheme": "Theme",
+  "@settingsSectionTheme": {
+    "description": "Settings section title (shown in capitals in English)."
+  },
+  "settingsSectionFont": "Qur'an font",
+  "@settingsSectionFont": {
+    "description": "Settings section title (shown in capitals in English)."
+  },
+  "settingsSectionDisplay": "Display",
+  "@settingsSectionDisplay": {
+    "description": "Settings section title (shown in capitals in English)."
+  },
+  "settingsTextSize": "Text size",
+  "@settingsTextSize": {
+    "description": "Settings slider label: text size (main view and floating lyrics)."
+  },
+  "settingsTranslation": "Translation",
+  "@settingsTranslation": {
+    "description": "Settings row label: the translation shown under the verse."
+  },
+  "settingsTranslationNone": "None",
+  "@settingsTranslationNone": {
+    "description": "Translation choice and value: no translation."
+  },
+  "settingsTranslationTooltip": "Meaning under the verse",
+  "@settingsTranslationTooltip": {
+    "description": "Tooltip of the translation dropdown."
+  },
+  "settingsShowMeanings": "Show word meanings",
+  "@settingsShowMeanings": {
+    "description": "Settings switch: show the meaning of the spoken word."
+  },
+  "settingsKeepOnTop": "Keep window on top",
+  "@settingsKeepOnTop": {
+    "description": "Settings switch: keep the window above other windows."
+  },
+  "settingsStartWithWindows": "Start at sign-in (in the tray)",
+  "@settingsStartWithWindows": {
+    "description": "Settings switch: launch at Windows sign-in, hidden in the tray."
+  },
+  "settingsSectionOverlay": "Floating lyrics",
+  "@settingsSectionOverlay": {
+    "description": "Settings section title (shown in capitals in English)."
+  },
+  "settingsShow": "Show",
+  "@settingsShow": {
+    "description": "Settings button that shows the floating lyrics."
+  },
+  "settingsOverlayHint": "The verse alone, above every app{toggleKey}. Drag it anywhere, on any screen; lock it to let clicks through{lockKey}. These settings change only the floating lyrics.",
+  "@settingsOverlayHint": {
+    "description": "Explanation under the Floating lyrics title. toggleKey and lockKey are either empty or the shortcut hints built from the two Key messages.",
+    "placeholders": {
+      "toggleKey": {
+        "type": "String"
+      },
+      "lockKey": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOverlayToggleKey": " · {chord}",
+  "@settingsOverlayToggleKey": {
+    "description": "Appended to the floating lyrics explanation: the shortcut that toggles them.",
+    "placeholders": {
+      "chord": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOverlayLockKey": " · lock/unlock {chord}",
+  "@settingsOverlayLockKey": {
+    "description": "Appended to the floating lyrics explanation: the shortcut that locks or unlocks them.",
+    "placeholders": {
+      "chord": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTextColour": "Text colour",
+  "@settingsTextColour": {
+    "description": "Settings label above the floating lyrics text colour swatches."
+  },
+  "settingsBackground": "Background",
+  "@settingsBackground": {
+    "description": "Settings label above the floating lyrics background colour swatches."
+  },
+  "settingsBackgroundOpacity": "Background opacity",
+  "@settingsBackgroundOpacity": {
+    "description": "Settings slider label: opacity of the floating lyrics background."
+  },
+  "settingsCredit": "Text, audio and word timings: quran.com",
+  "@settingsCredit": {
+    "description": "Credit line at the bottom of Settings."
+  },
+  "settingsPressKeys": "Press keys…",
+  "@settingsPressKeys": {
+    "description": "Shown in a shortcut field while recording a new shortcut."
+  },
+  "settingsPlusKey": "+ key",
+  "@settingsPlusKey": {
+    "description": "Shown in a shortcut field after the modifier keys are held, waiting for the last key."
+  },
+  "settingsNotSet": "Not set",
+  "@settingsNotSet": {
+    "description": "Shown in a shortcut field when no shortcut is assigned."
+  },
+  "themeNight": "Night",
+  "@themeNight": {
+    "description": "Name of the dark colour theme."
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Name of the light colour theme."
+  },
+  "themeMushaf": "Mushaf",
+  "@themeMushaf": {
+    "description": "Name of the printed-mushaf colour theme."
+  },
+  "fontNoteKfgqpc2010": "King Fahd Complex, v0.09 — the font Huda uses",
+  "@fontNoteKfgqpc2010": {
+    "description": "Description under the KFGQPC Hafs 2010 font in the font picker. Huda is a product name."
+  },
+  "fontNoteKfgqpcV22": "King Fahd Complex, newest official release",
+  "@fontNoteKfgqpcV22": {
+    "description": "Description under the KFGQPC Hafs V22 font in the font picker."
+  },
+  "fontNoteAmiriQuran": "Classic Naskh, open licence",
+  "@fontNoteAmiriQuran": {
+    "description": "Description under the Amiri Quran font in the font picker."
+  },
+  "fontNoteScheherazadeNew": "SIL, very complete Qur'anic marks, open licence",
+  "@fontNoteScheherazadeNew": {
+    "description": "Description under the Scheherazade New font in the font picker."
+  },
+  "overlayColorWhite": "White",
+  "@overlayColorWhite": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorCream": "Cream",
+  "@overlayColorCream": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorGold": "Gold",
+  "@overlayColorGold": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorMint": "Mint",
+  "@overlayColorMint": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorSky": "Sky",
+  "@overlayColorSky": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorRose": "Rose",
+  "@overlayColorRose": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorInk": "Ink",
+  "@overlayColorInk": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorBlack": "Black",
+  "@overlayColorBlack": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorNight": "Night",
+  "@overlayColorNight": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorSlate": "Slate",
+  "@overlayColorSlate": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorNavy": "Navy",
+  "@overlayColorNavy": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorForest": "Forest",
+  "@overlayColorForest": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorUmber": "Umber",
+  "@overlayColorUmber": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "overlayColorPaper": "Paper",
+  "@overlayColorPaper": {
+    "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
+  },
+  "trayScreen": "Screen {number} · {width}×{height}",
+  "@trayScreen": {
+    "description": "Monitor entry in the tray: number as Windows lists it, then its pixel size.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "trayScreenMain": "{screen} (main)",
+  "@trayScreenMain": {
+    "description": "A monitor entry for the main display.",
+    "placeholders": {
+      "screen": {
+        "type": "String"
+      }
+    }
+  },
+  "surahMakki": "Meccan",
+  "@surahMakki": {
+    "description": "Surah revealed in Makkah (shown under its name in the Arabic interface)."
+  },
+  "surahMadani": "Medinan",
+  "@surahMadani": {
+    "description": "Surah revealed in Madinah."
+  },
+  "overlayLockInPlace": "Lock in place",
+  "@overlayLockInPlace": {
+    "description": "Floating lyrics lock button tooltip on Linux, where locking stops moving but cannot let clicks through."
+  },
+  "sleepChipMinutes": "{minutes} min",
+  "@sleepChipMinutes": {
+    "description": "A duration choice in the sleep timer panel, e.g. 15 min.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
+}
