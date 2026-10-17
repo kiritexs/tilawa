@@ -1,0 +1,345 @@
+import 'dart:async';
+
+import 'package:flutter/painting.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tilawa/core/platform/audio_engine.dart';
+import 'package:tilawa/core/platform/hotkey_service.dart';
+import 'package:tilawa/core/platform/media_controls_service.dart';
+import 'package:tilawa/core/platform/startup_service.dart';
+import 'package:tilawa/core/platform/tray_service.dart';
+import 'package:tilawa/core/platform/window_service.dart';
+import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/domain/entities/player_action.dart';
+import 'package:tilawa/domain/entities/shortcut.dart';
+import 'package:tilawa/presentation/player/providers/player_actions.dart';
+import 'package:tilawa/presentation/player/providers/player_controller.dart';
+import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
+import 'package:tilawa/domain/rules/sleep_timer.dart';
+import 'package:tilawa/presentation/l10n/l10n.dart';
+import 'package:tilawa/presentation/player/player_labels.dart';
+import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
+import 'package:tilawa/presentation/player/widgets/sleep_button.dart';
+import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
+
+/// Connects the OS surfaces (tray, global hotkeys, window) to app state.
+/// Flow is one way: state changes → these surfaces update; surface events
+/// → [PlayerActions]. No surface keeps its own copy of a setting.
+class DesktopWiring {
+  DesktopWiring({
+    required this.container,
+    required this.window,
+    required this.hotkeys,
+    required this.engine,
+    required this.startup,
+    required this.media,
+  });
+
+  final ProviderContainer container;
+  final WindowService window;
+  final HotkeyService hotkeys;
+  final AudioEngine engine;
+  final StartupService startup;
+  final MediaControlsService media;
+  late final TrayService _tray = TrayService(
+    onLeftClick: _showOrToggle,
+    beforeMenu: _refreshTray,
+  );
+
+  /// Overlay window changes run one after another, never interleaved.
+  Future<void> _overlayOps = Future.value();
+
+  OverlayController get _overlay => container.read(overlayProvider.notifier);
+  SleepController get _sleep => container.read(sleepProvider.notifier);
+  bool get _overlayOn => container.read(overlayProvider) != OverlayMode.off;
+
+  PlayerActions get _actions => container.read(playerActionsProvider);
+
+  Future<void> start() async {
+    // Build the player now so a cold start loads the last surah.
+    container.read(playerProvider);
+
+    await _tray.init();
+    await _refreshTray();
+    await _applyHotkeys(container.read(settingsProvider).shortcuts);
+
+    container.listen(
+      settingsProvider.select((s) => s.shortcuts),
+      (_, next) => _applyHotkeys(next),
+    );
+    await _syncStartup();
+
+    // Media keys and the Windows media flyout drive the same actions as
+    // the hotkeys; the flyout shows the surah, verse and reciter.
+    media.buttons.listen(_onMediaButton);
+    container.listen(
+      playerProvider.select(
+        (p) => (p.surah, p.verseNumber, p.reciterId, p.surahInfo != null),
+      ),
+      (_, _) => _refreshNowPlaying(),
+      fireImmediately: true,
+    );
+    container.listen(
+      settingsProvider.select((s) => s.language),
+      (_, _) => _refreshNowPlaying(),
+    );
+    container.listen(
+      playerProvider.select((p) => p.playing),
+      (_, playing) => media.setPlaying(playing),
+      fireImmediately: true,
+    );
+    container.listen(
+      settingsProvider.select((s) => s.launchAtStartup),
+      (_, on) => startup.apply(on),
+    );
+    // While the floating lyrics are up they own the window's size and
+    // layering; exitOverlay restores both from the current settings.
+    container.listen(settingsProvider.select((s) => s.mini), (_, mini) {
+      if (!_overlayOn) window.setMini(mini);
+    });
+    container.listen(settingsProvider.select((s) => s.alwaysOnTop), (_, v) {
+      if (!_overlayOn) window.setAlwaysOnTop(v);
+    });
+    container.listen(overlayProvider, (prev, next) {
+      final from = prev ?? OverlayMode.off;
+      _overlayOps = _overlayOps.then((_) => _applyOverlay(from, next));
+    });
+    container.listen(overlayMoveProvider, (_, _) {
+      _overlayOps = _overlayOps.then((_) async {
+        if (!_overlayOn) return;
+        await window.moveOverlayTo(
+          container.read(settingsProvider).overlayScreen,
+        );
+        await _saveOverlayPlacement();
+      });
+    });
+
+    container.listen(sleepProvider, (_, _) => _refreshTray());
+    // The tray menu reflects a few things; rebuild only when they change.
+    container.listen(
+      settingsProvider.select(
+        (s) => (s.repeat, s.mini, s.alwaysOnTop, s.language),
+      ),
+      (_, _) => _refreshTray(),
+    );
+    container.listen(
+      playerProvider.select((p) => (p.surah, p.playing, p.surahInfo != null)),
+      (_, _) => _refreshTray(),
+    );
+    // The verse changes every few seconds: tooltip only, never the menu
+    // (rebuilding an open menu would yank it from under the cursor).
+    container.listen(
+      playerProvider.select((p) => (p.surah, p.verseNumber, p.reciterId)),
+      (_, _) => _refreshTooltip(),
+    );
+  }
+
+  Future<void> _applyOverlay(OverlayMode from, OverlayMode to) async {
+    if (to == OverlayMode.off) {
+      if (from != OverlayMode.off) {
+        await _saveOverlayPlacement();
+        final s = container.read(settingsProvider);
+        await window.exitOverlay(
+          mini: s.mini,
+          alwaysOnTop: s.alwaysOnTop,
+          background: TilawaColors.byId(s.theme).background,
+        );
+      }
+    } else {
+      if (from == OverlayMode.off) {
+        final s = container.read(settingsProvider);
+        final f = s.overlayFrame;
+        await window.enterOverlay(
+          screenId: s.overlayScreen,
+          frame: f.length == 4 ? Rect.fromLTWH(f[0], f[1], f[2], f[3]) : null,
+        );
+      } else if (to == OverlayMode.locked) {
+        // Just dragged into place: remember it.
+        await _saveOverlayPlacement();
+      }
+      await window.setClickThrough(to == OverlayMode.locked);
+    }
+    await _refreshTray();
+  }
+
+  /// Stores the overlay's screen and spot, so it reopens there.
+  Future<void> _saveOverlayPlacement() async {
+    final p = await window.overlayPlacement();
+    final f = p.frame;
+    container
+        .read(settingsProvider.notifier)
+        .update(
+          (s) => s.copyWith(
+            overlayScreen: p.screenId,
+            overlayFrame: [f.left, f.top, f.width, f.height],
+          ),
+        );
+  }
+
+  /// Windows is the truth for "start with Windows": the installer may
+  /// have turned it on, or Task Manager off. The setting follows it, and
+  /// an existing entry is rewritten so it points at this copy of the app.
+  Future<void> _syncStartup() async {
+    final on = await startup.isEnabled();
+    final settings = container.read(settingsProvider.notifier);
+    if (on != container.read(settingsProvider).launchAtStartup) {
+      settings.update((s) => s.copyWith(launchAtStartup: on));
+    }
+    if (on) await startup.apply(true);
+  }
+
+  /// Tray click: leave the floating lyrics if they are up, else the usual
+  /// show/hide.
+  void _showOrToggle() => _overlayOn ? _overlay.close() : window.toggle();
+
+  Future<void> _applyHotkeys(Map<PlayerAction, Shortcut> shortcuts) =>
+      hotkeys.apply({
+        for (final e in shortcuts.entries)
+          e.key: (
+            keyId: e.value.keyId,
+            modifiers: {for (final m in e.value.modifiers) m.name},
+          ),
+      }, (id) => _actions.run(id as PlayerAction));
+
+  void _onMediaButton(MediaButton b) {
+    final playing = container.read(playerProvider).playing;
+    switch (b) {
+      // Play and pause can arrive separately; act only when they change
+      // the state. A toggle always does.
+      case MediaButton.play when !playing:
+      case MediaButton.pause when playing:
+      case MediaButton.toggle:
+        _actions.run(PlayerAction.playPause);
+      case MediaButton.next:
+        _actions.run(PlayerAction.nextVerse);
+      case MediaButton.previous:
+        _actions.run(PlayerAction.prevVerse);
+      case MediaButton.play || MediaButton.pause:
+        break;
+    }
+  }
+
+  Future<void> _refreshNowPlaying() {
+    final p = container.read(playerProvider);
+    final info = p.surahInfo;
+    final reciter = container
+        .read(playerProvider.notifier)
+        .reciters
+        .where((r) => r.id == p.reciterId)
+        .firstOrNull;
+    final arabic =
+        l10nFor(container.read(settingsProvider).language).localeName == 'ar';
+    return media.nowPlaying(
+      title: info == null
+          ? 'Tilawa'
+          : '${arabic ? info.nameArabic : info.nameSimple} '
+                '${p.surah}:${p.verseNumber}',
+      artist: reciter == null
+          ? ''
+          : (arabic && reciter.arabicName.isNotEmpty
+                ? reciter.arabicName
+                : reciter.name),
+      album: arabic ? 'تلاوة' : 'Tilawa',
+    );
+  }
+
+  Future<void> _refreshTooltip() {
+    final p = container.read(playerProvider);
+    final name = p.surahInfo?.nameSimple ?? 'Tilawa';
+    return _tray.setTooltip('Tilawa — $name ${p.surah}:${p.verseNumber}');
+  }
+
+  Future<void> _refreshTray() async {
+    final s = container.read(settingsProvider);
+    final l = l10nFor(s.language);
+    final p = container.read(playerProvider);
+    final overlay = container.read(overlayProvider);
+    final sleep = container.read(sleepProvider);
+    final screens = await window.screens();
+    TrayEntry act(PlayerAction a, [String? label]) =>
+        TrayEntry(label ?? actionLabel(l, a), onClick: () => _actions.run(a));
+    await _tray.setMenu([
+      TrayEntry(
+        p.surahInfo == null
+            ? 'Tilawa'
+            : '${p.surahInfo!.nameSimple} · ${p.surahInfo!.nameArabic}',
+      ),
+      const TrayEntry.separator(),
+      act(PlayerAction.playPause, p.playing ? l.trayPause : l.trayPlay),
+      act(PlayerAction.nextVerse),
+      act(PlayerAction.prevVerse),
+      const TrayEntry.separator(),
+      act(PlayerAction.nextSurah),
+      act(PlayerAction.prevSurah),
+      act(
+        PlayerAction.cycleRepeat,
+        l.playerRepeatState(repeatLabel(l, s.repeat)),
+      ),
+      TrayEntry.submenu(
+        switch (sleep) {
+          SleepAt() => l.traySleepOn,
+          SleepAfterSurah() => l.traySleepEndOfSurah,
+          null => l.sleepTooltip,
+        },
+        [
+          TrayEntry(
+            l.sleepEndOfSurah,
+            checked: sleep is SleepAfterSurah,
+            onClick: _sleep.afterSurah,
+          ),
+          for (final m in SleepButton.minutes)
+            TrayEntry(l.sleepMinutes(m), onClick: () => _sleep.inMinutes(m)),
+          if (sleep != null) TrayEntry(l.sleepTurnOff, onClick: _sleep.cancel),
+        ],
+      ),
+      const TrayEntry.separator(),
+      TrayEntry(l.trayShow, onClick: _overlayOn ? _overlay.close : window.show),
+      TrayEntry(
+        l.playerActionToggleOverlay,
+        checked: overlay != OverlayMode.off,
+        onClick: _overlay.toggle,
+      ),
+      if (overlay != OverlayMode.off)
+        TrayEntry(
+          [
+            l.trayLockOverlay,
+            ?boundChord(s.shortcuts, PlayerAction.toggleOverlayLock),
+          ].join('   '),
+          checked: overlay == OverlayMode.locked,
+          onClick: _overlay.toggleLock,
+        ),
+      if (screens.length > 1)
+        TrayEntry.submenu(l.trayOverlayOn, [
+          for (final sc in screens)
+            TrayEntry(
+              screenLabel(l, sc),
+              checked: s.overlayScreen == sc.id,
+              onClick: () => _overlay.showOn(sc.id),
+            ),
+        ]),
+      TrayEntry(
+        l.trayMiniView,
+        checked: s.mini,
+        onClick: container.read(settingsProvider.notifier).toggleMini,
+      ),
+      TrayEntry(
+        l.trayAlwaysOnTop,
+        checked: s.alwaysOnTop,
+        onClick: container.read(settingsProvider.notifier).toggleAlwaysOnTop,
+      ),
+      const TrayEntry.separator(),
+      TrayEntry(l.trayQuit, onClick: _quit),
+    ]);
+    await _refreshTooltip();
+  }
+
+  Future<void> _quit() async {
+    if (_overlayOn) await _saveOverlayPlacement();
+    await container.read(settingsProvider.notifier).flush();
+    await hotkeys.dispose();
+    await _tray.destroy();
+    await media.dispose();
+    await engine.dispose();
+    container.dispose();
+    await window.destroy();
+  }
+}
