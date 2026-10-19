@@ -1,0 +1,3 @@
+tags:
+  font-lab:
+    skip: "Visual font lab; run: flutter test test/font_lab --run-skipped --update-goldens"

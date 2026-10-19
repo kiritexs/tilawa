@@ -58,3 +58,7 @@ __pycache__/
 
 # Installer output
 /installer/Output/
+
+# Font lab: rendered images and the edited font being built
+/test/font_lab/out/
+/tool/font_lab/build/
