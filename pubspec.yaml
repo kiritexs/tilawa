@@ -83,9 +83,11 @@ flutter:
 
   # Qur'an fonts, bundled so the text works offline. Picked in Settings.
   fonts:
-    - family: KFGQPC Hafs 2010
+    # Huda's font (KFGQPC Hafs v0.09) with its defects fixed; built by
+    # tool/font_lab/build_font.py.
+    - family: Tilawa Hafs
       fonts:
-        - asset: assets/fonts/KFGQPC-Hafs-v09.otf
+        - asset: assets/fonts/Tilawa-Hafs.otf
     - family: Amiri Quran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf

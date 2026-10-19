@@ -514,7 +514,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fontNoteKfgqpc2010 =>
-      'مجمع الملك فهد، الإصدار 0.09 — الخط المستخدم في Huda';
+      'خط حفص لمجمع الملك فهد كما في Huda، مع تصحيح علامات المصحف';
 
   @override
   String get fontNoteAmiriQuran => 'نسخ تقليدي برخصة مفتوحة';

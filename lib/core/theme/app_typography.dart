@@ -76,11 +76,13 @@ class QuranFace {
   /// Which text the face is drawn for.
   final QuranEncoding encoding;
 
+  /// Huda's font, edited (documents/fonts/01-huda-font-plan.md). The id
+  /// predates the edit and stays, since settings store it.
   static const kfgqpc2010 = QuranFace(
     id: 'kfgqpc-2010',
-    family: 'KFGQPC Hafs 2010',
-    label: 'KFGQPC Hafs (Huda)',
-    note: 'King Fahd Complex, v0.09 — the font Huda uses',
+    family: 'Tilawa Hafs',
+    label: 'Tilawa Hafs (Huda)',
+    note: "King Fahd Complex's Hafs, as in Huda, with mushaf marks fixed",
     encoding: QuranEncoding.kingFahd,
   );
   static const amiriQuran = QuranFace(

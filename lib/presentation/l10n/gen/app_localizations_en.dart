@@ -503,7 +503,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fontNoteKfgqpc2010 =>
-      'King Fahd Complex, v0.09 — the font Huda uses';
+      'King Fahd Complex\'s Hafs, as in Huda, with mushaf marks fixed';
 
   @override
   String get fontNoteAmiriQuran => 'Classic Naskh, open licence';

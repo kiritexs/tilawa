@@ -687,9 +687,9 @@
   "@themeMushaf": {
     "description": "Name of the printed-mushaf colour theme."
   },
-  "fontNoteKfgqpc2010": "King Fahd Complex, v0.09 — the font Huda uses",
+  "fontNoteKfgqpc2010": "King Fahd Complex's Hafs, as in Huda, with mushaf marks fixed",
   "@fontNoteKfgqpc2010": {
-    "description": "Description under the KFGQPC Hafs 2010 font in the font picker. Huda is a product name."
+    "description": "Description under the Tilawa Hafs font in the font picker: the King Fahd Complex font used by the Huda app, edited. Huda is a product name."
   },
   "fontNoteAmiriQuran": "Classic Naskh, open licence",
   "@fontNoteAmiriQuran": {

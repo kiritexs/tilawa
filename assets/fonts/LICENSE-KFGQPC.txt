@@ -1,10 +1,18 @@
-KFGQPC Uthmanic Script HAFS fonts
-(KFGQPC-Hafs-v09.otf, version 0.09; KFGQPC-Hafs-v22.ttf, version 2.2)
+KFGQPC Uthmanic Script HAFS, version 0.09
 http://fonts.qurancomplex.gov.sa
 
-The following agreement is embedded in the font files and is reproduced
-unchanged. The fonts are distributed with Tilawa unmodified, free of
-cost, under these terms. They are NOT covered by Tilawa's LICENSE.
+- Original: tool/font_lab/sources/KFGQPC-Hafs-v09.otf (unmodified).
+- Shipped:  assets/fonts/Tilawa-Hafs.otf, built from the original by
+  tool/font_lab/build_font.py and renamed "Tilawa Hafs". The edits: the
+  mushaf sukun (U+06E1) mapped to the font's own uni06E1 glyph, the pause
+  marks (U+06D6-U+06DB) enlarged around their anchors, U+00A0 mapped to
+  the space glyph. No outline other than the pause marks was changed.
+
+The agreement below is embedded in the original and forbids modification.
+The project owner states that they hold the rights to edit this font.
+A copy of that permission should be kept with this file before the
+edited font is published. The font is distributed free of cost and is
+NOT covered by Tilawa's LICENSE.
 
 The digitally signed machine readable Typeface(Font) licensed to you is copyrighted, (2010), King Fahd Glorious Quran Printing Complex.
 ISBN: 978-603-8010-15-0, Accession No. 1430/7278
