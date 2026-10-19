@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
@@ -214,9 +216,7 @@ class TransportButtons extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(
-      playerProvider.select((p) => (p.playing, p.buffering || p.loading)),
-    );
+    final s = ref.watch(playerProvider.select((p) => (p.playing, p.busy)));
     final actions = ref.read(playerActionsProvider);
     // Media controls keep their order in right-to-left languages too.
     return Row(
@@ -273,6 +273,41 @@ class _PlayButtonState extends State<_PlayButton> {
   bool _down = false;
   bool _hover = false;
 
+  /// The ring shows only when the wait outlasts [_ringDelay], so a quick
+  /// buffer doesn't flash it.
+  static const _ringDelay = Duration(milliseconds: 250);
+  Timer? _ringTimer;
+  bool _ring = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncRing();
+  }
+
+  @override
+  void didUpdateWidget(_PlayButton old) {
+    super.didUpdateWidget(old);
+    if (old.busy != widget.busy) _syncRing();
+  }
+
+  @override
+  void dispose() {
+    _ringTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncRing() {
+    _ringTimer?.cancel();
+    if (!widget.busy) {
+      if (_ring) setState(() => _ring = false);
+      return;
+    }
+    _ringTimer = Timer(_ringDelay, () {
+      if (mounted) setState(() => _ring = true);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
@@ -313,25 +348,40 @@ class _PlayButtonState extends State<_PlayButton> {
                     scale: a,
                     child: FadeTransition(opacity: a, child: c),
                   ),
-                  child: Icon(
-                    widget.playing
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
+                  // The icon stays tappable while it waits: pause cancels.
+                  child: AnimatedOpacity(
                     key: ValueKey(widget.playing),
-                    size: size * 0.56,
-                    color: context.colors.playIcon,
+                    opacity: _ring ? 0.55 : 1,
+                    duration: AppMotion.fast,
+                    child: Icon(
+                      widget.playing
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      size: size * 0.56,
+                      color: context.colors.playIcon,
+                    ),
                   ),
                 ),
               ),
-              if (widget.busy)
-                SizedBox(
-                  width: size + 8,
-                  height: size + 8,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.6,
-                    color: context.colors.textSecondary,
+              // Waiting for sound: the surah loading, the network catching
+              // up, or a recording pressed play on that hasn't started.
+              IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: _ring ? 1 : 0,
+                  duration: AppMotion.fast,
+                  child: SizedBox(
+                    width: size + 10,
+                    height: size + 10,
+                    child: _ring
+                        ? CircularProgressIndicator(
+                            strokeWidth: size * 0.05,
+                            strokeCap: StrokeCap.round,
+                            color: context.colors.playFill,
+                          )
+                        : null,
                   ),
                 ),
+              ),
             ],
           ),
         ),

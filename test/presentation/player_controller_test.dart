@@ -297,6 +297,24 @@ void main() {
     expect(player.clock.ms, greaterThanOrEqualTo(2150));
   });
 
+  test('pressing play shows busy until the sound actually flows', () async {
+    final c = make(const AppSettings(surah: 2, verse: 2));
+    c.read(playerProvider);
+    await settle();
+    bool busy() => c.read(playerProvider).busy;
+    expect(busy(), isFalse, reason: 'loaded and paused: nothing to wait on');
+
+    engine.emitPlaying(true); // "playing" while it is still downloading
+    expect(busy(), isTrue);
+    engine.emitPlaying(false); // paused while waiting: not waiting any more
+    expect(busy(), isFalse);
+    engine.emitPlaying(true);
+    engine.emitPosition(1000); // at the requested start, not moving yet
+    expect(busy(), isTrue);
+    engine.emitPosition(1150); // sound is flowing
+    expect(busy(), isFalse);
+  });
+
   test(
     'a recording that fails to load shows a problem, not a spinner',
     () async {

@@ -16,6 +16,7 @@ class PlayerState {
     this.problem,
     this.playing = false,
     this.buffering = false,
+    this.waitingForSound = false,
     this.verseIndex = 0,
     this.duration = Duration.zero,
     this.hifz,
@@ -32,6 +33,15 @@ class PlayerState {
   final PlayerProblem? problem;
   final bool playing;
   final bool buffering;
+
+  /// A new recording was asked for and isn't sounding yet. The engine
+  /// reports "playing" while it is still downloading, so [playing] alone
+  /// doesn't mean the listener hears anything.
+  final bool waitingForSound;
+
+  /// The listener is waiting on something: the surah loading, the network
+  /// catching up, or pressed play on a recording that hasn't started.
+  bool get busy => loading || buffering || (playing && waitingForSound);
 
   /// Index into `recitation.timings` (and `verses`); updated at the player's
   /// position-report rate. Per-frame state comes from the clock instead.
@@ -72,6 +82,7 @@ class PlayerState {
     bool clearProblem = false,
     bool? playing,
     bool? buffering,
+    bool? waitingForSound,
     int? verseIndex,
     Duration? duration,
     HifzPlan? hifz,
@@ -88,6 +99,7 @@ class PlayerState {
     problem: clearProblem ? null : (problem ?? this.problem),
     playing: playing ?? this.playing,
     buffering: buffering ?? this.buffering,
+    waitingForSound: waitingForSound ?? this.waitingForSound,
     verseIndex: verseIndex ?? this.verseIndex,
     duration: duration ?? this.duration,
     hifz: clearHifz ? null : (hifz ?? this.hifz),

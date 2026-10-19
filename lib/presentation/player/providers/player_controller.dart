@@ -55,6 +55,15 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
   bool _holding = false;
   int _holdFrom = 0;
 
+  /// Holds (or releases) the clock for a new recording, and lets the UI
+  /// show that the listener is waiting for sound.
+  set _hold(bool v) {
+    _holding = v;
+    if (state.waitingForSound != v) {
+      state = state.copyWith(waitingForSound: v);
+    }
+  }
+
   @override
   AudioEngine get _engine => ref.read(audioEngineProvider);
   QuranRepository get _repo => ref.read(quranRepositoryProvider);
@@ -136,7 +145,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     _loopIndex = null;
     // The old recording stops now and the lit word stays where it is, so
     // the text never runs on over silence while the new one downloads.
-    _holding = true;
+    _hold = true;
     _holdFrom = clock.ms;
     clock.running = false;
     if (_engine.isPlaying) unawaited(_engine.pause());
@@ -272,7 +281,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
   void _onAudioError(String message) {
     if (kDebugMode) debugPrint('[audio] $message');
     if (_engine.isPlaying && !_holding) return;
-    _holding = false;
+    _hold = false;
     clock.running = false;
     state = state.copyWith(
       loading: false,
@@ -299,7 +308,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       // Waiting for the new recording: it has started once the position
       // moves on from where it was asked to begin, while playing.
       if (!_engine.isPlaying || ms <= _holdFrom + 30) return;
-      _holding = false;
+      _hold = false;
       clock.running = !state.buffering;
     }
     clock.sync(ms);
