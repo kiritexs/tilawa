@@ -22,6 +22,11 @@
 - **macOS and Linux builds** (folders added 2026-10-16): run each once
   on a real machine; see [platforms.md](platforms.md).
 
+- **The Huda font** ([fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md)):
+  phases 1 and 2 done 2026-10-19 (King Fahd text, marks kept whole,
+  the edited "Tilawa Hafs" font), approved on screen by the owner.
+  Phase 3 (collision test, waqf colour) is open.
+
 ## Before launch
 
 - **The quran.com API move (decided 2026-10-15).**

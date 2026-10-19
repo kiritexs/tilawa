@@ -31,8 +31,9 @@ moment the reciter voices it.
   screen.
   - Drag it, lock it so clicks pass through, and pick its text colour,
     size and background transparency.
-- **Three themes** (Night, Light, Mushaf) and **four Qur'an fonts**,
-  including the King Fahd Complex's Uthmanic Hafs font.
+- **Three themes** (Night, Light, Mushaf) and **three Qur'an fonts**,
+  including the King Fahd Complex's Uthmanic Hafs font (as used in
+  Huda), with its mushaf marks fixed.
 - **Global hotkeys**, all editable, plus the keyboard's media keys and
   the Windows media flyout.
 - **Tray and mini view:** closing hides it to the tray, and a slim

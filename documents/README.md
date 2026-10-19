@@ -10,6 +10,7 @@
 | [../tool/stt/README.md](../tool/stt/README.md) | **How to time a reciter yourself** (setup, run, options) |
 | [ui/01-ui.md](ui/01-ui.md) | Themes, fonts, layout, verse context, floating lyrics |
 | [ui/02-features.md](ui/02-features.md) | Memorisation, sleep timer, translation, Arabic interface, start with Windows, installer, media keys |
+| [fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md) | Why marks and waqf collided, how it was fixed (King Fahd text, the edited Tilawa Hafs font), and the font lab |
 | [platforms.md](platforms.md) | Windows, macOS, Linux: what works where, build notes |
 | [roadmap.md](roadmap.md) | What's left before launch |
 | [archive/pause-sync/](archive/pause-sync/) | Removed pause-based sync code, kept as `.txt` |
