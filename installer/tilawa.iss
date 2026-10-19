@@ -13,6 +13,8 @@
 #define AppVersion GetVersionNumbersString("..\build\windows\x64\runner\Release\tilawa.exe")
 #define AppExe "tilawa.exe"
 #define Publisher "Kiritex"
+; Windows app identity; must match kAppUserModelId in windows/runner/main.cpp.
+#define AppUserModelId "Kiritex.Tilawa"
 
 [Setup]
 ; Never change AppId: Windows uses it to recognise upgrades.
@@ -58,8 +60,11 @@ Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreve
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+; AppUserModelID matches the one the app sets at startup
+; (windows/runner/main.cpp), so Windows ties the window, the taskbar and
+; the media flyout to these shortcuts and their name.
+Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "{#AppUserModelId}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "{#AppUserModelId}"; Tasks: desktopicon
 
 [Registry]
 ; The same value Tilawa writes from Settings → "Start with Windows", so the

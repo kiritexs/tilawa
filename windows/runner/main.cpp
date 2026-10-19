@@ -1,9 +1,21 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <shobjidl.h>
 #include <windows.h>
 
 #include "flutter_window.h"
 #include "utils.h"
+
+namespace {
+
+// Windows names a desktop app in the media flyout (and groups it on the
+// taskbar) by its AppUserModelID, resolved through a Start-menu shortcut
+// with the same ID: the installer creates one (installer/tilawa.iss).
+// Without it, the flyout says "Unknown app"; a copy run straight from the
+// build folder has no shortcut, so it stays unnamed there.
+constexpr wchar_t kAppUserModelId[] = L"Kiritex.Tilawa";
+
+}  // namespace
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
@@ -19,6 +31,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
     return EXIT_SUCCESS;
   }
+
+  // Before any window exists, so the taskbar groups it under this ID too.
+  ::SetCurrentProcessExplicitAppUserModelID(kAppUserModelId);
 
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
