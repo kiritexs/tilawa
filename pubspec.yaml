@@ -50,6 +50,15 @@ dependencies:
   launch_at_startup: ^0.5.1
   smtc_windows: ^1.1.0
   dbus: ^0.8.0
+
+# smtc_windows 1.1.0 (the latest) builds its Rust side against
+# flutter_rust_bridge =2.11.1, but its Dart constraint (^2.11.1) lets pub
+# pick a newer Dart side, and the bridge refuses to start on a version
+# mismatch: media keys and the Windows media flyout silently stop working.
+# Drop this once smtc_windows ships a release built on a newer bridge.
+dependency_overrides:
+  flutter_rust_bridge: 2.11.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
