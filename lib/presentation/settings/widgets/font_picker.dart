@@ -18,7 +18,6 @@ class FontPicker extends ConsumerWidget {
 
   static String _note(AppLocalizations l, QuranFace face) => switch (face.id) {
     'kfgqpc-2010' => l.fontNoteKfgqpc2010,
-    'kfgqpc-v22' => l.fontNoteKfgqpcV22,
     'amiri-quran' => l.fontNoteAmiriQuran,
     'scheherazade-new' => l.fontNoteScheherazadeNew,
     _ => face.note,

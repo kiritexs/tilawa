@@ -950,12 +950,6 @@ abstract class AppLocalizations {
   /// **'King Fahd Complex, v0.09 — the font Huda uses'**
   String get fontNoteKfgqpc2010;
 
-  /// Description under the KFGQPC Hafs V22 font in the font picker.
-  ///
-  /// In en, this message translates to:
-  /// **'King Fahd Complex, newest official release'**
-  String get fontNoteKfgqpcV22;
-
   /// Description under the Amiri Quran font in the font picker.
   ///
   /// In en, this message translates to:

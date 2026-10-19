@@ -83,13 +83,6 @@ class QuranFace {
     note: 'King Fahd Complex, v0.09 — the font Huda uses',
     waqfScale: 1.3,
   );
-  static const kfgqpcV22 = QuranFace(
-    id: 'kfgqpc-v22',
-    family: 'KFGQPC Hafs V22',
-    label: 'KFGQPC Hafs V22',
-    note: 'King Fahd Complex, newest official release',
-    waqfScale: 1.15,
-  );
   static const amiriQuran = QuranFace(
     id: 'amiri-quran',
     family: 'Amiri Quran',
@@ -107,7 +100,7 @@ class QuranFace {
     waqfScale: 1.3,
   );
 
-  static const all = [kfgqpc2010, kfgqpcV22, amiriQuran, scheherazadeNew];
+  static const all = [kfgqpc2010, amiriQuran, scheherazadeNew];
   static const fallback = kfgqpc2010;
 
   static QuranFace byId(String id) =>

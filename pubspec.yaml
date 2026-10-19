@@ -86,9 +86,6 @@ flutter:
     - family: KFGQPC Hafs 2010
       fonts:
         - asset: assets/fonts/KFGQPC-Hafs-v09.otf
-    - family: KFGQPC Hafs V22
-      fonts:
-        - asset: assets/fonts/KFGQPC-Hafs-v22.ttf
     - family: Amiri Quran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf

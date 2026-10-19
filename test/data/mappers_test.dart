@@ -83,7 +83,7 @@ void main() {
             repeat: LoopMode.verse,
             mini: true,
             theme: 'mushaf',
-            quranFont: 'kfgqpc-v22',
+            quranFont: 'amiri-quran',
             overlayScreen: 'monitor-2',
             overlayFrame: [10, 20, 640, 150],
             overlayLocked: true,
@@ -98,7 +98,7 @@ void main() {
       expect(back.repeat, LoopMode.verse);
       expect(back.mini, isTrue);
       expect(back.theme, 'mushaf');
-      expect(back.quranFont, 'kfgqpc-v22');
+      expect(back.quranFont, 'amiri-quran');
       expect(back.overlayScreen, 'monitor-2');
       expect(back.overlayFrame, [10, 20, 640, 150]);
       expect(back.overlayLocked, isTrue);

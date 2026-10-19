@@ -691,10 +691,6 @@
   "@fontNoteKfgqpc2010": {
     "description": "Description under the KFGQPC Hafs 2010 font in the font picker. Huda is a product name."
   },
-  "fontNoteKfgqpcV22": "King Fahd Complex, newest official release",
-  "@fontNoteKfgqpcV22": {
-    "description": "Description under the KFGQPC Hafs V22 font in the font picker."
-  },
   "fontNoteAmiriQuran": "Classic Naskh, open licence",
   "@fontNoteAmiriQuran": {
     "description": "Description under the Amiri Quran font in the font picker."
