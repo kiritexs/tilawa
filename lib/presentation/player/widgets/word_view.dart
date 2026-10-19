@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
-import 'package:tilawa/presentation/widgets/common/quran_text.dart';
 
 enum WordState { upcoming, active, past }
 
@@ -39,6 +38,7 @@ class WordView extends StatelessWidget {
     this.onTap,
   });
 
+  /// Already in [face]'s encoding (`Word.textFor`).
   final String text;
   final WordState state;
 
@@ -63,7 +63,7 @@ class WordView extends StatelessWidget {
       fontSize,
       face,
     ).copyWith(shadows: const []);
-    Widget txt(TextStyle st) => Text.rich(quranSpan(text, st, face));
+    Widget txt(TextStyle st) => Text(text, style: st);
 
     final body = active
         ? ValueListenableBuilder<double>(

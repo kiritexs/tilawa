@@ -21,10 +21,20 @@ extension VerseDtoMapper on VerseDto {
     words: [
       for (final w in words)
         if (w.charType == 'word')
-          Word(position: w.position, text: w.text, meaning: w.translation),
+          Word(
+            position: w.position,
+            text: w.text.replaceAll(_spaceBeforeWaqf, ''),
+            textQpc: w.textQpc,
+            meaning: w.translation,
+          ),
     ],
   );
 }
+
+/// `text_uthmani` writes a space before each pause mark (`رَيْبَ ۛ`). The
+/// mark is a combining character, so after a space it can't attach to its
+/// word and floats; joined (`رَيْبَۛ`) it sits on the last letter.
+final _spaceBeforeWaqf = RegExp('[  ](?=[ۖ-ۜ])');
 
 extension AudioFileDtoMapper on AudioFileDto {
   Recitation toEntity() {

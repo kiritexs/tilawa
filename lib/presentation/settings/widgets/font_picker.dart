@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
@@ -13,8 +14,11 @@ import 'package:tilawa/presentation/widgets/common/quran_text.dart';
 class FontPicker extends ConsumerWidget {
   const FontPicker({super.key});
 
-  static const _sample =
-      'ذَٰلِكَ ٱلْكِتَـٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ';
+  static const _sample = Word(
+    position: 0,
+    text: 'ذَٰلِكَ ٱلْكِتَـٰبُ لَا رَيْبَۛ فِيهِۛ هُدًۭى لِّلْمُتَّقِينَ',
+    textQpc: 'ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدٗى لِّلۡمُتَّقِينَ',
+  );
 
   static String _note(AppLocalizations l, QuranFace face) => switch (face.id) {
     'kfgqpc-2010' => l.fontNoteKfgqpc2010,
@@ -67,8 +71,9 @@ class FontPicker extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpace.xs),
-                  Text.rich(
-                    quranSpan(_sample, AppTypography.quran(22, face), face),
+                  Text(
+                    _sample.textFor(face),
+                    style: AppTypography.quran(22, face),
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
                   ),

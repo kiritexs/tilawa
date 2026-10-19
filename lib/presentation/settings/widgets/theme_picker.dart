@@ -92,7 +92,7 @@ class _Swatch extends StatelessWidget {
         TextSpan(
           children: [
             TextSpan(
-              text: 'بِسْمِ ',
+              text: 'بِسۡمِ ',
               style: TextStyle(color: t.wordPast),
             ),
             TextSpan(
@@ -105,12 +105,13 @@ class _Swatch extends StatelessWidget {
               ),
             ),
             TextSpan(
-              text: 'ٱلرَّحْمَـٰنِ',
+              text: 'ٱلرَّحۡمَٰنِ',
               style: TextStyle(color: t.wordUpcoming),
             ),
           ],
         ),
         textDirection: TextDirection.rtl,
+        // Spelled for the default face (King Fahd encoding).
         style: AppTypography.quran(15),
       ),
     );

@@ -9,6 +9,7 @@ import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/widgets/word_view.dart';
+import 'package:tilawa/presentation/widgets/common/quran_text.dart';
 
 /// One verse, laid out right-to-left and centred. Long verses scroll by
 /// themselves to keep the spoken line in view, like synced lyrics.
@@ -117,7 +118,7 @@ class _VerseViewState extends State<VerseView> {
                     for (final word in w.verse.words)
                       WordView(
                         key: _keyFor(word.position),
-                        text: word.text,
+                        text: word.textFor(w.face),
                         meaning: word.meaning,
                         state: _stateOf(word.position),
                         progress: w.progress,

@@ -25,6 +25,7 @@ class WordDto {
     : position = j['position'] as int,
       charType = j['char_type_name'] as String? ?? 'word',
       text = (j['text_uthmani'] ?? j['text'] ?? '') as String,
+      textQpc = j['text_qpc_hafs'] as String?,
       translation = (j['translation'] as Map?)?['text'] as String?;
 
   final int position;
@@ -32,6 +33,7 @@ class WordDto {
   /// `word`, or `end` for the ayah-number glyph.
   final String charType;
   final String text;
+  final String? textQpc;
   final String? translation;
 }
 

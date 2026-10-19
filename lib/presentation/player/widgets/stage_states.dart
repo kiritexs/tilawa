@@ -46,7 +46,10 @@ class _BasmalaCardState extends State<BasmalaCard>
       child: AnimatedBuilder(
         animation: _breath,
         builder: (_, _) => Text(
-          'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+          switch (widget.face.encoding) {
+            QuranEncoding.unicode => 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+            QuranEncoding.kingFahd => 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ',
+          },
           textAlign: TextAlign.center,
           textDirection: TextDirection.rtl,
           style: AppTypography.quran(widget.fontSize * 1.04, widget.face)

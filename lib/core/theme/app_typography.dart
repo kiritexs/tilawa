@@ -61,7 +61,7 @@ class QuranFace {
     required this.note,
     this.lineHeight = 2.0,
     this.sizeScale = 1.0,
-    this.waqfScale = 1.0,
+    this.encoding = QuranEncoding.unicode,
   });
 
   final String id;
@@ -73,15 +73,15 @@ class QuranFace {
   /// Faces differ in apparent size at the same point size.
   final double sizeScale;
 
-  /// Pause marks (ۖ ۗ ۚ …) drawn this much larger; tiny in some faces.
-  final double waqfScale;
+  /// Which text the face is drawn for.
+  final QuranEncoding encoding;
 
   static const kfgqpc2010 = QuranFace(
     id: 'kfgqpc-2010',
     family: 'KFGQPC Hafs 2010',
     label: 'KFGQPC Hafs (Huda)',
     note: 'King Fahd Complex, v0.09 — the font Huda uses',
-    waqfScale: 1.3,
+    encoding: QuranEncoding.kingFahd,
   );
   static const amiriQuran = QuranFace(
     id: 'amiri-quran',
@@ -97,7 +97,7 @@ class QuranFace {
     note: "SIL, very complete Qur'anic marks, open licence",
     lineHeight: 1.9,
     sizeScale: 1.08,
-    waqfScale: 1.3,
+    encoding: QuranEncoding.kingFahd,
   );
 
   static const all = [kfgqpc2010, amiriQuran, scheherazadeNew];
@@ -105,4 +105,16 @@ class QuranFace {
 
   static QuranFace byId(String id) =>
       all.firstWhere((f) => f.id == id, orElse: () => fallback);
+}
+
+/// How Qur'anic text is spelled in Unicode. The two differ in the sukun
+/// (U+0652 vs the mushaf's U+06E1), the dagger alif (after a tatweel or
+/// not) and open tanween. A face drawn for one shows stray bars and the
+/// wrong sukun with the other.
+enum QuranEncoding {
+  /// quran.com's `text_uthmani`.
+  unicode,
+
+  /// King Fahd Complex's own, `text_qpc_hafs`.
+  kingFahd,
 }

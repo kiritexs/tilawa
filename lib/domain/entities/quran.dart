@@ -26,11 +26,22 @@ class Surah {
 }
 
 class Word {
-  const Word({required this.position, required this.text, this.meaning});
+  const Word({
+    required this.position,
+    required this.text,
+    String? textQpc,
+    this.meaning,
+  }) : textQpc = textQpc ?? text;
 
   /// 1-based position inside the verse; matches [WordSegment.position].
   final int position;
+
+  /// Standard Unicode Qur'anic text: what copying and searching use.
   final String text;
+
+  /// The same word in King Fahd's encoding (mushaf sukun, attached pause
+  /// marks), for fonts drawn for it. Falls back to [text].
+  final String textQpc;
 
   /// Short English gloss, when the source has one.
   final String? meaning;

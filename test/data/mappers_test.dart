@@ -42,6 +42,23 @@ void main() {
     expect(v.words.map((w) => w.text), ['بِسْمِ']);
   });
 
+  test('words carry both encodings; pause marks join their word', () {
+    final v = VerseDto.fromJson({
+      'verse_number': 2,
+      'words': [
+        {
+          'position': 4,
+          'char_type_name': 'word',
+          'text_uthmani': 'رَيْبَ ۛ',
+          'text_qpc_hafs': 'رَيۡبَۛ',
+        },
+        {'position': 5, 'char_type_name': 'word', 'text_uthmani': 'فِيهِ'},
+      ],
+    }).toEntity();
+    expect(v.words.map((w) => w.text), ['رَيْبَۛ', 'فِيهِ']);
+    expect(v.words.map((w) => w.textQpc), ['رَيۡبَۛ', 'فِيهِ']);
+  });
+
   test('QUL surah segments read like quran.com timings, in verse order', () {
     final rec = AudioFileDto.fromQul({
       'audio': {'url': 'https://audio-cdn.tarteel.ai/x/067.mp3'},

@@ -15,11 +15,13 @@ class QuranRemoteDataSource {
     ];
   }
 
-  /// One request: the longest surah has 286 verses.
+  /// One request: the longest surah has 286 verses. Each word comes in two
+  /// encodings: standard Unicode (`text_uthmani`) and King Fahd's
+  /// (`text_qpc_hafs`), which the KFGQPC-style fonts are drawn for.
   Future<List<VerseDto>> verses(int surah) async {
     final j = await _api.getJson('/verses/by_chapter/$surah', {
       'words': 'true',
-      'word_fields': 'text_uthmani',
+      'word_fields': 'text_uthmani,text_qpc_hafs',
       'per_page': '300',
     });
     return [

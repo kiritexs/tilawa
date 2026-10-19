@@ -23,6 +23,7 @@ class OverlayPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = OverlayStyle.palette(text: text, plate: plate, opacity: opacity);
+    // Spelled for the default face (King Fahd encoding).
     final base = AppTypography.quran(
       (17 * textScale).clamp(12.0, 30.0),
     ).copyWith(shadows: OverlayStyle.outline(text, opacity));
@@ -43,7 +44,7 @@ class OverlayPreview extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: 'ٱلْحَمْدُ لِلَّهِ ',
+                    text: 'ٱلۡحَمۡدُ لِلَّهِ ',
                     style: base.copyWith(color: c.wordPast),
                   ),
                   TextSpan(
@@ -51,7 +52,7 @@ class OverlayPreview extends StatelessWidget {
                     style: base.copyWith(color: c.wordActive),
                   ),
                   TextSpan(
-                    text: 'ٱلْعَـٰلَمِينَ',
+                    text: 'ٱلۡعَٰلَمِينَ',
                     style: base.copyWith(color: c.wordUpcoming),
                   ),
                 ],
