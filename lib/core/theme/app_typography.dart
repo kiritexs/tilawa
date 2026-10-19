@@ -8,11 +8,17 @@ abstract final class AppTypography {
   static bool rtl = false;
 
   /// Qur'anic text in the chosen [face] (bundled, works offline).
+  ///
+  /// Letter spacing is pinned to 0: the theme's text styles carry some,
+  /// and any letter spacing makes Flutter turn off the font's ligatures,
+  /// which the Qur'anic faces draw marks with (يَٰٓ lost its small alif
+  /// and put the madda on the fatha).
   static TextStyle quran(double size, [QuranFace face = QuranFace.fallback]) =>
       TextStyle(
         fontFamily: face.family,
         fontSize: size * face.sizeScale,
         height: face.lineHeight,
+        letterSpacing: 0,
       );
 
   static TextStyle arabicUi(
@@ -83,6 +89,9 @@ class QuranFace {
     family: 'Tilawa Hafs',
     label: 'Tilawa Hafs (Huda)',
     note: "King Fahd Complex's Hafs, as in Huda, with mushaf marks fixed",
+    // Its letters are drawn small for the em (alif 0.64 em, Scheherazade
+    // 0.71): at the same size its stacked marks blur into one another.
+    sizeScale: 1.15,
     encoding: QuranEncoding.kingFahd,
   );
   static const amiriQuran = QuranFace(

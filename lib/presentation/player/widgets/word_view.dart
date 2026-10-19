@@ -92,7 +92,13 @@ class WordView extends StatelessWidget {
                   : colors.wordUpcoming,
             ),
             duration: AppMotion.medium,
-            builder: (_, c, _) => txt(style.copyWith(color: c)),
+            // Solid ink faded as one layer: the font's connecting strokes
+            // overlap, and see-through ink would show each overlap as a
+            // brighter dot.
+            builder: (_, c, _) => Opacity(
+              opacity: c?.a ?? 1,
+              child: txt(style.copyWith(color: c?.withValues(alpha: 1))),
+            ),
           );
 
     Widget word = Stack(

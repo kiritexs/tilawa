@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tilawa/core/theme/app_theme.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/domain/entities/app_settings.dart';
 import 'package:tilawa/domain/repositories/repositories.dart';
 import 'package:tilawa/presentation/player/providers/player_actions.dart';
@@ -22,6 +23,15 @@ void main() {
     test('ids are unique', () {
       final ids = TilawaColors.all.map((c) => c.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
+    });
+
+    test("Qur'an text never inherits the theme's letter spacing", () {
+      // Any letter spacing turns off the font's ligatures, which draw
+      // the marks (يَٰٓ lost its small alif).
+      final body = AppTheme.of(TilawaColors.night).textTheme.bodyMedium!;
+      expect(body.letterSpacing, isNot(0), reason: 'the trap is real');
+      final quran = body.merge(AppTypography.quran(30));
+      expect(quran.letterSpacing, 0);
     });
 
     test('the palette rides along in the Material theme', () {
