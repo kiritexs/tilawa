@@ -150,7 +150,16 @@ MyApplication* my_application_new() {
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
+  // Single instance in release builds. A debug build (flutter run) runs on
+  // its own: sharing the id, it would only hand off to an installed
+  // Tilawa sitting in the tray and exit.
+#ifdef NDEBUG
+  // No flags (G_APPLICATION_DEFAULT_FLAGS needs GLib 2.74).
+  const GApplicationFlags flags = static_cast<GApplicationFlags>(0);
+#else
+  const GApplicationFlags flags = G_APPLICATION_NON_UNIQUE;
+#endif
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     static_cast<GApplicationFlags>(0), nullptr));
+                                     flags, nullptr));
 }
