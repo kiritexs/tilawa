@@ -398,7 +398,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.kiritex.tilawa.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/tilawa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/tilawa";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tilawa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tilawa";
 			};
 			name = Debug;
 		};
@@ -412,7 +412,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.kiritex.tilawa.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/tilawa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/tilawa";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tilawa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tilawa";
 			};
 			name = Release;
 		};
@@ -426,7 +426,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.kiritex.tilawa.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/tilawa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/tilawa";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tilawa.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tilawa";
 			};
 			name = Profile;
 		};

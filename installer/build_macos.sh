@@ -1,24 +1,51 @@
 #!/usr/bin/env bash
-# Builds Tilawa for macOS and packs it into a drag-to-Applications .dmg.
+# Builds Tilawa for macOS and packs it into a drag-to-Applications .dmg,
+# signed and notarized when the credentials below are set.
 #   bash installer/build_macos.sh
-# Needs a Mac with Xcode and CocoaPods (sudo gem install cocoapods). Rust
-# isn't needed: the media-keys package is Windows-only and isn't built here.
-# Output: installer/Output/Tilawa-<version>.dmg
+# Needs a Mac (or a GitHub macOS runner, .github/workflows/macos.yml) with
+# Xcode and CocoaPods. Rust isn't needed: the media-keys package is
+# Windows-only.
+# Output: installer/Output/Tilawa-<version>.dmg (arm64 + x86_64)
 #
-# The result is unsigned: other Macs will warn on first open (right-click →
-# Open). To ship it, sign with a Developer ID and notarize:
-#   codesign --deep --force --options runtime --sign "Developer ID Application: …" Tilawa.app
-#   xcrun notarytool submit Tilawa-<version>.dmg --keychain-profile … --wait
-#   xcrun stapler staple Tilawa-<version>.dmg
+# To ship it (Apple Developer Program, $99/year; see
+# documents/release-macos.md):
+#   MACOS_SIGN_IDENTITY  "Developer ID Application: Name (TEAMID)", in the
+#                        keychain. Without it the build stays ad-hoc signed,
+#                        and on macOS 15+ a downloaded copy only opens via
+#                        System Settings > Privacy & Security > Open Anyway.
+#   Notarization (needs MACOS_SIGN_IDENTITY), either an App Store Connect
+#   API key:
+#     NOTARY_KEY_PATH  path to AuthKey_XXXX.p8
+#     NOTARY_KEY_ID    its key id
+#     NOTARY_ISSUER    the issuer id
+#   or a stored notarytool profile:
+#     NOTARY_PROFILE   name given to `xcrun notarytool store-credentials`
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+identity="${MACOS_SIGN_IDENTITY:-}"
 
 flutter build macos --release
 
 app="build/macos/Build/Products/Release/Tilawa.app"
 version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+
+if [ -n "$identity" ]; then
+  # Inside out, never --deep (Apple's advice): loose libraries first, then
+  # each framework bundle (deepest first), then the app with its
+  # entitlements. Hardened runtime and a secure timestamp: notarization
+  # requires both.
+  sign() { codesign --force --options runtime --timestamp --sign "$identity" "$@"; }
+  find "$app/Contents/Frameworks" -type f -name '*.dylib' -print0 |
+    while IFS= read -r -d '' lib; do sign "$lib"; done
+  find "$app/Contents/Frameworks" -depth -type d -name '*.framework' -print0 |
+    while IFS= read -r -d '' fw; do sign "$fw"; done
+  sign --entitlements macos/Runner/Release.entitlements "$app"
+  codesign --verify --deep --strict --verbose=2 "$app"
+fi
+
 stage="$(mktemp -d)"
-cp -R "$app" "$stage/"
+ditto "$app" "$stage/Tilawa.app"
 ln -s /Applications "$stage/Applications"
 
 mkdir -p installer/Output
@@ -26,4 +53,23 @@ out="installer/Output/Tilawa-$version.dmg"
 rm -f "$out"
 hdiutil create -volname "Tilawa" -srcfolder "$stage" -ov -format UDZO "$out"
 rm -rf "$stage"
+
+if [ -n "$identity" ]; then
+  codesign --force --timestamp --sign "$identity" "$out"
+  if [ -n "${NOTARY_KEY_PATH:-}" ]; then
+    auth=(--key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER")
+  elif [ -n "${NOTARY_PROFILE:-}" ]; then
+    auth=(--keychain-profile "$NOTARY_PROFILE")
+  else
+    auth=()
+  fi
+  if [ ${#auth[@]} -gt 0 ]; then
+    # On a rejection: xcrun notarytool log <submission id> "${auth[@]}"
+    xcrun notarytool submit "$out" "${auth[@]}" --wait
+    xcrun stapler staple "$out"
+    spctl --assess --type open --context context:primary-signature -v "$out"
+  else
+    echo "Signed but not notarized: set NOTARY_KEY_PATH/… or NOTARY_PROFILE." >&2
+  fi
+fi
 echo "$out"
