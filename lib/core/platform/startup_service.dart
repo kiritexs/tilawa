@@ -12,7 +12,13 @@ class StartupService {
   /// Whether this run was started by Windows at sign-in.
   static bool launchedAtStartup(List<String> args) => args.contains(flag);
 
-  final _linux = Platform.isLinux ? _LinuxAutostart() : null;
+  /// Linux and macOS: Tilawa's own entry (see the classes below); Windows
+  /// keeps launch_at_startup's registry value.
+  final _own = Platform.isLinux
+      ? _LinuxAutostart()
+      : Platform.isMacOS
+      ? _MacLaunchAgent()
+      : null;
 
   void setup() => launchAtStartup.setup(
     appName: 'Tilawa',
@@ -28,7 +34,7 @@ class StartupService {
   /// and isn't switched off in Task Manager's Startup tab.
   Future<bool> isEnabled() async {
     try {
-      return _linux?.isEnabled() ?? await launchAtStartup.isEnabled();
+      return _own?.isEnabled() ?? await launchAtStartup.isEnabled();
     } catch (_) {
       return false;
     }
@@ -39,8 +45,8 @@ class StartupService {
   /// registry) leave things as they were.
   Future<void> apply(bool on) async {
     try {
-      if (_linux case final linux?) {
-        on ? linux.enable() : linux.disable();
+      if (_own case final own?) {
+        on ? own.enable() : own.disable();
       } else if (on) {
         await launchAtStartup.enable();
       } else if (await launchAtStartup.isEnabled()) {
@@ -50,11 +56,18 @@ class StartupService {
   }
 }
 
+/// A start-at-sign-in entry Tilawa writes itself.
+abstract interface class _OwnAutostart {
+  bool isEnabled();
+  void enable();
+  void disable();
+}
+
 /// Linux's autostart entry, written here rather than by launch_at_startup,
 /// which only checks that the file exists (so an entry switched off with
 /// `Hidden=true`, as desktop settings do, was switched back on at every
 /// launch), ignores `XDG_CONFIG_HOME` and leaves `Exec` unquoted.
-class _LinuxAutostart {
+class _LinuxAutostart implements _OwnAutostart {
   File get _file {
     final env = Platform.environment;
     final xdg = env['XDG_CONFIG_HOME'] ?? '';
@@ -63,6 +76,7 @@ class _LinuxAutostart {
     return File('$config/autostart/Tilawa.desktop');
   }
 
+  @override
   bool isEnabled() {
     final file = _file;
     if (!file.existsSync()) return false;
@@ -74,6 +88,7 @@ class _LinuxAutostart {
         !lines.contains('x-gnome-autostart-enabled=false');
   }
 
+  @override
   void enable() {
     final exe = Platform.resolvedExecutable;
     // Desktop entries quote Exec arguments with "..." and escape \ " ` $.
@@ -91,6 +106,69 @@ class _LinuxAutostart {
     );
   }
 
+  @override
+  void disable() {
+    final file = _file;
+    if (file.existsSync()) file.deleteSync();
+  }
+}
+
+/// macOS: a LaunchAgent in `~/Library/LaunchAgents`. launch_at_startup has
+/// no native side on macOS (its README has the app implement a channel with
+/// a Swift package), so nothing was ever registered. The agent opens the
+/// app with [StartupService.flag], so a start at login stays in the menu
+/// bar.
+class _MacLaunchAgent implements _OwnAutostart {
+  static const _label = 'com.kiritex.tilawa';
+
+  File get _file => File(
+    '${Platform.environment['HOME']}/Library/LaunchAgents/$_label.plist',
+  );
+
+  /// Tilawa.app, from `…/Tilawa.app/Contents/MacOS/Tilawa`.
+  String get _bundle =>
+      File(Platform.resolvedExecutable).parent.parent.parent.path;
+
+  @override
+  bool isEnabled() => _file.existsSync();
+
+  @override
+  void enable() {
+    final bundle = _bundle;
+    // Started from the disk image, or from a download macOS runs from a
+    // temporary copy (App Translocation), the path is gone after: register
+    // only once Tilawa is in Applications.
+    if (bundle.startsWith('/Volumes/') ||
+        bundle.contains('/AppTranslocation/')) {
+      throw StateError('Move Tilawa to Applications first');
+    }
+    String xml(String s) => s
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+    final file = _file..parent.createSync(recursive: true);
+    file.writeAsStringSync('''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$_label</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/open</string>
+    <string>-a</string>
+    <string>${xml(bundle)}</string>
+    <string>--args</string>
+    <string>${StartupService.flag}</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>LimitLoadToSessionType</key><string>Aqua</string>
+</dict>
+</plist>
+''');
+  }
+
+  @override
   void disable() {
     final file = _file;
     if (file.existsSync()) file.deleteSync();
