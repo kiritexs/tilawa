@@ -73,13 +73,25 @@ flutter run -d windows
 ### macOS
 
 You need a Mac with Xcode, CocoaPods and the Flutter SDK. Rust isn't
-needed.
+needed. Without a Mac, GitHub Actions builds the .dmg: Actions →
+"macOS build" → Run workflow
+([documents/release-macos.md](documents/release-macos.md)).
 
 ```bash
 flutter pub get
 flutter run -d macos
-bash installer/build_macos.sh      # → installer/Output/Tilawa-<version>.dmg (unsigned)
+bash installer/build_macos.sh      # → installer/Output/Tilawa-<version>.dmg
 ```
+
+**Opening the downloaded app the first time:**
+1. Drag Tilawa to Applications and open it. macOS refuses, offering only
+   "Move to Trash" or "Done". Choose **Done**.
+2. Open System Settings → Privacy & Security, scroll to Security, click
+   **Open Anyway** next to Tilawa, and enter your password.
+
+Tilawa isn't signed with a paid Apple developer ID, so macOS can't
+verify who made it. After this, it opens normally. The .dmg carries
+these steps in English and Arabic.
 
 ### Linux
 
@@ -98,7 +110,7 @@ To install from the tarball, unpack it and run `./install.sh`
 
 | Keys | Action |
 |---|---|
-| Ctrl+Alt+Space | Play / pause |
+| Ctrl+Alt+P | Play / pause |
 | Ctrl+Alt+← / → | Previous / next verse |
 | Ctrl+Alt+PgUp / PgDn | Previous / next surah |
 | Ctrl+Alt+R | Repeat: off → verse → surah |

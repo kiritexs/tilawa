@@ -1,0 +1,35 @@
+How to open Tilawa the first time
+=================================
+
+1. Drag Tilawa into the Applications folder, then open it.
+2. macOS says it can't check Tilawa and offers "Move to Trash" or
+   "Done". Click Done (not Move to Trash).
+3. Open System Settings > Privacy & Security. Scroll down to
+   "Security", click "Open Anyway" next to Tilawa, and enter your
+   Mac's password.
+
+After that, Tilawa opens normally.
+
+Why: Tilawa is free and isn't signed with a paid Apple developer ID, so
+macOS can't confirm who made it. Nothing is wrong with the file.
+
+To start Tilawa when you log in, keep it in Applications (not on this
+disk image) and turn on "Start at sign-in" in its settings.
+
+
+كيف تفتح تلاوة أول مرة
+======================
+
+١. اسحب «تلاوة» إلى مجلد التطبيقات (Applications) ثم افتحه.
+٢. سيقول macOS إنه لا يستطيع التحقق من التطبيق، ويعرض «نقل إلى سلة
+   المهملات» أو «تم». اضغط «تم» (وليس نقل إلى السلة).
+٣. افتح إعدادات النظام ← الخصوصية والأمان. انزل إلى قسم «الأمان»،
+   واضغط «فتح على أي حال» بجانب تلاوة، ثم أدخل كلمة سر جهازك.
+
+بعد ذلك يفتح التطبيق بشكل عادي.
+
+السبب: تلاوة مجاني وغير موقّع بشهادة مطوّر مدفوعة من Apple، لذلك لا
+يستطيع macOS التأكد من مصدره. الملف سليم.
+
+لتشغيل تلاوة عند تسجيل الدخول، أبقِه في مجلد التطبيقات (وليس على هذه
+الأسطوانة) وفعّل «التشغيل عند تسجيل الدخول» من إعداداته.

@@ -13,9 +13,12 @@ real Mac yet.
 | First open on macOS 15+ | blocked. The dialog offers only "Move to Trash" / "Done". The user must go to System Settings → Privacy & Security → **Open Anyway** within about an hour, then enter their password. Right-click → Open no longer works (removed in macOS 15). | opens normally |
 | Homebrew | not accepted in `homebrew/cask` (unsigned casks were disabled on 2026-09-01); only a personal tap, and users still hit Open Anyway | accepted once the app is notable enough, if the download URL is public |
 
-The free route works for testers who are told the steps. For anyone else,
-"Move to Trash" looks like the app is broken, so a public release should
-be signed and notarized.
+**Decision (owner, 2026-10-25): free.**
+- Unsigned builds carry `How to open Tilawa.txt` in the .dmg, next to the
+  app, in English and Arabic (`installer/macos/`).
+- The README's macOS section has the same two steps. Put them on the
+  download page too: "Move to Trash" otherwise looks like a broken app.
+- The paid route below stays ready: adding the secrets is all it takes.
 
 ## Building (either way)
 
@@ -99,10 +102,9 @@ every bundled framework is re-signed with our identity.
 - **Menu bar:** a click opens the menu (the Mac convention). Shortcuts
   read ⌃⌥⇧⌘.
 - **Global hotkeys** (Carbon) need no Accessibility permission.
-  - The default Play/Pause, ⌃⌥Space, is also macOS's "next input
-    source" shortcut when two keyboard layouts are on (typical with
-    Arabic + English). Then the system's wins; the media keys and the
-    menu still work.
+  - Play/Pause defaults to ⌃⌥P, not ⌃⌥Space, which is macOS's "next
+    input source" shortcut when two keyboard layouts are on (typical with
+    Arabic + English).
   - Chords using only ⌥ and/or ⇧ may be refused by macOS 15.0–15.1.
 - **Quitting** with ⌘Q, Dock → Quit or logging out saves the settings and
   the lyrics' position, as the menu's Quit does.

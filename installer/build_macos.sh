@@ -47,6 +47,11 @@ fi
 stage="$(mktemp -d)"
 ditto "$app" "$stage/Tilawa.app"
 ln -s /Applications "$stage/Applications"
+# Unsigned, macOS 15+ only opens it through Privacy & Security → Open
+# Anyway: say so next to the app (English and Arabic).
+if [ -z "$identity" ]; then
+  cp "installer/macos/How to open Tilawa.txt" "$stage/"
+fi
 
 mkdir -p installer/Output
 out="installer/Output/Tilawa-$version.dmg"
