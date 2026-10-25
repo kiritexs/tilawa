@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:tray_manager/tray_manager.dart';
 
 /// One tray menu row. `null` [onClick] renders a disabled label.
@@ -31,31 +32,44 @@ class TrayService with TrayListener {
   /// plugged in at any time).
   final Future<void> Function()? beforeMenu;
 
+  /// Tray calls that fail on some desktops (Linux trays without full
+  /// AppIndicator support) must not take the app down; logged in debug
+  /// builds so a real bug elsewhere still shows.
+  Future<void> _guard(String what, Future<void> Function() call) async {
+    try {
+      await call();
+    } catch (e) {
+      if (kDebugMode) debugPrint('[tray] $what failed: $e');
+    }
+  }
+
   Future<void> init() async {
     // Windows wants an .ico; the macOS menu bar and Linux trays a PNG.
-    try {
-      await trayManager.setIcon(
+    await _guard(
+      'setIcon',
+      () => trayManager.setIcon(
         Platform.isWindows ? 'assets/app_icon.ico' : 'assets/tray_icon.png',
-      );
-    } catch (_) {}
+      ),
+    );
     trayManager.addListener(this);
   }
 
   Future<void> setTooltip(String text) async {
+    // Linux AppIndicator trays have no tooltip.
+    if (Platform.isLinux) return;
     // Windows caps tray tooltips at 127 characters.
-    // trayManager.setToolTip is not implemented on Linux (libappindicator).
-    try {
-      await trayManager.setToolTip(
+    await _guard(
+      'setToolTip',
+      () => trayManager.setToolTip(
         text.length > 120 ? text.substring(0, 120) : text,
-      );
-    } catch (_) {}
+      ),
+    );
   }
 
-  Future<void> setMenu(List<TrayEntry> entries) async {
-    try {
-      await trayManager.setContextMenu(_menu(entries));
-    } catch (_) {}
-  }
+  Future<void> setMenu(List<TrayEntry> entries) => _guard(
+    'setContextMenu',
+    () => trayManager.setContextMenu(_menu(entries)),
+  );
 
   Menu _menu(List<TrayEntry> entries) => Menu(
     items: [
@@ -81,9 +95,7 @@ class TrayService with TrayListener {
 
   Future<void> destroy() async {
     trayManager.removeListener(this);
-    try {
-      await trayManager.destroy();
-    } catch (_) {}
+    await _guard('destroy', trayManager.destroy);
   }
 
   @override
@@ -92,8 +104,16 @@ class TrayService with TrayListener {
   @override
   void onTrayIconRightMouseDown() async {
     await beforeMenu?.call();
-    try {
-      await trayManager.popUpContextMenu();
-    } catch (_) {}
+    // Windows only closes a tray menu on a click elsewhere if the app's
+    // window is in the foreground when it opens (TrackPopupMenu's docs);
+    // tray_manager does that only when asked. A window hidden in the tray
+    // stays hidden.
+    await _guard(
+      'popUpContextMenu',
+      () => trayManager.popUpContextMenu(
+        // ignore: deprecated_member_use
+        bringAppToFront: Platform.isWindows,
+      ),
+    );
   }
 }
