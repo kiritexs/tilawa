@@ -4,8 +4,9 @@ Tilawa is built and tested on **Windows**. Since 2026-10-16 the project
 also has `macos/` and `linux/` folders, and the code runs on all three.
 - **Linux** was first run on 2026-10-25, on CachyOS (KDE Plasma,
   Wayland); see the Linux notes below.
-- **macOS hasn't been run yet**, since no Mac is available. Treat it as
-  ready-to-try, not ready to ship.
+- **macOS** compiles (built once on 2026-10-25, both architectures) but
+  hasn't been run yet. The owner builds and tests it on their own Mac
+  (a Hackintosh). Treat it as ready-to-try, not ready to ship.
 
 ## What works where
 
@@ -33,18 +34,18 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 
 ## macOS notes
 
-Reviewed in code on 2026-10-25; never built or run on a Mac yet. How to
-build, sign and ship without a Mac: [release-macos.md](release-macos.md).
+Reviewed in code on 2026-10-25; compiles, not run yet. How to build,
+sign and ship: [release-macos.md](release-macos.md).
 
 - **Not sandboxed.** Tilawa is meant to be distributed as a `.dmg`, not
   through the App Store, and the sandbox would block starting at login
   and reading the STT timings folder. The network-client permission is
   declared in both entitlement files.
-- **Building:** GitHub Actions (`.github/workflows/macos.yml`, run by
-  hand) runs `installer/build_macos.sh`. That signs and notarizes the
-  `.dmg` when the Developer ID secrets are set; otherwise macOS 15+ only
-  opens a downloaded copy via System Settings → Privacy & Security →
-  Open Anyway.
+- **Building:** `installer/build_macos.sh` on a Mac. It signs and
+  notarizes the `.dmg` when a Developer ID is set. Tilawa ships free
+  (unsigned), so macOS 15+ opens a downloaded copy only via System
+  Settings → Privacy & Security → Open Anyway. The .dmg carries those
+  steps.
 - **Closing the window keeps Tilawa running** in the menu bar. Clicking
   the Dock icon brings the player's window back (`AppDelegate.swift`).
   Hiding it gives focus back to the app you were in.

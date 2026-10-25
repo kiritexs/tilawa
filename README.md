@@ -73,9 +73,8 @@ flutter run -d windows
 ### macOS
 
 You need a Mac with Xcode, CocoaPods and the Flutter SDK. Rust isn't
-needed. Without a Mac, GitHub Actions builds the .dmg: Actions →
-"macOS build" → Run workflow
-([documents/release-macos.md](documents/release-macos.md)).
+needed. Signing and shipping:
+[documents/release-macos.md](documents/release-macos.md).
 
 ```bash
 flutter pub get

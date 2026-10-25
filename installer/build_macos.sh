@@ -2,9 +2,8 @@
 # Builds Tilawa for macOS and packs it into a drag-to-Applications .dmg,
 # signed and notarized when the credentials below are set.
 #   bash installer/build_macos.sh
-# Needs a Mac (or a GitHub macOS runner, .github/workflows/macos.yml) with
-# Xcode and CocoaPods. Rust isn't needed: the media-keys package is
-# Windows-only.
+# Needs a Mac with Xcode and CocoaPods. Rust isn't needed: the media-keys
+# package is Windows-only.
 # Output: installer/Output/Tilawa-<version>.dmg (arm64 + x86_64)
 #
 # To ship it (Apple Developer Program, $99/year; see

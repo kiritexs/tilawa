@@ -1,9 +1,9 @@
 # Shipping Tilawa for macOS
 
-Written 2026-10-25 from Apple's, GitHub's and Homebrew's documentation.
-There is no Mac in the project, so every Mac build comes from GitHub
-Actions (`.github/workflows/macos.yml`), and nothing here has run on a
-real Mac yet.
+Written 2026-10-25 from Apple's and Homebrew's documentation. Mac builds
+are made and tested by the owner on their own Mac (a Hackintosh). The app
+was compiled once for macOS on 2026-10-25 (both architectures, no errors);
+it hasn't been run on a Mac yet.
 
 ## The two ways to ship
 
@@ -18,66 +18,58 @@ real Mac yet.
   app, in English and Arabic (`installer/macos/`).
 - The README's macOS section has the same two steps. Put them on the
   download page too: "Move to Trash" otherwise looks like a broken app.
-- The paid route below stays ready: adding the secrets is all it takes.
+- The paid route below stays ready: setting two environment variables is
+  all it takes.
 
-## Building (either way)
+## Building
 
-1. GitHub → Actions → **macOS build** → Run workflow.
-2. Download the `Tilawa-macos` artifact; it holds `Tilawa-<version>.dmg`
-   (arm64 + x86_64).
+On a Mac with Xcode, CocoaPods and Flutter 3.44.8 (the version used on
+Windows too, so `pubspec.lock` stays the same):
 
-**Minutes:** macOS runners cost about 10× Linux minutes. The Free plan's
-2,000 included minutes go about 200 minutes on a Mac, and one build is
-roughly 10–15 minutes. That's why the workflow only runs on demand. A
-public repository's runs are free.
+```bash
+flutter pub get
+bash installer/build_macos.sh
+```
 
-## Signing and notarizing, without a Mac
+The output is `installer/Output/Tilawa-<version>.dmg`, for both Apple
+Silicon and Intel. Without signing settings it stays ad-hoc signed and
+gets the how-to-open note.
 
-Once, with a paid Apple Developer account (the account holder does this):
+## Signing and notarizing (the paid route)
 
-1. **Certificate.** Make a key and a request with OpenSSL (Git Bash or
-   WSL is fine):
+Once, with a paid Apple Developer account:
+
+1. **Certificate.** In Xcode → Settings → Accounts, sign in, then Manage
+   Certificates → **+** → *Developer ID Application*. It lands in the
+   login keychain. `security find-identity -v -p codesigning` shows its
+   full name: `Developer ID Application: <Name> (<TEAMID>)`.
+2. **Notarization credentials**, stored in the keychain as a profile.
+   Use an app-specific password from appleid.apple.com:
    ```bash
-   openssl genrsa -out tilawa.key 2048
-   openssl req -new -key tilawa.key -out tilawa.csr -subj "/CN=Kiritex"
+   xcrun notarytool store-credentials tilawa --apple-id <email> --team-id <TEAMID>
    ```
-   developer.apple.com → Certificates → **+** → *Developer ID
-   Application* → upload `tilawa.csr` → download the `.cer`. Then:
-   ```bash
-   openssl x509 -in developerID_application.cer -inform DER -out tilawa.pem
-   openssl pkcs12 -export -legacy -out tilawa.p12 -inkey tilawa.key -in tilawa.pem
-   ```
-   (`-legacy`: macOS's keychain can't read OpenSSL 3's default .p12
-   encryption.) Keep `tilawa.key` and the `.p12` private; they sign as
-   you.
-2. **Notarization key.** App Store Connect → Users and Access →
-   Integrations → App Store Connect API → generate a key (Developer role).
-   Note its key id and the issuer id, and download `AuthKey_XXXX.p8`
-   (downloadable once).
-3. **Repository secrets** (Settings → Secrets and variables → Actions):
 
-   | Secret | Value |
-   |---|---|
-   | `MACOS_CERTIFICATE_P12` | `base64 -w0 tilawa.p12` |
-   | `MACOS_CERTIFICATE_PASSWORD` | the .p12 password |
-   | `MACOS_SIGN_IDENTITY` | `Developer ID Application: <Name> (<TEAMID>)` |
-   | `NOTARY_KEY_P8` | `base64 -w0 AuthKey_XXXX.p8` |
-   | `NOTARY_KEY_ID` | the key id |
-   | `NOTARY_ISSUER` | the issuer id |
+Then each release:
 
-With those set, the same workflow:
-- signs the frameworks inside-out and then the app, with the hardened
-  runtime and a secure timestamp (never `--deep`);
+```bash
+MACOS_SIGN_IDENTITY="Developer ID Application: <Name> (<TEAMID>)" \
+NOTARY_PROFILE=tilawa bash installer/build_macos.sh
+```
+
+The script then:
+- signs the bundled frameworks inside-out and then the app, with the
+  hardened runtime and a secure timestamp (never `--deep`);
 - builds the .dmg and signs it;
-- notarizes and staples the .dmg.
+- notarizes and staples it.
 
-The steps are in `installer/build_macos.sh`.
+It can also use an App Store Connect API key instead of a profile
+(`NOTARY_KEY_PATH`, `NOTARY_KEY_ID`, `NOTARY_ISSUER`); see the script's
+header.
 
-**If notarization is rejected,** the job log shows a submission id. On a
-Mac, `xcrun notarytool log <id> --key … --key-id … --issuer …` says why.
-Usually it's a library left unsigned. If the signed app won't load
-libmpv ("different Team ID"), add
-`com.apple.security.cs.disable-library-validation` to
+**If notarization is rejected,** `xcrun notarytool log <submission id>
+--keychain-profile tilawa` says why. Usually it's a library left
+unsigned. If the signed app won't load libmpv ("different Team ID"),
+add `com.apple.security.cs.disable-library-validation` to
 `macos/Runner/Release.entitlements`. That should not be needed, since
 every bundled framework is re-signed with our identity.
 
@@ -103,8 +95,8 @@ every bundled framework is re-signed with our identity.
   read ⌃⌥⇧⌘.
 - **Global hotkeys** (Carbon) need no Accessibility permission.
   - Play/Pause defaults to ⌃⌥P, not ⌃⌥Space, which is macOS's "next
-    input source" shortcut when two keyboard layouts are on (typical with
-    Arabic + English).
+    input source" shortcut when two keyboard layouts are on (typical
+    with Arabic + English).
   - Chords using only ⌥ and/or ⇧ may be refused by macOS 15.0–15.1.
 - **Quitting** with ⌘Q, Dock → Quit or logging out saves the settings and
   the lyrics' position, as the menu's Quit does.
@@ -119,4 +111,4 @@ every bundled framework is re-signed with our identity.
 - **Hotkey crash risk:** `hotkey_manager_macos` force-unwraps the key
   code, so a saved shortcut on a key it doesn't know (some ISO/JIS keys)
   would crash at launch. Not reproduced.
-- **A first run on a real Mac**, with the checklist in `platforms.md`.
+- **A first run on the Mac,** with the checklist in `platforms.md`.
