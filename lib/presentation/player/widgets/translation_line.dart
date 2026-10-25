@@ -79,13 +79,16 @@ class _TranslationLineState extends ConsumerState<TranslationLine> {
                 transitionBuilder: (child, anim) => FadeTransition(
                   opacity: anim,
                   child: SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0, 0.08),
-                      end: Offset.zero,
-                    ).animate(CurvedAnimation(
-                      parent: anim,
-                      curve: const Cubic(0.16, 1, 0.3, 1),
-                    )),
+                    position:
+                        Tween<Offset>(
+                          begin: const Offset(0, 0.08),
+                          end: Offset.zero,
+                        ).animate(
+                          CurvedAnimation(
+                            parent: anim,
+                            curve: const Cubic(0.16, 1, 0.3, 1),
+                          ),
+                        ),
                     child: child,
                   ),
                 ),

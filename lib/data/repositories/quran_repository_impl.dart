@@ -24,9 +24,12 @@ class QuranRepositoryImpl implements QuranRepository {
     if (hit != null) return hit.then((v) => v as T);
     final f = load();
     _cache[key] = f;
-    f.then((_) {}, onError: (Object _) {
-      _cache.remove(key);
-    });
+    f.then(
+      (_) {},
+      onError: (Object _) {
+        _cache.remove(key);
+      },
+    );
     return f;
   }
 
