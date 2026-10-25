@@ -112,6 +112,8 @@ String? userTimingsDir(Map<String, String> env) {
   if (Platform.isMacOS) {
     return '$home/Library/Application Support/Tilawa/timings';
   }
-  final data = env['XDG_DATA_HOME'] ?? '$home/.local/share';
+  // Unset or empty both mean the default (XDG Base Directory spec).
+  final xdg = env['XDG_DATA_HOME'] ?? '';
+  final data = xdg.isNotEmpty ? xdg : '$home/.local/share';
   return '$data/tilawa/timings';
 }

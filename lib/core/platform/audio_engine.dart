@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:media_kit/media_kit.dart';
 
 /// What the player controller needs from an audio backend. An interface
@@ -29,7 +32,14 @@ abstract interface class AudioEngine {
 /// inside a 100 MB surah is instant.
 class MediaKitAudioEngine implements AudioEngine {
   MediaKitAudioEngine()
-    : _p = Player(configuration: const PlayerConfiguration(title: 'Tilawa'));
+    : _p = Player(configuration: const PlayerConfiguration(title: 'Tilawa')) {
+    // PulseAudio/PipeWire name the stream after mpv's client name, "mpv"
+    // by default, which is what KDE's volume applet would list.
+    final native = _p.platform;
+    if (Platform.isLinux && native is NativePlayer) {
+      unawaited(native.setProperty('audio-client-name', 'Tilawa'));
+    }
+  }
 
   /// Call once before constructing an engine.
   static void ensureInitialized() => MediaKit.ensureInitialized();
