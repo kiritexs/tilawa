@@ -45,12 +45,21 @@ class HotkeyService {
   Future<void> dispose() => hotKeyManager.unregisterAll();
 
   /// A native Wayland window can't grab keys system-wide (keybinder is
-  /// X11 only). Under XWayland (GDK_BACKEND=x11, set by the Linux runner
+  /// X11 only). Under XWayland (GDK_BACKEND=x11…, set by the Linux runner
   /// when an X display exists) it can.
   static bool get _systemKeysUnavailable =>
       Platform.isLinux &&
-      Platform.environment['GDK_BACKEND'] != 'x11' &&
+      !(Platform.environment['GDK_BACKEND'] ?? '').startsWith('x11') &&
       (Platform.environment['WAYLAND_DISPLAY'] ?? '').isNotEmpty;
+
+  /// Keys hotkey_manager can't grab on Linux: it looks the key up in
+  /// Flutter's GTK table, whose first match for Space is keypad Space and
+  /// for Tab is Shift+Tab's keysym, so the grab waits for a key no layout
+  /// sends (and reports success). These stay in-window there.
+  static final _noLinuxGrab = {
+    PhysicalKeyboardKey.space.usbHidUsage,
+    PhysicalKeyboardKey.tab.usbHidUsage,
+  };
 
   /// Each chord once: system-wide where possible, else only while Tilawa
   /// has focus (also when another app already owns the chord).
@@ -64,7 +73,9 @@ class HotkeyService {
         scope: scope,
       );
       void handler(HotKey _) => _onPressed?.call(e.key);
-      if (systemOk) {
+      final grabbable =
+          !(Platform.isLinux && _noLinuxGrab.contains(e.value.keyId));
+      if (systemOk && grabbable) {
         try {
           await hotKeyManager.register(
             scoped(HotKeyScope.system),
