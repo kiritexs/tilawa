@@ -115,7 +115,14 @@ class _ModeVeilState extends ConsumerState<ModeVeil>
     return (_metrics = Completer<void>()).future;
   }
 
-  Future<void> fadeOut(Duration d) => _animate(0, d, Curves.easeInCubic);
+  /// How far the content fades out: not quite to nothing. With nothing
+  /// visible, Windows never presented a frame at the window's new size and
+  /// kept showing the last one, stretched to the new window (the full
+  /// player squashed into the lyrics strip, a third of the window empty
+  /// after it). At 2% the frames still go out and nothing shows.
+  static const _faded = 0.02;
+
+  Future<void> fadeOut(Duration d) => _animate(_faded, d, Curves.easeInCubic);
   Future<void> fadeIn(Duration d) => _animate(1, d, Curves.easeOutCubic);
 
   /// If frames stop (the window was hidden meanwhile), jump to the end

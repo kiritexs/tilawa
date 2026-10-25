@@ -60,7 +60,8 @@ void main() {
     }
 
     expect(done, isTrue);
-    expect(steps, ['present at 0.0', 'change at 0.0']);
+    // Faded to the floor (not 0: see ModeVeil._faded), then back.
+    expect(steps, ['present at 0.02', 'change at 0.02']);
     expect(opacity(), 1.0);
   });
 
