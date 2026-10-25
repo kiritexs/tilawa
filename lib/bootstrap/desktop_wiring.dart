@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
@@ -13,6 +14,8 @@ import 'package:tilawa/domain/entities/player_action.dart';
 import 'package:tilawa/domain/entities/shortcut.dart';
 import 'package:tilawa/presentation/player/providers/player_actions.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
+import 'package:tilawa/presentation/player/providers/window_mode.dart';
+import 'package:tilawa/presentation/player/widgets/mode_transition.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/domain/rules/sleep_timer.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
@@ -45,8 +48,20 @@ class DesktopWiring {
     beforeMenu: _refreshTray,
   );
 
-  /// Overlay window changes run one after another, never interleaved.
-  Future<void> _overlayOps = Future.value();
+  /// Window changes (mini, floating lyrics) run one after another, never
+  /// interleaved, however fast the keys are pressed.
+  Future<void> _windowOps = Future.value();
+
+  /// Queues [op]; one that fails doesn't block the ones after it.
+  void _queue(Future<void> Function() op) {
+    _windowOps = _windowOps.then((_) => op()).catchError((Object e) {
+      if (kDebugMode) debugPrint('[window] $e');
+    });
+  }
+
+  ModeTransition get _transition => container.read(modeTransitionProvider);
+  void _present(WindowMode mode) =>
+      container.read(presentedModeProvider.notifier).show(mode);
 
   OverlayController get _overlay => container.read(overlayProvider.notifier);
   SleepController get _sleep => container.read(sleepProvider.notifier);
@@ -94,17 +109,26 @@ class DesktopWiring {
     // While the floating lyrics are up they own the window's size and
     // layering; exitOverlay restores both from the current settings.
     container.listen(settingsProvider.select((s) => s.mini), (_, mini) {
-      if (!_overlayOn) window.setMini(mini);
+      _queue(() async {
+        if (_overlayOn) return;
+        await _transition.run(
+          // Shrinking: the mini layout first; growing: the window first.
+          presentFirst: mini,
+          present: () => _present(mini ? WindowMode.mini : WindowMode.full),
+          change: () => window.setMini(mini),
+          animate: window.visible.value,
+        );
+      });
     });
     container.listen(settingsProvider.select((s) => s.alwaysOnTop), (_, v) {
       if (!_overlayOn) window.setAlwaysOnTop(v);
     });
     container.listen(overlayProvider, (prev, next) {
       final from = prev ?? OverlayMode.off;
-      _overlayOps = _overlayOps.then((_) => _applyOverlay(from, next));
+      _queue(() => _applyOverlay(from, next));
     });
     container.listen(overlayMoveProvider, (_, _) {
-      _overlayOps = _overlayOps.then((_) async {
+      _queue(() async {
         if (!_overlayOn) return;
         await window.moveOverlayTo(
           container.read(settingsProvider).overlayScreen,
@@ -138,19 +162,30 @@ class DesktopWiring {
       if (from != OverlayMode.off) {
         await _saveOverlayPlacement();
         final s = container.read(settingsProvider);
-        await window.exitOverlay(
-          mini: s.mini,
-          alwaysOnTop: s.alwaysOnTop,
-          background: TilawaColors.byId(s.theme).background,
+        await _transition.run(
+          presentFirst: false, // growing back: the window first
+          present: () => _present(s.mini ? WindowMode.mini : WindowMode.full),
+          change: () => window.exitOverlay(
+            mini: s.mini,
+            alwaysOnTop: s.alwaysOnTop,
+            background: TilawaColors.byId(s.theme).background,
+          ),
+          animate: window.visible.value,
         );
       }
     } else {
       if (from == OverlayMode.off) {
         final s = container.read(settingsProvider);
         final f = s.overlayFrame;
-        await window.enterOverlay(
-          screenId: s.overlayScreen,
-          frame: f.length == 4 ? Rect.fromLTWH(f[0], f[1], f[2], f[3]) : null,
+        await _transition.run(
+          presentFirst: true, // shrinking to a strip: the lyrics first
+          present: () => _present(WindowMode.overlay),
+          change: () => window.enterOverlay(
+            screenId: s.overlayScreen,
+            frame: f.length == 4 ? Rect.fromLTWH(f[0], f[1], f[2], f[3]) : null,
+          ),
+          // From the tray the window is hidden: nothing to fade.
+          animate: window.visible.value,
         );
       } else if (to == OverlayMode.locked) {
         // Just dragged into place: remember it.

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -12,9 +10,11 @@ import 'package:tilawa/presentation/library/widgets/surah_picker_panel.dart';
 import 'package:tilawa/presentation/library/widgets/verse_picker_panel.dart';
 import 'package:tilawa/presentation/player/providers/player_actions.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
+import 'package:tilawa/presentation/player/providers/window_mode.dart';
 import 'package:tilawa/presentation/player/widgets/aurora_background.dart';
 import 'package:tilawa/presentation/player/widgets/playback_time.dart';
 import 'package:tilawa/presentation/player/widgets/hifz_panel.dart';
+import 'package:tilawa/presentation/player/widgets/mode_transition.dart';
 import 'package:tilawa/presentation/player/widgets/mushaf_frame.dart';
 import 'package:tilawa/presentation/player/widgets/overlay_lyrics.dart';
 import 'package:tilawa/presentation/player/widgets/progress_scrubber.dart';
@@ -31,9 +31,12 @@ class PlayerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mini = ref.watch(settingsProvider.select((s) => s.mini));
+    // What the window shows: switched mid-fade by ModeTransition, so the
+    // layout always matches the window's size.
+    final mode = ref.watch(presentedModeProvider);
+    final mini = mode == WindowMode.mini;
+    final overlay = mode == WindowMode.overlay;
     final panel = ref.watch(panelProvider);
-    final overlay = ref.watch(overlayProvider) != OverlayMode.off;
     final actions = ref.read(playerActionsProvider);
     void run(PlayerAction a) => actions.run(a);
 
@@ -43,153 +46,123 @@ class PlayerScreen extends ConsumerWidget {
     final drawEdge = defaultTargetPlatform == TargetPlatform.linux;
     final radius = BorderRadius.circular(drawEdge ? 16 : 0);
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: overlay
-          ? const PlaybackTime(key: ValueKey('overlay'), child: OverlayLyrics())
-          : ClipRRect(
-              key: const ValueKey('normal'),
-              borderRadius: radius,
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: drawEdge
-                      ? Border.all(color: colors.stroke, width: 1)
-                      : null,
-                ),
-                child: PlaybackTime(
-                  child: CallbackShortcuts(
-                    bindings: {
-                      if (panel == PlayerPanel.none) ...{
-                        const SingleActivator(LogicalKeyboardKey.space): () =>
-                            run(PlayerAction.playPause),
-                        const SingleActivator(
-                          LogicalKeyboardKey.arrowRight,
-                        ): () =>
-                            run(PlayerAction.nextVerse),
-                        const SingleActivator(
-                          LogicalKeyboardKey.arrowLeft,
-                        ): () =>
-                            run(PlayerAction.prevVerse),
-                        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-                            run(PlayerAction.volumeUp),
-                        const SingleActivator(
-                          LogicalKeyboardKey.arrowDown,
-                        ): () =>
-                            run(PlayerAction.volumeDown),
-                        const SingleActivator(LogicalKeyboardKey.keyM): () =>
-                            run(PlayerAction.toggleMini),
-                        const SingleActivator(LogicalKeyboardKey.keyL): () =>
-                            run(PlayerAction.toggleOverlay),
-                        const SingleActivator(LogicalKeyboardKey.keyR): () =>
-                            run(PlayerAction.cycleRepeat),
-                        const SingleActivator(LogicalKeyboardKey.keyG): () =>
-                            ref
-                                .read(panelProvider.notifier)
-                                .open(PlayerPanel.verses),
-                        const SingleActivator(LogicalKeyboardKey.keyS): () =>
-                            ref
-                                .read(panelProvider.notifier)
-                                .open(PlayerPanel.surahs),
-                        const SingleActivator(LogicalKeyboardKey.keyF): () =>
-                            ref
-                                .read(panelProvider.notifier)
-                                .open(PlayerPanel.reciters),
-                        const SingleActivator(LogicalKeyboardKey.keyH): () =>
-                            ref
-                                .read(panelProvider.notifier)
-                                .open(PlayerPanel.hifz),
-                        const SingleActivator(LogicalKeyboardKey.keyW): () =>
-                            ref
-                                .read(settingsProvider.notifier)
-                                .update(
-                                  (s) =>
-                                      s.copyWith(showMeaning: !s.showMeaning),
-                                ),
-                      },
-                      const SingleActivator(LogicalKeyboardKey.escape): () =>
-                          panel != PlayerPanel.none
-                          ? ref.read(panelProvider.notifier).close()
-                          : ref.read(windowServiceProvider).hide(),
-                    },
-                    child: Focus(
-                      autofocus: true,
-                      child: Listener(
-                        onPointerSignal: (e) {
-                          if (e is PointerScrollEvent &&
-                              panel == PlayerPanel.none) {
-                            ref
-                                .read(playerProvider.notifier)
-                                .nudgeVolume(e.scrollDelta.dy < 0 ? 4 : -4);
-                          }
+    return ModeVeil(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: overlay
+            ? const PlaybackTime(
+                key: ValueKey('overlay'),
+                child: OverlayLyrics(),
+              )
+            : ClipRRect(
+                key: const ValueKey('normal'),
+                borderRadius: radius,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: drawEdge
+                        ? Border.all(color: colors.stroke, width: 1)
+                        : null,
+                  ),
+                  child: PlaybackTime(
+                    child: CallbackShortcuts(
+                      bindings: {
+                        if (panel == PlayerPanel.none) ...{
+                          const SingleActivator(LogicalKeyboardKey.space): () =>
+                              run(PlayerAction.playPause),
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowRight,
+                          ): () =>
+                              run(PlayerAction.nextVerse),
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowLeft,
+                          ): () =>
+                              run(PlayerAction.prevVerse),
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowUp,
+                          ): () =>
+                              run(PlayerAction.volumeUp),
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowDown,
+                          ): () =>
+                              run(PlayerAction.volumeDown),
+                          const SingleActivator(LogicalKeyboardKey.keyM): () =>
+                              run(PlayerAction.toggleMini),
+                          const SingleActivator(LogicalKeyboardKey.keyL): () =>
+                              run(PlayerAction.toggleOverlay),
+                          const SingleActivator(LogicalKeyboardKey.keyR): () =>
+                              run(PlayerAction.cycleRepeat),
+                          const SingleActivator(LogicalKeyboardKey.keyG): () =>
+                              ref
+                                  .read(panelProvider.notifier)
+                                  .open(PlayerPanel.verses),
+                          const SingleActivator(LogicalKeyboardKey.keyS): () =>
+                              ref
+                                  .read(panelProvider.notifier)
+                                  .open(PlayerPanel.surahs),
+                          const SingleActivator(LogicalKeyboardKey.keyF): () =>
+                              ref
+                                  .read(panelProvider.notifier)
+                                  .open(PlayerPanel.reciters),
+                          const SingleActivator(LogicalKeyboardKey.keyH): () =>
+                              ref
+                                  .read(panelProvider.notifier)
+                                  .open(PlayerPanel.hifz),
+                          const SingleActivator(LogicalKeyboardKey.keyW): () =>
+                              ref
+                                  .read(settingsProvider.notifier)
+                                  .update(
+                                    (s) =>
+                                        s.copyWith(showMeaning: !s.showMeaning),
+                                  ),
                         },
-                        child: Stack(
-                          children: [
-                            const Positioned.fill(child: AuroraBackground()),
-                            Positioned.fill(
-                              child: LayoutBuilder(
-                                builder: (context, box) {
-                                  final isMini = mini || box.maxHeight < 260;
-                                  return AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 240),
-                                    switchInCurve: const Cubic(0.16, 1, 0.3, 1),
-                                    switchOutCurve: Curves.easeInCubic,
-                                    layoutBuilder: (cur, prev) => Stack(
-                                      fit: StackFit.expand,
-                                      children: [...prev, ?cur],
-                                    ),
-                                    transitionBuilder: (child, animation) {
-                                      final toMini =
-                                          child.key == const ValueKey('mini');
-                                      final curvedLayout = CurvedAnimation(
-                                        parent: animation,
-                                        curve: const Cubic(0.16, 1, 0.3, 1),
-                                        reverseCurve: Curves.easeInCubic,
-                                      );
-                                      return ClipRect(
-                                        child: FadeTransition(
-                                          opacity: curvedLayout,
-                                          child: SlideTransition(
-                                            position: Tween<Offset>(
-                                              begin: Offset(
-                                                0,
-                                                toMini ? -0.03 : 0.03,
-                                              ),
-                                              end: Offset.zero,
-                                            ).animate(curvedLayout),
-                                            child: ScaleTransition(
-                                              scale: Tween<double>(
-                                                begin: 0.98,
-                                                end: 1.0,
-                                              ).animate(curvedLayout),
-                                              child: child,
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: isMini
+                        const SingleActivator(LogicalKeyboardKey.escape): () =>
+                            panel != PlayerPanel.none
+                            ? ref.read(panelProvider.notifier).close()
+                            : ref.read(windowServiceProvider).hide(),
+                      },
+                      child: Focus(
+                        autofocus: true,
+                        child: Listener(
+                          onPointerSignal: (e) {
+                            if (e is PointerScrollEvent &&
+                                panel == PlayerPanel.none) {
+                              ref
+                                  .read(playerProvider.notifier)
+                                  .nudgeVolume(e.scrollDelta.dy < 0 ? 4 : -4);
+                            }
+                          },
+                          child: Stack(
+                            children: [
+                              const Positioned.fill(child: AuroraBackground()),
+                              Positioned.fill(
+                                child: LayoutBuilder(
+                                  builder: (context, box) {
+                                    final isMini = mini || box.maxHeight < 260;
+                                    // Also when a too-small window still
+                                    // says "full" (the size fallback).
+                                    return isMini
                                         ? const _MiniLayout(
                                             key: ValueKey('mini'),
                                           )
                                         : const _FullLayout(
                                             key: ValueKey('full'),
-                                          ),
-                                  );
-                                },
+                                          );
+                                  },
+                                ),
                               ),
-                            ),
-                            const Positioned.fill(child: VolumeHud()),
-                            Positioned.fill(child: _PanelHost(panel: panel)),
-                          ],
+                              const Positioned.fill(child: VolumeHud()),
+                              Positioned.fill(child: _PanelHost(panel: panel)),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 }
@@ -202,36 +175,27 @@ class _FullLayout extends ConsumerWidget {
     final scale = ref.watch(settingsProvider.select((s) => s.fontScale));
     return LayoutBuilder(
       builder: (context, box) {
-        return ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            minHeight: 0,
-            maxHeight: math.max(box.maxHeight, 420.0),
-            minWidth: box.maxWidth,
-            maxWidth: box.maxWidth,
-            child: Column(
-              children: [
-                const WindowBar(),
-                Expanded(
-                  child: MushafFrame(
-                    child: VerseStage(
-                      // Grows a little with the window, then the user's scale.
-                      fontSize: (box.maxWidth / 13).clamp(26.0, 40.0) * scale,
-                    ),
-                  ),
+        return Column(
+          children: [
+            const WindowBar(),
+            Expanded(
+              child: MushafFrame(
+                child: VerseStage(
+                  // Grows a little with the window, then the user's scale.
+                  fontSize: (box.maxWidth / 13).clamp(26.0, 40.0) * scale,
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpace.sm,
-                    AppSpace.xs,
-                    AppSpace.sm,
-                    AppSpace.md,
-                  ),
-                  child: TransportBar(),
-                ),
-              ],
+              ),
             ),
-          ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.sm,
+                AppSpace.xs,
+                AppSpace.sm,
+                AppSpace.md,
+              ),
+              child: TransportBar(),
+            ),
+          ],
         );
       },
     );
