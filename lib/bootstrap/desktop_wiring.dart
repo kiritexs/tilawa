@@ -112,8 +112,7 @@ class DesktopWiring {
       _queue(() async {
         if (_overlayOn) return;
         await _transition.run(
-          // Shrinking: the mini layout first; growing: the window first.
-          presentFirst: mini,
+          shrinking: mini,
           present: () => _present(mini ? WindowMode.mini : WindowMode.full),
           change: () => window.setMini(mini),
           animate: window.visible.value,
@@ -163,7 +162,7 @@ class DesktopWiring {
         await _saveOverlayPlacement();
         final s = container.read(settingsProvider);
         await _transition.run(
-          presentFirst: false, // growing back: the window first
+          shrinking: false,
           present: () => _present(s.mini ? WindowMode.mini : WindowMode.full),
           change: () => window.exitOverlay(
             mini: s.mini,
@@ -178,7 +177,7 @@ class DesktopWiring {
         final s = container.read(settingsProvider);
         final f = s.overlayFrame;
         await _transition.run(
-          presentFirst: true, // shrinking to a strip: the lyrics first
+          shrinking: true,
           present: () => _present(WindowMode.overlay),
           change: () => window.enterOverlay(
             screenId: s.overlayScreen,
