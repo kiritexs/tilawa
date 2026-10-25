@@ -7,14 +7,13 @@ import 'package:hotkey_manager/hotkey_manager.dart';
 /// Kept free of domain types so core stays below the domain.
 typedef KeyChord = ({int keyId, Set<String> modifiers});
 
-/// System-wide and in-app hotkeys. Registration is all-or-nothing: [apply]
-/// replaces every chord, so there is one place that knows what is registered.
+/// System-wide hotkeys, or in-window ones where the system won't grant
+/// them. Registration is all-or-nothing: [apply] replaces every chord, so
+/// there is one place that knows what is registered.
 class HotkeyService {
   Map<Object, KeyChord> _chords = const {};
   void Function(Object id)? _onPressed;
   bool _suspended = false;
-  DateTime _lastTrigger = DateTime.fromMillisecondsSinceEpoch(0);
-  Object? _lastTriggerId;
 
   static const _mods = {
     'control': HotKeyModifier.control,
@@ -45,58 +44,43 @@ class HotkeyService {
 
   Future<void> dispose() => hotKeyManager.unregisterAll();
 
-  void _dispatch(Object id) {
-    final now = DateTime.now();
-    if (_lastTriggerId == id &&
-        now.difference(_lastTrigger).inMilliseconds < 150) {
-      return;
-    }
-    _lastTriggerId = id;
-    _lastTrigger = now;
-    _onPressed?.call(id);
-  }
+  /// A native Wayland window can't grab keys system-wide (keybinder is
+  /// X11 only). Under XWayland (GDK_BACKEND=x11, set by the Linux runner
+  /// when an X display exists) it can.
+  static bool get _systemKeysUnavailable =>
+      Platform.isLinux &&
+      Platform.environment['GDK_BACKEND'] != 'x11' &&
+      (Platform.environment['WAYLAND_DISPLAY'] ?? '').isNotEmpty;
 
+  /// Each chord once: system-wide where possible, else only while Tilawa
+  /// has focus (also when another app already owns the chord).
   Future<void> _register() async {
     await hotKeyManager.unregisterAll();
-    final isWayland = Platform.isLinux &&
-        Platform.environment['GDK_BACKEND'] != 'x11' &&
-        (Platform.environment['WAYLAND_DISPLAY'] != null ||
-            Platform.environment['XDG_SESSION_TYPE'] == 'wayland');
-
+    final systemOk = !_systemKeysUnavailable;
     for (final e in _chords.entries) {
-      final key = PhysicalKeyboardKey(e.value.keyId);
-      final modifiers = [for (final m in e.value.modifiers) ?_mods[m]];
-
-      // In-app hotkeys: always registered so shortcuts work whenever Tilawa
-      // has focus (critical on Linux/Wayland where system key grabs are restricted).
-      try {
-        await hotKeyManager.register(
-          HotKey(
-            key: key,
-            modifiers: modifiers,
-            scope: HotKeyScope.inapp,
-          ),
-          keyDownHandler: (_) => _dispatch(e.key),
-        );
-      } catch (_) {}
-
-      // System-wide global hotkeys: libkeybinder-3.0 fails with warnings on
-      // Wayland compositors by design. We skip it on Wayland (global media
-      // control on Linux is handled via MPRIS D-Bus instead).
-      if (!isWayland) {
+      HotKey scoped(HotKeyScope scope) => HotKey(
+        key: PhysicalKeyboardKey(e.value.keyId),
+        modifiers: [for (final m in e.value.modifiers) ?_mods[m]],
+        scope: scope,
+      );
+      void handler(HotKey _) => _onPressed?.call(e.key);
+      if (systemOk) {
         try {
           await hotKeyManager.register(
-            HotKey(
-              key: key,
-              modifiers: modifiers,
-              scope: HotKeyScope.system,
-            ),
-            keyDownHandler: (_) => _dispatch(e.key),
+            scoped(HotKeyScope.system),
+            keyDownHandler: handler,
           );
+          continue;
         } catch (_) {
-          // Another app owns the chord or platform does not support global grab.
+          // Another app owns the chord: fall back to in-window.
         }
       }
+      try {
+        await hotKeyManager.register(
+          scoped(HotKeyScope.inapp),
+          keyDownHandler: handler,
+        );
+      } catch (_) {}
     }
   }
 }
