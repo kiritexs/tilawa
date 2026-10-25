@@ -123,7 +123,14 @@ class WindowService with WindowListener, ScreenListener {
   Future<void> hide() async {
     await windowManager.hide();
     visible.value = false;
+    // On macOS a hidden window leaves Tilawa the active app; hiding the app
+    // gives focus back to the one the user was in.
+    if (Platform.isMacOS) await _optional(() => _mac.invokeMethod('hideApp'));
   }
+
+  /// macos/Runner/MainFlutterWindow.swift: what window_manager can't do
+  /// there.
+  static const _mac = MethodChannel('tilawa/window');
 
   Future<void> toggle() async {
     final shown = await windowManager.isVisible();
@@ -168,7 +175,23 @@ class WindowService with WindowListener, ScreenListener {
   Future<void> enterOverlay({required String screenId, Rect? frame}) async {
     _beforeOverlay = await windowManager.getBounds();
     final screen = await _screenFor(screenId);
-    await windowManager.setAsFrameless();
+    if (Platform.isMacOS) {
+      // window_manager's setAsFrameless makes a macOS window opaque, which
+      // would put the lyrics on a black plate. The title bar is already
+      // hidden; this keeps it so and the window non-opaque.
+      await windowManager.setTitleBarStyle(
+        TitleBarStyle.hidden,
+        windowButtonVisibility: false,
+      );
+      // On every Space and over full-screen apps, like subtitles.
+      await windowManager.setVisibleOnAllWorkspaces(
+        true,
+        visibleOnFullScreen: true,
+      );
+    } else {
+      await windowManager.setAsFrameless();
+    }
+    // After the title bar style, which turns the shadow back on.
     await _optional(() => windowManager.setHasShadow(false));
     await windowManager.setBackgroundColor(const Color(0x00000000));
     await windowManager.setSkipTaskbar(true);
@@ -181,7 +204,12 @@ class WindowService with WindowListener, ScreenListener {
     } else {
       await _placeOn(screen, overlaySize);
     }
-    await windowManager.show(inactive: true);
+    // window_manager's macOS show() always takes focus; ours doesn't.
+    if (Platform.isMacOS) {
+      await _mac.invokeMethod('showInactive');
+    } else {
+      await windowManager.show(inactive: true);
+    }
     visible.value = true;
   }
 
@@ -343,6 +371,9 @@ class WindowService with WindowListener, ScreenListener {
     required Color background,
   }) async {
     await _optional(() => windowManager.setIgnoreMouseEvents(false));
+    if (Platform.isMacOS) {
+      await windowManager.setVisibleOnAllWorkspaces(false);
+    }
     if (Platform.isLinux) {
       await windowManager.setAsFrameless();
       await windowManager.setBackgroundColor(const Color(0x00000000));

@@ -5,15 +5,28 @@ import window_manager
 
 class MainFlutterWindow: NSWindow {
   private var nowPlaying: NowPlaying?
+  private var windowChannel: WindowChannel?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
+    // Black by default; clear, so the floating lyrics' see-through parts
+    // show the desktop. The normal window paints its own background.
+    flutterViewController.backgroundColor = NSColor.clear
+    // Hover even when another app is active, so the floating lyrics'
+    // toolbar appears while the user works elsewhere. By value (3 is
+    // kFlutterMouseTrackingModeAlways): the header has a current and a
+    // deprecated name for it.
+    if let always = FlutterMouseTrackingMode(rawValue: 3) {
+      flutterViewController.mouseTrackingMode = always
+    }
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
-    nowPlaying = NowPlaying(messenger: flutterViewController.engine.binaryMessenger)
+    let messenger = flutterViewController.engine.binaryMessenger
+    nowPlaying = NowPlaying(messenger: messenger)
+    windowChannel = WindowChannel(window: self, messenger: messenger)
 
     super.awakeFromNib()
   }
@@ -23,6 +36,30 @@ class MainFlutterWindow: NSWindow {
   override public func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
     super.order(place, relativeTo: otherWin)
     hiddenWindowAtLaunch()
+  }
+}
+
+/// What window_manager can't do on macOS: show the window without taking
+/// focus (its show() always activates the app), and hide the app so focus
+/// returns to the app the user was in. Dart side: WindowService.
+final class WindowChannel {
+  private let channel: FlutterMethodChannel
+
+  init(window: NSWindow, messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "tilawa/window", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak window] call, result in
+      switch call.method {
+      case "showInactive":
+        // Above the other windows, without making Tilawa the active app.
+        window?.orderFrontRegardless()
+        result(nil)
+      case "hideApp":
+        NSApp.hide(nil)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }
 

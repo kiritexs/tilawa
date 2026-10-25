@@ -10,8 +10,9 @@ class AppDelegate: FlutterAppDelegate {
 
   // Clicking the Dock icon brings the hidden window back.
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    // Only the player's window: the menu-bar item has a window of its own.
     if !flag {
-      for window in sender.windows {
+      for window in sender.windows where window is MainFlutterWindow {
         window.makeKeyAndOrderFront(self)
       }
     }
