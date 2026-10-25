@@ -137,6 +137,7 @@ class DesktopWiring {
     });
 
     container.listen(sleepProvider, (_, _) => _refreshTray());
+    window.screensChanged.addListener(_refreshTray);
     // The tray menu reflects a few things; rebuild only when they change.
     container.listen(
       settingsProvider.select(
@@ -247,6 +248,8 @@ class DesktopWiring {
         _actions.run(PlayerAction.nextVerse);
       case MediaButton.previous:
         _actions.run(PlayerAction.prevVerse);
+      case MediaButton.raise:
+        if (!_overlayOn) window.show();
       case MediaButton.play || MediaButton.pause:
         break;
     }

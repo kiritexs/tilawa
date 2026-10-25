@@ -25,6 +25,7 @@ import 'package:tilawa/presentation/player/widgets/window_bar.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/settings/widgets/settings_panel.dart';
+import 'package:tilawa/presentation/widgets/common/resize_grips.dart';
 
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
@@ -154,6 +155,7 @@ class PlayerScreen extends ConsumerWidget {
                               ),
                               const Positioned.fill(child: VolumeHud()),
                               Positioned.fill(child: _PanelHost(panel: panel)),
+                              const Positioned.fill(child: ResizeGrips()),
                             ],
                           ),
                         ),

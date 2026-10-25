@@ -12,8 +12,12 @@ class MprisBackend implements MediaBackend {
   Future<void> start(void Function(MediaButton) onButton) async {
     final client = DBusClient.session();
     final object = MprisPlayerObject(onButton);
-    await client.requestName('org.mpris.MediaPlayer2.tilawa');
+    // The object first: applets query it the moment the name appears.
     await client.registerObject(object);
+    final reply = await client.requestName('org.mpris.MediaPlayer2.tilawa');
+    if (reply != DBusRequestNameReply.primaryOwner) {
+      throw StateError('MPRIS name not ours: $reply');
+    }
     _client = client;
     _object = object;
   }
@@ -29,7 +33,7 @@ class MprisBackend implements MediaBackend {
     o.metadata = {
       'mpris:trackid': DBusObjectPath('/org/tilawa/track/current'),
       'xesam:title': DBusString(title),
-      'xesam:artist': DBusArray.string([artist]),
+      'xesam:artist': DBusArray.string([if (artist.isNotEmpty) artist]),
       'xesam:album': DBusString(album),
     };
     await o.emitPropertiesChanged(
@@ -78,10 +82,11 @@ class MprisPlayerObject extends DBusObject {
   Map<String, DBusValue> _properties(String interface) => switch (interface) {
     _root => {
       'CanQuit': const DBusBoolean(false),
-      'CanRaise': const DBusBoolean(false),
+      'CanRaise': const DBusBoolean(true),
       'HasTrackList': const DBusBoolean(false),
       'Identity': const DBusString('Tilawa'),
-      'DesktopEntry': const DBusString('tilawa'),
+      // The installed .desktop file's name (installer/linux/install.sh).
+      'DesktopEntry': const DBusString('com.kiritex.tilawa'),
       'SupportedUriSchemes': DBusArray.string(const []),
       'SupportedMimeTypes': DBusArray.string(const []),
     },
@@ -106,7 +111,8 @@ class MprisPlayerObject extends DBusObject {
   @override
   Future<DBusMethodResponse> handleMethodCall(DBusMethodCall methodCall) async {
     if (methodCall.interface == _root) {
-      // Raise and Quit: not offered (CanRaise/CanQuit are false).
+      // Quit isn't offered (CanQuit is false): Tilawa lives in the tray.
+      if (methodCall.name == 'Raise') onButton(MediaButton.raise);
       return DBusMethodSuccessResponse();
     }
     if (methodCall.interface != _player) {

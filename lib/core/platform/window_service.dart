@@ -6,6 +6,18 @@ import 'package:flutter/services.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
+/// A side or corner of the window, to resize it from.
+enum WindowEdge {
+  top,
+  bottom,
+  left,
+  right,
+  topLeft,
+  topRight,
+  bottomLeft,
+  bottomRight,
+}
+
 /// One monitor, as the overlay menu needs it.
 class ScreenInfo {
   const ScreenInfo({
@@ -46,7 +58,7 @@ class ScreenInfo {
 }
 
 /// The app's one window: frameless, two sizes, closes to the tray.
-class WindowService with WindowListener {
+class WindowService with WindowListener, ScreenListener {
   static const fullSize = Size(440, 580);
   static const miniSize = Size(460, 176);
   static const _minFull = Size(360, 420);
@@ -59,6 +71,11 @@ class WindowService with WindowListener {
 
   /// False while the window sits in the tray; animations pause on it.
   final visible = ValueNotifier<bool>(false);
+
+  /// Ticks when a monitor is plugged in or removed, so lists of screens
+  /// (the tray's "Floating lyrics on" menu) can be rebuilt. On Linux the
+  /// tray menu opens without telling the app, so it can't refresh then.
+  final screensChanged = ValueNotifier<int>(0);
 
   Future<void> init({
     required bool mini,
@@ -94,6 +111,7 @@ class WindowService with WindowListener {
       },
     );
     windowManager.addListener(this);
+    screenRetriever.addListener(this);
   }
 
   Future<void> show() async {
@@ -125,8 +143,20 @@ class WindowService with WindowListener {
 
   Future<void> setAlwaysOnTop(bool v) => windowManager.setAlwaysOnTop(v);
   Future<void> startDragging() => windowManager.startDragging();
-  Future<void> startResizing() =>
-      windowManager.startResizing(ResizeEdge.bottomRight);
+
+  /// Hands the drag to the system, which resizes from [edge] until the
+  /// mouse button is released.
+  Future<void> startResizing([WindowEdge edge = WindowEdge.bottomRight]) =>
+      windowManager.startResizing(switch (edge) {
+        WindowEdge.top => ResizeEdge.top,
+        WindowEdge.bottom => ResizeEdge.bottom,
+        WindowEdge.left => ResizeEdge.left,
+        WindowEdge.right => ResizeEdge.right,
+        WindowEdge.topLeft => ResizeEdge.topLeft,
+        WindowEdge.topRight => ResizeEdge.topRight,
+        WindowEdge.bottomLeft => ResizeEdge.bottomLeft,
+        WindowEdge.bottomRight => ResizeEdge.bottomRight,
+      });
 
   /// Floating lyrics: frameless and see-through, above every window, out
   /// of the taskbar, near the bottom of the screen. Shown without taking
@@ -338,6 +368,7 @@ class WindowService with WindowListener {
 
   Future<void> destroy() async {
     windowManager.removeListener(this);
+    screenRetriever.removeListener(this);
     await windowManager.setPreventClose(false);
     await windowManager.destroy();
   }
@@ -353,4 +384,16 @@ class WindowService with WindowListener {
 
   @override
   void onWindowFocus() => visible.value = true;
+
+  @override
+  void onScreenEvent(String eventName) => screensChanged.value++;
+
+  /// Shown or hidden from outside Dart: on Linux a second launch brings the
+  /// window up natively, and focus may not follow (KWin can refuse it), so
+  /// "focus" alone would leave the lyrics paused.
+  @override
+  void onWindowEvent(String eventName) {
+    if (eventName == 'show') visible.value = true;
+    if (eventName == 'hide') visible.value = false;
+  }
 }

@@ -9,7 +9,16 @@ import 'package:tilawa/core/platform/media/smtc_backend.dart';
 
 /// A media button pressed outside the app: a keyboard media key, the
 /// system's media controls, the lock screen, a headset.
-enum MediaButton { play, pause, toggle, next, previous }
+enum MediaButton {
+  play,
+  pause,
+  toggle,
+  next,
+  previous,
+
+  /// Bring the app's window up (Linux media applets offer it).
+  raise,
+}
 
 /// One operating system's "now playing" integration.
 abstract interface class MediaBackend {
