@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Every key the app stores, declared once.
@@ -11,8 +15,30 @@ abstract final class StorageKeys {
 class KeyValueStore {
   KeyValueStore._(this._prefs);
 
-  static Future<KeyValueStore> open() async =>
-      KeyValueStore._(await SharedPreferences.getInstance());
+  /// On Windows and Linux the preferences are one JSON file, rewritten in
+  /// place on every save (the verse is saved as it plays). A crash or
+  /// power cut mid-write leaves half a file, and every later start would
+  /// fail on it, before any window shows. Such a file is set aside (kept,
+  /// as `….broken`) and the app starts with default settings.
+  static Future<KeyValueStore> open() async {
+    try {
+      return KeyValueStore._(await SharedPreferences.getInstance());
+    } on FormatException catch (e) {
+      if (kDebugMode) debugPrint('[settings] unreadable, reset: $e');
+      await _setAsideBrokenFile();
+      return KeyValueStore._(await SharedPreferences.getInstance());
+    }
+  }
+
+  /// Where shared_preferences keeps its file on Windows and Linux.
+  static Future<void> _setAsideBrokenFile() async {
+    final dir = await getApplicationSupportDirectory();
+    final file = File(
+      '${dir.path}${Platform.pathSeparator}'
+      'shared_preferences.json',
+    );
+    if (file.existsSync()) await file.rename('${file.path}.broken');
+  }
 
   final SharedPreferences _prefs;
 
