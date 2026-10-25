@@ -2,9 +2,10 @@
 
 Tilawa is built and tested on **Windows**. Since 2026-10-16 the project
 also has `macos/` and `linux/` folders, and the code runs on all three.
-**Neither the macOS nor the Linux build has been run yet**: no Mac or
-Linux machine was available. Treat them as ready-to-try, not ready to
-ship.
+- **Linux** was first run on 2026-10-25, on CachyOS (KDE Plasma,
+  Wayland); see the Linux notes below.
+- **macOS hasn't been run yet**, since no Mac is available. Treat it as
+  ready-to-try, not ready to ship.
 
 ## What works where
 
@@ -51,31 +52,81 @@ ship.
 
 ## Linux notes
 
+First run on CachyOS (KDE Plasma, Wayland) on 2026-10-25; reviewed the
+same day. `installer/build_linux.sh` and `installer/linux/install.sh` list
+the packages per distro.
+
 - **Packages.**
-  - To build (Debian/Ubuntu names): `clang cmake ninja-build pkg-config
-    libgtk-3-dev libmpv-dev libayatana-appindicator3-dev
-    libkeybinder-3.0-dev`.
-  - To run: `libmpv2 libayatana-appindicator3-1 libkeybinder-3.0-0`.
+  - To build: `clang cmake ninja pkgconf gtk3 mpv libayatana-appindicator
+    libkeybinder3` on Arch / CachyOS. Debian/Ubuntu names: `clang cmake
+    ninja-build pkg-config libgtk-3-dev libmpv-dev
+    libayatana-appindicator3-dev libkeybinder-3.0-dev`.
+  - To run: `mpv libayatana-appindicator libkeybinder3` on Arch, `libmpv2
+    libayatana-appindicator3-1 libkeybinder-3.0-0` on Debian/Ubuntu.
+  - `install.sh` warns about missing libraries. Without libmpv the app
+    shows a "couldn't start" window naming the package, rather than
+    running invisibly.
+- **Same Flutter on every machine.** `pubspec.lock` records package
+  versions that come with the Flutter SDK (`meta`, `test_api`,
+  `vector_math`…). With different Flutter versions on Windows and Linux,
+  each machine rewrites them. Check out the same release on both
+  (`cd ~/flutter && git checkout 3.44.8`).
+- **X11 by default.** The runner sets `GDK_BACKEND=x11,wayland` when an X
+  display exists (XWayland included), because Wayland doesn't let an app
+  position its own windows, keep them above others or grab keys.
+  - A `GDK_BACKEND` you set wins. `GDK_BACKEND=wayland` gives sharper
+    text at fractional scaling (e.g. 150%), but loses those features.
+  - Under XWayland at fractional scaling, KDE either upscales the window
+    (slightly blurry) or leaves it at 100% (small), depending on
+    System Settings → Display → "Legacy applications (X11)".
+- **Global hotkeys.**
+  - On X11 they're system-wide.
+  - Under XWayland they only fire while an X11 window has focus, unless
+    KDE's "Legacy X11 App Support" (System Settings → Application
+    Permissions) lets X11 apps read those keys. The proper fix is the
+    desktop portal's GlobalShortcuts API (not done yet).
+  - On native Wayland they work only inside Tilawa's window.
+  - Chords on Space or Tab are in-window only on Linux: hotkey_manager
+    asks for the keypad keysym, which no layout sends. The default
+    Play/Pause (Ctrl+Alt+Space) is one; the media keys (MPRIS) cover it.
+  - KDE uses Ctrl+Alt+L to lock the screen, the same chord as the
+    floating lyrics' default. Change one of them.
 - **The tray** needs AppIndicator support. KDE, Cinnamon, XFCE and
   Ubuntu's GNOME have it. Stock GNOME needs the "AppIndicator and
   KStatusNotifierItem Support" extension, or the icon won't show.
+  - Any click on the icon opens the menu. The plugin doesn't report
+    clicks, so there's no left-click show/hide.
+  - The menu's list of screens is rebuilt when a monitor is plugged in or
+    removed.
+- **The window** has no system frame: Tilawa draws its own title bar and
+  rounded edge. Thin grips along the edges resize it
+  (`presentation/widgets/common/resize_grips.dart`).
 - **Floating lyrics.**
   - The plate is see-through only where a compositor runs (all modern
     desktops). The runner gives the window an RGBA visual for this
-    (`linux/runner/my_application.cc`).
+    (`linux/runner/my_application.cc`). Without one, the see-through
+    parts are black.
   - window_manager can't make a Linux window ignore the mouse, so
     "locked" lyrics stop moving but don't let clicks through. The lock
     tooltip says "Lock in place" there.
   - Window shadows can't be turned off; those calls are skipped.
-- **Wayland** limits what any app may do. Global hotkeys and moving
-  windows by code may not work, and running under XWayland
-  (`GDK_BACKEND=x11`) restores them.
-- **Single instance:** the runner is a unique GApplication, so a second
-  launch brings the first window forward.
+  - Opening them takes keyboard focus on Linux (window_manager ignores
+    "show without focus" there).
+- **Single instance:** release builds are a unique GApplication, so a
+  second launch brings the first window forward. Debug builds aren't, so
+  `flutter run` works while the installed Tilawa sits in the tray.
+- **Start at sign-in** writes `$XDG_CONFIG_HOME/autostart/Tilawa.desktop`
+  (Tilawa's own code, not launch_at_startup's). An entry switched off by
+  the desktop's settings (`Hidden=true`) counts as off and is left alone.
+- **Installing:** `install.sh` copies beside the old install and swaps it
+  in, so updating while Tilawa runs is safe (it keeps the old files until
+  it quits). The launcher is `com.kiritex.tilawa.desktop`, named after the
+  app id, which KDE uses to match the window to it.
 - **Media keys:** Tilawa registers as an MPRIS player
   (`org.mpris.MediaPlayer2.tilawa`) on the session bus. It's pure Dart (the
   `dbus` package), and works with the desktop's media applet, the media
-  keys and `playerctl`.
+  keys and `playerctl`. The applet's "raise" brings the window up. The
+  audio stream is named "Tilawa" in the volume mixer.
 
 ## What the code does per platform
 
