@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
 import 'package:tilawa/core/platform/hotkey_service.dart';
@@ -69,9 +71,28 @@ class DesktopWiring {
 
   PlayerActions get _actions => container.read(playerActionsProvider);
 
+  /// Set once the tray's Quit has started tearing things down.
+  bool _quitting = false;
+  AppLifecycleListener? _exitListener;
+
   Future<void> start() async {
     // Build the player now so a cold start loads the last surah.
     container.read(playerProvider);
+
+    // Quitting without the tray's Quit (on macOS: Cmd+Q, Dock → Quit,
+    // logging out) asks the app first: save what Quit would have saved.
+    _exitListener = AppLifecycleListener(
+      onExitRequested: () async {
+        if (_quitting) return AppExitResponse.exit;
+        try {
+          if (_overlayOn) await _saveOverlayPlacement();
+          await container.read(settingsProvider.notifier).flush();
+        } catch (e) {
+          if (kDebugMode) debugPrint('[quit] $e');
+        }
+        return AppExitResponse.exit;
+      },
+    );
 
     await _tray.init();
     await _refreshTray();
@@ -370,6 +391,8 @@ class DesktopWiring {
   }
 
   Future<void> _quit() async {
+    _quitting = true;
+    _exitListener?.dispose();
     if (_overlayOn) await _saveOverlayPlacement();
     await container.read(settingsProvider.notifier).flush();
     await hotkeys.dispose();

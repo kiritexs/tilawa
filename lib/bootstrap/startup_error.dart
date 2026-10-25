@@ -11,7 +11,10 @@ import 'package:window_manager/window_manager.dart';
 Future<void> showStartupError(Object error) async {
   try {
     await windowManager.ensureInitialized();
-    await windowManager.setPreventClose(false);
+    // Closing ends the process; just closing the window would leave it
+    // running windowless (on macOS, as a Dock icon with nothing behind it).
+    windowManager.addListener(_QuitOnClose());
+    await windowManager.setPreventClose(true);
     runApp(_StartupError(error: '$error'));
     await windowManager.setTitleBarStyle(TitleBarStyle.normal);
     await windowManager.setSize(const Size(480, 300));
@@ -22,6 +25,11 @@ Future<void> showStartupError(Object error) async {
     stderr.writeln('Tilawa could not start: $error');
     exit(1);
   }
+}
+
+class _QuitOnClose with WindowListener {
+  @override
+  void onWindowClose() => exit(1);
 }
 
 class _StartupError extends StatelessWidget {
