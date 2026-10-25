@@ -9,15 +9,12 @@ void main() {
 
   test('Windows and Linux spell the modifiers out, joined by +', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    expect(
-      boundChord(defaultShortcuts, PlayerAction.playPause),
-      'Ctrl+Alt+Space',
-    );
+    expect(boundChord(defaultShortcuts, PlayerAction.playPause), 'Ctrl+Alt+P');
   });
 
   test('a Mac uses ⌃ ⌥ ⇧ ⌘, in that order, with no +', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    expect(boundChord(defaultShortcuts, PlayerAction.playPause), '⌃⌥Space');
+    expect(boundChord(defaultShortcuts, PlayerAction.playPause), '⌃⌥P');
     const all = Shortcut(HidKey.keyK, {
       ShortcutModifier.meta,
       ShortcutModifier.shift,

@@ -113,8 +113,9 @@ the packages per distro.
     desktop portal's GlobalShortcuts API (not done yet).
   - On native Wayland they work only inside Tilawa's window.
   - Chords on Space or Tab are in-window only on Linux: hotkey_manager
-    asks for the keypad keysym, which no layout sends. The default
-    Play/Pause (Ctrl+Alt+Space) is one; the media keys (MPRIS) cover it.
+    asks for the keypad keysym, which no layout sends. (That's one reason
+    Play/Pause defaults to Ctrl+Alt+P; settings saved before keep
+    Ctrl+Alt+Space, and Settings → Shortcuts → Reset gives the new one.)
   - KDE uses Ctrl+Alt+L to lock the screen, the same chord as the
     floating lyrics' default. Change one of them.
 - **The tray** needs AppIndicator support. KDE, Cinnamon, XFCE and

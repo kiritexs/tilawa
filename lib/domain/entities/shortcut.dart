@@ -32,6 +32,7 @@ abstract final class HidKey {
   static const equal = 0x0007002e;
   static const minus = 0x0007002d;
   static const keyQ = 0x00070014;
+  static const keyP = 0x00070013;
   static const keyM = 0x00070010;
   static const keyL = 0x0007000f;
   static const keyK = 0x0007000e;
@@ -40,8 +41,12 @@ abstract final class HidKey {
 const _ctrlAlt = {ShortcutModifier.control, ShortcutModifier.alt};
 
 /// Ctrl+Alt chords: rarely taken system-wide, easy to reach one-handed.
+/// Play/Pause is P, not Space: ⌃⌥Space is macOS's input-source switcher
+/// (taken whenever two keyboard layouts are on, as with Arabic + English),
+/// and a Space chord can't be grabbed system-wide on Linux. Saved settings
+/// keep whatever chord they hold.
 const defaultShortcuts = <PlayerAction, Shortcut>{
-  PlayerAction.playPause: Shortcut(HidKey.space, _ctrlAlt),
+  PlayerAction.playPause: Shortcut(HidKey.keyP, _ctrlAlt),
   PlayerAction.nextVerse: Shortcut(HidKey.arrowRight, _ctrlAlt),
   PlayerAction.prevVerse: Shortcut(HidKey.arrowLeft, _ctrlAlt),
   PlayerAction.nextSurah: Shortcut(HidKey.pageDown, _ctrlAlt),
