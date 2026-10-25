@@ -4,13 +4,15 @@
 #include <cstring>
 
 int main(int argc, char** argv) {
-  // Tilawa's floating lyrics, window repositioning, keep-above (always-on-top pin),
-  // and global shortcuts require X11 / XWayland. Wayland's xdg_shell
-  // protocol explicitly forbids client-driven window positioning and keep-above.
-  // When an X11 server or XWayland is available (DISPLAY is set), use the X11 backend.
+  // Floating lyrics placement, keep-above (always on top) and global
+  // shortcuts need X11: Wayland doesn't let a client position its own
+  // windows or grab keys. Where an X server or XWayland exists (DISPLAY is
+  // set), use GTK's X11 backend. A GDK_BACKEND the user set wins (the last
+  // argument 0: don't overwrite), e.g. GDK_BACKEND=wayland for sharper text
+  // on fractional scaling, at the cost of those features.
   const char* display = getenv("DISPLAY");
   if (display != nullptr && strlen(display) > 0) {
-    setenv("GDK_BACKEND", "x11", 1);
+    setenv("GDK_BACKEND", "x11", 0);
   }
 
   g_autoptr(MyApplication) app = my_application_new();

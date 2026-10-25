@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,22 +38,25 @@ class PlayerScreen extends ConsumerWidget {
     void run(PlayerAction a) => actions.run(a);
 
     final colors = context.colors;
+    // On Linux the window is see-through and frameless, so the app draws
+    // its own rounded edge. Windows rounds and frames windows itself.
+    final drawEdge = defaultTargetPlatform == TargetPlatform.linux;
+    final radius = BorderRadius.circular(drawEdge ? 16 : 0);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: overlay
-          ? const PlaybackTime(
-              key: ValueKey('overlay'),
-              child: OverlayLyrics(),
-            )
+          ? const PlaybackTime(key: ValueKey('overlay'), child: OverlayLyrics())
           : ClipRRect(
               key: const ValueKey('normal'),
-              borderRadius: BorderRadius.circular(16.0),
+              borderRadius: radius,
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16.0),
-                  border: Border.all(color: colors.stroke, width: 1),
+                  borderRadius: radius,
+                  border: drawEdge
+                      ? Border.all(color: colors.stroke, width: 1)
+                      : null,
                 ),
                 child: PlaybackTime(
                   child: CallbackShortcuts(
@@ -60,13 +64,19 @@ class PlayerScreen extends ConsumerWidget {
                       if (panel == PlayerPanel.none) ...{
                         const SingleActivator(LogicalKeyboardKey.space): () =>
                             run(PlayerAction.playPause),
-                        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                        const SingleActivator(
+                          LogicalKeyboardKey.arrowRight,
+                        ): () =>
                             run(PlayerAction.nextVerse),
-                        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                        const SingleActivator(
+                          LogicalKeyboardKey.arrowLeft,
+                        ): () =>
                             run(PlayerAction.prevVerse),
                         const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
                             run(PlayerAction.volumeUp),
-                        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                        const SingleActivator(
+                          LogicalKeyboardKey.arrowDown,
+                        ): () =>
                             run(PlayerAction.volumeDown),
                         const SingleActivator(LogicalKeyboardKey.keyM): () =>
                             run(PlayerAction.toggleMini),
@@ -75,16 +85,28 @@ class PlayerScreen extends ConsumerWidget {
                         const SingleActivator(LogicalKeyboardKey.keyR): () =>
                             run(PlayerAction.cycleRepeat),
                         const SingleActivator(LogicalKeyboardKey.keyG): () =>
-                            ref.read(panelProvider.notifier).open(PlayerPanel.verses),
+                            ref
+                                .read(panelProvider.notifier)
+                                .open(PlayerPanel.verses),
                         const SingleActivator(LogicalKeyboardKey.keyS): () =>
-                            ref.read(panelProvider.notifier).open(PlayerPanel.surahs),
+                            ref
+                                .read(panelProvider.notifier)
+                                .open(PlayerPanel.surahs),
                         const SingleActivator(LogicalKeyboardKey.keyF): () =>
-                            ref.read(panelProvider.notifier).open(PlayerPanel.reciters),
+                            ref
+                                .read(panelProvider.notifier)
+                                .open(PlayerPanel.reciters),
                         const SingleActivator(LogicalKeyboardKey.keyH): () =>
-                            ref.read(panelProvider.notifier).open(PlayerPanel.hifz),
-                        const SingleActivator(LogicalKeyboardKey.keyW): () => ref
-                            .read(settingsProvider.notifier)
-                            .update((s) => s.copyWith(showMeaning: !s.showMeaning)),
+                            ref
+                                .read(panelProvider.notifier)
+                                .open(PlayerPanel.hifz),
+                        const SingleActivator(LogicalKeyboardKey.keyW): () =>
+                            ref
+                                .read(settingsProvider.notifier)
+                                .update(
+                                  (s) =>
+                                      s.copyWith(showMeaning: !s.showMeaning),
+                                ),
                       },
                       const SingleActivator(LogicalKeyboardKey.escape): () =>
                           panel != PlayerPanel.none
@@ -95,7 +117,8 @@ class PlayerScreen extends ConsumerWidget {
                       autofocus: true,
                       child: Listener(
                         onPointerSignal: (e) {
-                          if (e is PointerScrollEvent && panel == PlayerPanel.none) {
+                          if (e is PointerScrollEvent &&
+                              panel == PlayerPanel.none) {
                             ref
                                 .read(playerProvider.notifier)
                                 .nudgeVolume(e.scrollDelta.dy < 0 ? 4 : -4);
@@ -238,48 +261,51 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
           behavior: HitTestBehavior.translucent,
           onPanStart: (_) => window.startDragging(),
           child: Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedOpacity(
-                opacity: _hover ? 0.35 : 1,
-                duration: AppMotion.medium,
-                child: VerseStage(fontSize: 25 * scale, showTranslation: false),
+            children: [
+              Positioned.fill(
+                child: AnimatedOpacity(
+                  opacity: _hover ? 0.35 : 1,
+                  duration: AppMotion.medium,
+                  child: VerseStage(
+                    fontSize: 25 * scale,
+                    showTranslation: false,
+                  ),
+                ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: _Reveal(
-                show: _hover,
-                child: const WindowBar(compact: true),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: _Reveal(
+                  show: _hover,
+                  child: const WindowBar(compact: true),
+                ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 2,
-              child: _Reveal(
-                show: _hover,
-                child: const Center(child: TransportButtons(scale: 0.78)),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 2,
+                child: _Reveal(
+                  show: _hover,
+                  child: const Center(child: TransportButtons(scale: 0.78)),
+                ),
               ),
-            ),
-            Positioned(
-              left: AppSpace.lg,
-              right: AppSpace.lg,
-              bottom: -6,
-              child: AnimatedOpacity(
-                opacity: _hover ? 1 : 0.55,
-                duration: AppMotion.medium,
-                child: const ProgressScrubber(showTimes: false),
+              Positioned(
+                left: AppSpace.lg,
+                right: AppSpace.lg,
+                bottom: -6,
+                child: AnimatedOpacity(
+                  opacity: _hover ? 1 : 0.55,
+                  duration: AppMotion.medium,
+                  child: const ProgressScrubber(showTimes: false),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class _Reveal extends StatelessWidget {
