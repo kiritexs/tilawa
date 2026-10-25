@@ -29,10 +29,47 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
-  // Tilawa draws its own title bar (window_manager hides the system one),
-  // so no GTK header bar here.
+  // Tilawa draws its own custom title bar. On Wayland with KDE/KWin,
+  // we must opt into Client-Side Decorations (CSD) via gtk_window_set_titlebar
+  // so KWin doesn't enforce Server-Side Decorations (SSD), and then disable
+  // window decorations so neither KWin nor GTK draws a title bar.
   gtk_window_set_title(window, "Tilawa");
   gtk_window_set_default_size(window, 440, 580);
+
+  // Set the window icon so the taskbar, dock, and Alt+Tab show Tilawa's icon
+  // instead of the generic X11 ('X') or Wayland ('W') fallback icon.
+  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
+  g_autofree gchar* exe_dir =
+      exe_path != nullptr ? g_path_get_dirname(exe_path) : nullptr;
+
+  g_autofree gchar* asset_icon =
+      exe_dir != nullptr ? g_build_filename(exe_dir, "data", "flutter_assets",
+                                            "assets", "icon.png", nullptr)
+                         : nullptr;
+  g_autofree gchar* bundle_icon =
+      exe_dir != nullptr ? g_build_filename(exe_dir, "tilawa.png", nullptr)
+                         : nullptr;
+  const gchar* dev_icon = "assets/icon.png";
+
+  const gchar* chosen_icon = nullptr;
+  if (asset_icon != nullptr && g_file_test(asset_icon, G_FILE_TEST_EXISTS)) {
+    chosen_icon = asset_icon;
+  } else if (bundle_icon != nullptr &&
+             g_file_test(bundle_icon, G_FILE_TEST_EXISTS)) {
+    chosen_icon = bundle_icon;
+  } else if (g_file_test(dev_icon, G_FILE_TEST_EXISTS)) {
+    chosen_icon = dev_icon;
+  }
+
+  if (chosen_icon != nullptr) {
+    gtk_window_set_icon_from_file(window, chosen_icon, nullptr);
+    gtk_window_set_default_icon_from_file(chosen_icon, nullptr);
+  }
+
+  GtkWidget* dummy_titlebar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_set_size_request(dummy_titlebar, 0, 0);
+  gtk_window_set_titlebar(window, dummy_titlebar);
+  gtk_window_set_decorated(window, FALSE);
 
   // An RGBA visual lets the floating lyrics be see-through where a
   // compositor is running.
@@ -58,6 +95,7 @@ static void my_application_activate(GApplication* application) {
 
   // The window is shown from Dart (window_manager's waitUntilReadyToShow),
   // so a start at login can stay in the tray.
+  gtk_widget_realize(GTK_WIDGET(window));
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
