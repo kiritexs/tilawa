@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:tilawa/domain/entities/player_action.dart';
 import 'package:tilawa/domain/entities/shortcut.dart';
 
@@ -9,17 +10,22 @@ List<String> chordLabels(Shortcut s) => [
   keyLabel(s.keyId),
 ];
 
-/// "Ctrl+Alt+K" for whatever [action] is bound to now; null if unbound.
+/// Mac keyboards name the modifiers ⌃ ⌥ ⇧ ⌘ (in that order, the order of
+/// [ShortcutModifier.values]) and write chords without a "+".
+bool get _mac => defaultTargetPlatform == TargetPlatform.macOS;
+
+/// "Ctrl+Alt+K" (on a Mac "⌃⌥K") for whatever [action] is bound to now;
+/// null if unbound.
 String? boundChord(Map<PlayerAction, Shortcut> shortcuts, PlayerAction action) {
   final s = shortcuts[action];
-  return s == null ? null : chordLabels(s).join('+');
+  return s == null ? null : chordLabels(s).join(_mac ? '' : '+');
 }
 
 String modifierLabel(ShortcutModifier m) => switch (m) {
-  ShortcutModifier.control => 'Ctrl',
-  ShortcutModifier.alt => 'Alt',
-  ShortcutModifier.shift => 'Shift',
-  ShortcutModifier.meta => 'Win',
+  ShortcutModifier.control => _mac ? '⌃' : 'Ctrl',
+  ShortcutModifier.alt => _mac ? '⌥' : 'Alt',
+  ShortcutModifier.shift => _mac ? '⇧' : 'Shift',
+  ShortcutModifier.meta => _mac ? '⌘' : 'Win',
 };
 
 const _named = <int, String>{

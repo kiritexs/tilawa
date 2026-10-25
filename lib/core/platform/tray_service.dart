@@ -98,11 +98,15 @@ class TrayService with TrayListener {
     await _guard('destroy', trayManager.destroy);
   }
 
+  /// A click on a menu-bar item opens its menu on macOS (Control-click
+  /// arrives here too); elsewhere the left click shows or hides Tilawa.
   @override
-  void onTrayIconMouseDown() => onLeftClick();
+  void onTrayIconMouseDown() => Platform.isMacOS ? _openMenu() : onLeftClick();
 
   @override
-  void onTrayIconRightMouseDown() async {
+  void onTrayIconRightMouseDown() => _openMenu();
+
+  Future<void> _openMenu() async {
     await beforeMenu?.call();
     // Windows only closes a tray menu on a click elsewhere if the app's
     // window is in the foreground when it opens (TrackPopupMenu's docs);
