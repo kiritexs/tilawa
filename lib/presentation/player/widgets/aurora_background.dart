@@ -32,11 +32,13 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
 
   /// False on themes without an aurora: nothing drifts, so no ticker runs.
   bool _animate = true;
+  bool _playing = false;
 
   void _tick(Duration elapsed) {
+    if (!mounted) return;
     final dt = (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
-    final target = ref.read(playerProvider).playing ? 1.0 : 0.12;
+    final target = _playing ? 1.0 : 0.12;
     _speed += (target - _speed) * math.min(1, dt * 1.5); // ease, no jolt
     _time.value += dt * _speed;
   }
@@ -54,7 +56,9 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
   @override
   void initState() {
     super.initState();
-    _from = _to = SurahPalette.forSurah(ref.read(playerProvider).surah);
+    final player = ref.read(playerProvider);
+    _playing = player.playing;
+    _from = _to = SurahPalette.forSurah(player.surah);
     _visible = ref.read(windowServiceProvider).visible
       ..addListener(_syncTicker);
     _syncTicker();
@@ -62,8 +66,8 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
 
   @override
   void dispose() {
-    _visible.removeListener(_syncTicker);
     _ticker.dispose();
+    _visible.removeListener(_syncTicker);
     _fade.dispose();
     _time.dispose();
     super.dispose();
@@ -71,6 +75,9 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(playerProvider.select((p) => p.playing), (_, playing) {
+      _playing = playing;
+    });
     ref.listen(playerProvider.select((p) => p.surah), (_, surah) {
       _from = SurahPalette.lerp(_from, _to, _fade.value);
       _to = SurahPalette.forSurah(surah);

@@ -73,7 +73,22 @@ class _TranslationLineState extends ConsumerState<TranslationLine> {
                 AppSpace.sm,
               ),
               child: AnimatedSwitcher(
-                duration: AppMotion.medium,
+                duration: const Duration(milliseconds: 320),
+                switchInCurve: const Cubic(0.16, 1, 0.3, 1),
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.08),
+                      end: Offset.zero,
+                    ).animate(CurvedAnimation(
+                      parent: anim,
+                      curve: const Cubic(0.16, 1, 0.3, 1),
+                    )),
+                    child: child,
+                  ),
+                ),
                 child: MouseRegion(
                   key: ValueKey('${widget.verse}:${source.id}:$_expanded'),
                   cursor: SystemMouseCursors.click,

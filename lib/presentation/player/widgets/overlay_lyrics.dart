@@ -11,8 +11,8 @@ import 'package:tilawa/presentation/player/widgets/verse_stage.dart';
 import 'package:tilawa/presentation/player/widgets/word_view.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
-import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
 import 'package:tilawa/domain/entities/player_action.dart';
+import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 
 /// The floating lyrics: only the verse, in the user's text colour on the

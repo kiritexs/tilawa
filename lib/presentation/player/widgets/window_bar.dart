@@ -69,14 +69,18 @@ class WindowBar extends ConsumerWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      info.nameArabic,
-                      textDirection: TextDirection.rtl,
-                      style: AppTypography.arabicUi(
-                        17,
-                        weight: FontWeight.w600,
-                        color: colors.textPrimary,
-                      ).copyWith(height: 1.25),
+                    Flexible(
+                      child: Text(
+                        info.nameArabic,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.rtl,
+                        style: AppTypography.arabicUi(
+                          17,
+                          weight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ).copyWith(height: 1.25),
+                      ),
                     ),
                     const SizedBox(width: AppSpace.sm),
                     Flexible(child: englishName),
