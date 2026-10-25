@@ -80,6 +80,7 @@
   "hifzStart": "ابدأ",
   "hifzLess": "أقل",
   "hifzMore": "أكثر",
+  "scrubberVerse": "الآية {verse}",
   "hifzYourTurn": "دورك: سمّع الآية {verse}",
   "hifzRange": "حفظ الآيات {from}–{to}",
   "hifzHearing": "استماع {current}/{total}",

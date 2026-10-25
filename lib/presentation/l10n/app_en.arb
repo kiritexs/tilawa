@@ -376,6 +376,15 @@
   "@hifzMore": {
     "description": "Tooltip of the plus button on a stepper in the memorise panel."
   },
+  "scrubberVerse": "Verse {verse}",
+  "@scrubberVerse": {
+    "description": "Above the timeline while hovering it: the verse at the cursor. Worded, not '27:39', which read as a time next to the play times.",
+    "placeholders": {
+      "verse": {
+        "type": "int"
+      }
+    }
+  },
   "hifzYourTurn": "Your turn: recite verse {verse}",
   "@hifzYourTurn": {
     "description": "Status pill above the verse while the player waits for the user to recite.",

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/domain/entities/recitation.dart';
 import 'package:tilawa/domain/rules/timeline.dart';
+import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/player/widgets/playback_time.dart';
@@ -40,14 +42,18 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
         final w = box.maxWidth;
         double fracAt(double x) => (x / w).clamp(0.0, 1.0);
 
+        // What's under the cursor: the verse when the recording is timed
+        // ("Verse 39": "27:39" next to the play times read as a time), or
+        // the time when it's audio only, whose verse places are a guess.
         String? hoverLabel;
-        if (_hoverX != null &&
-            total > 0 &&
-            p.$2 != null &&
-            p.$2!.timings.isNotEmpty) {
+        final rec = p.$2;
+        if (_hoverX != null && total > 0 && rec != null) {
           final ms = (fracAt(_hoverX!) * total).round();
-          final t = p.$2!.timings[verseIndexAt(p.$2!.timings, ms)];
-          hoverLabel = '${p.$3}:${t.verseNumber}';
+          hoverLabel = rec.sync == SyncQuality.none || rec.timings.isEmpty
+              ? formatTime(ms)
+              : context.l10n.scrubberVerse(
+                  rec.timings[verseIndexAt(rec.timings, ms)].verseNumber,
+                );
         }
 
         final hovering = _hoverX != null || _dragFraction != null;
@@ -102,8 +108,11 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
                 children: [
                   if (hoverLabel != null)
                     Positioned(
-                      left: (_hoverX! - 22).clamp(0.0, w - 44),
-                      width: 44,
+                      left: (_hoverX! - _labelWidth / 2).clamp(
+                        0.0,
+                        w - _labelWidth,
+                      ),
+                      width: _labelWidth,
                       child: Text(
                         hoverLabel,
                         textAlign: TextAlign.center,
@@ -138,6 +147,9 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
     );
   }
 }
+
+/// Room for "Verse 286" / "الآية 286" at the label's size.
+const _labelWidth = 76.0;
 
 final _timeStyle = AppTypography.ui(
   10.5,

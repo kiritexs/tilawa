@@ -289,6 +289,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hifzMore => 'More';
 
   @override
+  String scrubberVerse(int verse) {
+    return 'Verse $verse';
+  }
+
+  @override
   String hifzYourTurn(int verse) {
     return 'Your turn: recite verse $verse';
   }

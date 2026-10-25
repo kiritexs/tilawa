@@ -296,6 +296,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hifzMore => 'أكثر';
 
   @override
+  String scrubberVerse(int verse) {
+    return 'الآية $verse';
+  }
+
+  @override
   String hifzYourTurn(int verse) {
     return 'دورك: سمّع الآية $verse';
   }

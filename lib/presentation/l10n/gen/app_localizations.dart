@@ -578,6 +578,12 @@ abstract class AppLocalizations {
   /// **'More'**
   String get hifzMore;
 
+  /// Above the timeline while hovering it: the verse at the cursor. Worded, not '27:39', which read as a time next to the play times.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse {verse}'**
+  String scrubberVerse(int verse);
+
   /// Status pill above the verse while the player waits for the user to recite.
   ///
   /// In en, this message translates to:
