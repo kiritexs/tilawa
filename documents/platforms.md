@@ -14,7 +14,7 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 | Player, word sync, themes, fonts, Arabic UI, hifz, sleep timer, translation | ✓ | ✓ | ✓ |
 | Tray icon and menu | ✓ | ✓ (menu bar) | ✓ (needs AppIndicator support, see below) |
 | Global hotkeys | ✓ | ✓ | ✓ (X11; limited on Wayland) |
-| Start at sign-in | ✓ (registry) | ✓ (LaunchAgent) | ✓ (~/.config/autostart) |
+| Start at sign-in | ✓ (registry) | ✓ (LaunchAgent, written by Tilawa) | ✓ (~/.config/autostart) |
 | Floating lyrics | ✓ | ✓ (no corner resize grip) | partly (see below) |
 | Choosing the monitor for floating lyrics | ✓ | ✓ | ✓ |
 | Media keys / system media controls | ✓ (SMTC) | ✓ (Now Playing) | ✓ (MPRIS) |
@@ -29,26 +29,52 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 |---|---|---|
 | `%APPDATA%\Tilawa\timings` | `~/Library/Application Support/Tilawa/timings` | `~/.local/share/tilawa/timings` |
 
-`TILAWA_TIMINGS_DIR` overrides it everywhere.
+`TILAWA_TIMINGS_DIR` overrides it everywhere, but only for apps started where the variable is set: on macOS an app opened from Finder or the Dock doesn't see variables set in a terminal (use `launchctl setenv`).
 
 ## macOS notes
+
+Reviewed in code on 2026-10-25; never built or run on a Mac yet. How to
+build, sign and ship without a Mac: [release-macos.md](release-macos.md).
 
 - **Not sandboxed.** Tilawa is meant to be distributed as a `.dmg`, not
   through the App Store, and the sandbox would block starting at login
   and reading the STT timings folder. The network-client permission is
   declared in both entitlement files.
-- **Signing.** `build_macos.sh` makes an unsigned `.dmg`; Macs warn on
-  first open (right-click → Open). Shipping it needs an Apple Developer
-  ID ($99/year) and notarization; the commands are in the script's
-  header.
-- **Closing the window keeps Tilawa running** in the menu bar; clicking
-  the Dock icon brings the window back (`AppDelegate.swift`).
+- **Building:** GitHub Actions (`.github/workflows/macos.yml`, run by
+  hand) runs `installer/build_macos.sh`. That signs and notarizes the
+  `.dmg` when the Developer ID secrets are set; otherwise macOS 15+ only
+  opens a downloaded copy via System Settings → Privacy & Security →
+  Open Anyway.
+- **Closing the window keeps Tilawa running** in the menu bar. Clicking
+  the Dock icon brings the player's window back (`AppDelegate.swift`).
+  Hiding it gives focus back to the app you were in.
 - **The window starts hidden** until Dart shows it
   (`MainFlutterWindow.swift`, window_manager's `hiddenWindowAtLaunch`),
   so a start at sign-in stays in the menu bar.
+- **Start at sign-in** is a LaunchAgent Tilawa writes itself
+  (launch_at_startup has no native side on macOS). It needs Tilawa in
+  Applications, not run from the disk image.
+- **Floating lyrics:**
+  - see-through (the Flutter view's background is clear);
+  - on every Space and over full-screen apps;
+  - shown without taking focus (a `tilawa/window` channel in
+    `MainFlutterWindow.swift`; window_manager's `show` always activates
+    the app).
+- **Menu bar:** a click opens the menu, as on every Mac. Shortcuts read
+  ⌃⌥⇧⌘.
 - **Media keys and Control Center:** the `NowPlaying` class in
   `MainFlutterWindow.swift` (MediaPlayer framework) talks to Dart on the
   `tilawa/now_playing` channel.
+- **Quitting** with ⌘Q, Dock → Quit or logging out saves what the menu's
+  Quit saves (an `AppLifecycleListener` in `DesktopWiring`).
+- **First run on a Mac, check:**
+  - the window and the theme;
+  - the menu-bar icon and menu;
+  - media keys and Control Center;
+  - the floating lyrics: see-through, over a full-screen video, no focus
+    taken;
+  - start at login, from /Applications;
+  - the global hotkeys.
 
 ## Linux notes
 
