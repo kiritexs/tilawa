@@ -33,18 +33,29 @@ class TrayService with TrayListener {
 
   Future<void> init() async {
     // Windows wants an .ico; the macOS menu bar and Linux trays a PNG.
-    await trayManager.setIcon(
-      Platform.isWindows ? 'assets/app_icon.ico' : 'assets/tray_icon.png',
-    );
+    try {
+      await trayManager.setIcon(
+        Platform.isWindows ? 'assets/app_icon.ico' : 'assets/tray_icon.png',
+      );
+    } catch (_) {}
     trayManager.addListener(this);
   }
 
-  Future<void> setTooltip(String text) =>
-      // Windows caps tray tooltips at 127 characters.
-      trayManager.setToolTip(text.length > 120 ? text.substring(0, 120) : text);
+  Future<void> setTooltip(String text) async {
+    // Windows caps tray tooltips at 127 characters.
+    // trayManager.setToolTip is not implemented on Linux (libappindicator).
+    try {
+      await trayManager.setToolTip(
+        text.length > 120 ? text.substring(0, 120) : text,
+      );
+    } catch (_) {}
+  }
 
-  Future<void> setMenu(List<TrayEntry> entries) =>
-      trayManager.setContextMenu(_menu(entries));
+  Future<void> setMenu(List<TrayEntry> entries) async {
+    try {
+      await trayManager.setContextMenu(_menu(entries));
+    } catch (_) {}
+  }
 
   Menu _menu(List<TrayEntry> entries) => Menu(
     items: [
@@ -70,7 +81,9 @@ class TrayService with TrayListener {
 
   Future<void> destroy() async {
     trayManager.removeListener(this);
-    await trayManager.destroy();
+    try {
+      await trayManager.destroy();
+    } catch (_) {}
   }
 
   @override
@@ -79,6 +92,8 @@ class TrayService with TrayListener {
   @override
   void onTrayIconRightMouseDown() async {
     await beforeMenu?.call();
-    await trayManager.popUpContextMenu();
+    try {
+      await trayManager.popUpContextMenu();
+    } catch (_) {}
   }
 }

@@ -77,10 +77,14 @@ class WindowService with WindowListener {
         titleBarStyle: TitleBarStyle.hidden,
         windowButtonVisibility: false,
         alwaysOnTop: alwaysOnTop,
-        backgroundColor: background,
+        backgroundColor: Platform.isLinux ? const Color(0x00000000) : background,
       ),
       () async {
         await windowManager.setPreventClose(true);
+        if (Platform.isLinux) {
+          await windowManager.setAsFrameless();
+          await windowManager.setBackgroundColor(const Color(0x00000000));
+        }
         if (!show) return; // starts in the tray
         await windowManager.show();
         await windowManager.focus();
@@ -138,11 +142,9 @@ class WindowService with WindowListener {
     await windowManager.setSkipTaskbar(true);
     await windowManager.setAlwaysOnTop(true);
     await windowManager.setMinimumSize(_minOverlay);
-    if (frame != null) {
-      await _placeRect(screen, frame);
-    } else {
-      await _placeOn(screen, overlaySize);
-    }
+
+    final target = overlayTarget(screen, frame);
+    await windowManager.setBounds(target);
     await windowManager.show(inactive: true);
     visible.value = true;
   }
@@ -298,6 +300,34 @@ class WindowService with WindowListener {
     if (on && Platform.isWindows) await windowManager.setOpacity(1);
   }
 
+  Rect overlayTarget(ScreenInfo screen, Rect? frame) {
+    final area = screen.workArea;
+    if (frame != null) {
+      final w = frame.width.clamp(
+        _minOverlay.width,
+        math.max(_minOverlay.width, area.width),
+      );
+      final h = frame.height.clamp(
+        _minOverlay.height,
+        math.max(_minOverlay.height, area.height / 2),
+      );
+      final topLeft = Offset(
+        area.left + frame.left.clamp(0, math.max(0, area.width - w)),
+        area.top + frame.top.clamp(0, math.max(0, area.height - h)),
+      );
+      return topLeft & Size(w.toDouble(), h.toDouble());
+    } else {
+      return Rect.fromLTWH(
+        area.left + (area.width - overlaySize.width) / 2,
+        area.top + area.height - overlaySize.height - 40,
+        overlaySize.width,
+        overlaySize.height,
+      );
+    }
+  }
+
+
+
   /// Back to the normal window, where and how it was.
   Future<void> exitOverlay({
     required bool mini,
@@ -305,20 +335,26 @@ class WindowService with WindowListener {
     required Color background,
   }) async {
     await _optional(() => windowManager.setIgnoreMouseEvents(false));
-    await windowManager.setTitleBarStyle(
-      TitleBarStyle.hidden,
-      windowButtonVisibility: false,
-    );
-    await windowManager.setBackgroundColor(background);
+    if (Platform.isLinux) {
+      await windowManager.setAsFrameless();
+      await windowManager.setBackgroundColor(const Color(0x00000000));
+    } else {
+      await windowManager.setTitleBarStyle(
+        TitleBarStyle.hidden,
+        windowButtonVisibility: false,
+      );
+      await windowManager.setBackgroundColor(background);
+    }
     await windowManager.setSkipTaskbar(false);
     await windowManager.setAlwaysOnTop(alwaysOnTop);
     await windowManager.setMinimumSize(mini ? _minMini : _minFull);
+
     final before = _beforeOverlay;
-    if (before != null) {
-      await windowManager.setBounds(before);
-    } else {
-      await windowManager.setSize(mini ? miniSize : fullSize);
-    }
+    final current = await windowManager.getBounds();
+    final targetSize = mini ? miniSize : fullSize;
+    final targetRect = before ?? (current.topLeft & targetSize);
+
+    await windowManager.setBounds(targetRect);
     await show();
   }
 
