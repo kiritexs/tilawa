@@ -183,11 +183,11 @@ class WindowService with WindowListener, ScreenListener {
         TitleBarStyle.hidden,
         windowButtonVisibility: false,
       );
-      // On every Space and over full-screen apps, like subtitles.
-      await windowManager.setVisibleOnAllWorkspaces(
-        true,
-        visibleOnFullScreen: true,
-      );
+      // On every Space and over other apps' full screen, like subtitles.
+      // Natively: it also drops the Dock icon meanwhile, which macOS
+      // requires for that (window_manager's setVisibleOnAllWorkspaces
+      // alone left the lyrics behind on the desktop).
+      await _mac.invokeMethod('floatEverywhere', true);
     } else {
       await windowManager.setAsFrameless();
     }
@@ -371,9 +371,7 @@ class WindowService with WindowListener, ScreenListener {
     required Color background,
   }) async {
     await _optional(() => windowManager.setIgnoreMouseEvents(false));
-    if (Platform.isMacOS) {
-      await windowManager.setVisibleOnAllWorkspaces(false);
-    }
+    if (Platform.isMacOS) await _mac.invokeMethod('floatEverywhere', false);
     if (Platform.isLinux) {
       await windowManager.setAsFrameless();
       await windowManager.setBackgroundColor(const Color(0x00000000));
