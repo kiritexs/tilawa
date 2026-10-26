@@ -1,3 +1,4 @@
+import ApplicationServices
 import Cocoa
 import FlutterMacOS
 import MediaPlayer
@@ -53,20 +54,26 @@ class MainFlutterWindow: NSWindow {
 /// other apps' full-screen Spaces. Dart side: WindowService.
 final class WindowChannel {
   private let channel: FlutterMethodChannel
+  private weak var window: NSWindow?
+
+  /// When the Dock icon last came back (see [floatEverywhere]).
+  private var lastDockShow: Date?
 
   init(window: NSWindow, messenger: FlutterBinaryMessenger) {
+    self.window = window
     channel = FlutterMethodChannel(name: "tilawa/window", binaryMessenger: messenger)
-    channel.setMethodCallHandler { [weak window] call, result in
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return result(nil) }
       switch call.method {
       case "showInactive":
         // Above the other windows, without making Tilawa the active app.
-        window?.orderFrontRegardless()
+        self.window?.orderFrontRegardless()
         result(nil)
       case "hideApp":
         NSApp.hide(nil)
         result(nil)
       case "floatEverywhere":
-        WindowChannel.floatEverywhere(window, call.arguments as? Bool ?? false)
+        self.floatEverywhere(call.arguments as? Bool ?? false)
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -75,17 +82,48 @@ final class WindowChannel {
   }
 
   /// On: the window joins every Space, including another app's full
-  /// screen. macOS keeps a Dock app's windows out of other apps'
-  /// full-screen Spaces, so Tilawa becomes a menu-bar-only app meanwhile
-  /// (no Dock icon). Off: the Dock icon and normal Spaces come back.
-  private static func floatEverywhere(_ window: NSWindow?, _ on: Bool) {
+  /// screen. Off: back to a normal window and app.
+  ///
+  /// Since macOS 10.14 a normal app's windows can't float over another
+  /// app's full screen, and switching the activation policy (what
+  /// window_manager's setSkipTaskbar does) wasn't enough on a real Mac. So
+  /// this does what Electron's setVisibleOnAllWorkspaces does (its
+  /// Browser::DockHide / DockShow): the process becomes a UI element (no
+  /// Dock icon) while the lyrics are up, with its windows kept from hiding,
+  /// and turns back into a normal app afterwards.
+  private func floatEverywhere(_ on: Bool) {
     let everywhere: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    var psn = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess))
     if on {
-      NSApp.setActivationPolicy(.accessory)
+      // Turning back into a UI element within a second of becoming a
+      // normal app again leaves extra Dock icons behind (a macOS bug), so
+      // that one time the lyrics stay out of full-screen apps.
+      if let shown = lastDockShow, Date().timeIntervalSince(shown) < 1 {
+        window?.collectionBehavior.insert(.canJoinAllSpaces)
+        return
+      }
+      for w in NSApp.windows { w.canHide = false }
+      TransformProcessType(&psn, ProcessApplicationTransformState(kProcessTransformToUIElementApplication))
       window?.collectionBehavior.insert(everywhere)
     } else {
       window?.collectionBehavior.remove(everywhere)
-      NSApp.setActivationPolicy(.regular)
+      lastDockShow = Date()
+      for w in NSApp.windows { w.canHide = true }
+      if NSRunningApplication.current.isActive {
+        // TransformProcessType misbehaves for the active app: hand focus
+        // to the Dock, transform, then take it back (Electron's workaround).
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock")
+          .first?.activate(options: .activateIgnoringOtherApps)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+          var psn = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess))
+          TransformProcessType(&psn, ProcessApplicationTransformState(kProcessTransformToForegroundApplication))
+          DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            NSRunningApplication.current.activate(options: .activateIgnoringOtherApps)
+          }
+        }
+      } else {
+        TransformProcessType(&psn, ProcessApplicationTransformState(kProcessTransformToForegroundApplication))
+      }
     }
   }
 }

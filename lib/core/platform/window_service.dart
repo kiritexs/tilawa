@@ -185,8 +185,8 @@ class WindowService with WindowListener, ScreenListener {
       );
       // On every Space and over other apps' full screen, like subtitles.
       // Natively: it also drops the Dock icon meanwhile, which macOS
-      // requires for that (window_manager's setVisibleOnAllWorkspaces
-      // alone left the lyrics behind on the desktop).
+      // requires for that (window_manager's setVisibleOnAllWorkspaces and
+      // setSkipTaskbar left the lyrics behind on the desktop).
       await _mac.invokeMethod('floatEverywhere', true);
     } else {
       await windowManager.setAsFrameless();
@@ -194,7 +194,9 @@ class WindowService with WindowListener, ScreenListener {
     // After the title bar style, which turns the shadow back on.
     await _optional(() => windowManager.setHasShadow(false));
     await windowManager.setBackgroundColor(const Color(0x00000000));
-    await windowManager.setSkipTaskbar(true);
+    // On macOS floatEverywhere owns the Dock icon; setSkipTaskbar would
+    // switch the activation policy under it.
+    if (!Platform.isMacOS) await windowManager.setSkipTaskbar(true);
     await windowManager.setAlwaysOnTop(true);
     await windowManager.setMinimumSize(_minOverlay);
     // Through _placeRect, not one setBounds: on Windows the window must
@@ -382,7 +384,7 @@ class WindowService with WindowListener, ScreenListener {
       );
       await windowManager.setBackgroundColor(background);
     }
-    await windowManager.setSkipTaskbar(false);
+    if (!Platform.isMacOS) await windowManager.setSkipTaskbar(false);
     await windowManager.setAlwaysOnTop(alwaysOnTop);
     await windowManager.setMinimumSize(mini ? _minMini : _minFull);
 
