@@ -88,7 +88,9 @@ every bundled framework is re-signed with our identity.
 - **Floating lyrics:**
   - see-through: the Flutter view is clear, and the window is never made
     opaque;
-  - on every Space and over full-screen apps;
+  - on every Space and over other apps' full screen. macOS only allows
+    that for an app without a Dock icon, so Tilawa's Dock icon is hidden
+    while the lyrics are on and comes back when they're off;
   - shown without taking focus;
   - their toolbar appears on hover even when another app is active.
 - **Menu bar:** a click opens the menu (the Mac convention). Shortcuts

@@ -57,7 +57,9 @@ sign and ship: [release-macos.md](release-macos.md).
   Applications, not run from the disk image.
 - **Floating lyrics:**
   - see-through (the Flutter view's background is clear);
-  - on every Space and over full-screen apps;
+  - on every Space and over other apps' full screen. macOS only allows
+    that for an app without a Dock icon, so Tilawa's Dock icon is hidden
+    while the lyrics are on and comes back when they're off;
   - shown without taking focus (a `tilawa/window` channel in
     `MainFlutterWindow.swift`; window_manager's `show` always activates
     the app).

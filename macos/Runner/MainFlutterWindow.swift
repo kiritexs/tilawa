@@ -48,8 +48,9 @@ class MainFlutterWindow: NSWindow {
 }
 
 /// What window_manager can't do on macOS: show the window without taking
-/// focus (its show() always activates the app), and hide the app so focus
-/// returns to the app the user was in. Dart side: WindowService.
+/// focus (its show() always activates the app), hide the app so focus
+/// returns to the app the user was in, and float the floating lyrics over
+/// other apps' full-screen Spaces. Dart side: WindowService.
 final class WindowChannel {
   private let channel: FlutterMethodChannel
 
@@ -64,9 +65,27 @@ final class WindowChannel {
       case "hideApp":
         NSApp.hide(nil)
         result(nil)
+      case "floatEverywhere":
+        WindowChannel.floatEverywhere(window, call.arguments as? Bool ?? false)
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
+    }
+  }
+
+  /// On: the window joins every Space, including another app's full
+  /// screen. macOS keeps a Dock app's windows out of other apps'
+  /// full-screen Spaces, so Tilawa becomes a menu-bar-only app meanwhile
+  /// (no Dock icon). Off: the Dock icon and normal Spaces come back.
+  private static func floatEverywhere(_ window: NSWindow?, _ on: Bool) {
+    let everywhere: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    if on {
+      NSApp.setActivationPolicy(.accessory)
+      window?.collectionBehavior.insert(everywhere)
+    } else {
+      window?.collectionBehavior.remove(everywhere)
+      NSApp.setActivationPolicy(.regular)
     }
   }
 }
