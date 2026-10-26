@@ -59,7 +59,9 @@ sign and ship: [release-macos.md](release-macos.md).
   - see-through (the Flutter view's background is clear);
   - on every Space and over other apps' full screen. macOS only allows
     that for an app without a Dock icon, so Tilawa's Dock icon is hidden
-    while the lyrics are on and comes back when they're off;
+    while the lyrics are on and comes back when they're off (after about
+    two seconds: Electron's workaround for a macOS Dock bug, in
+    `MainFlutterWindow.swift`);
   - shown without taking focus (a `tilawa/window` channel in
     `MainFlutterWindow.swift`; window_manager's `show` always activates
     the app).
