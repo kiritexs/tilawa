@@ -37,6 +37,14 @@ class MainFlutterWindow: NSWindow {
     super.order(place, relativeTo: otherWin)
     hiddenWindowAtLaunch()
   }
+
+  // No native full screen: it moves the window into a Space of its own,
+  // and the floating lyrics (the same window) would be stuck there alone.
+  // The player's layout is fixed-size anyway. Every way in (the green
+  // button, ⌃⌘F, the Window menu, a trackpad gesture) comes through here.
+  // The collection behavior's fullScreenNone would conflict with the
+  // floating lyrics' fullScreenAuxiliary, so it isn't used.
+  override func toggleFullScreen(_ sender: Any?) {}
 }
 
 /// What window_manager can't do on macOS: show the window without taking
