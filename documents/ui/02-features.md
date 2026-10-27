@@ -113,20 +113,9 @@ Settings → Display → **Start with Windows (in the tray)**.
 
 ## Installer
 
-`installer\build.ps1` builds the release app and runs Inno Setup 6
-(`winget install JRSoftware.InnoSetup`). The result is
-`installer\Output\Tilawa-Setup-<version>.exe`.
-
-- **Per-user install** (no admin prompt) to
-  `%LOCALAPPDATA%\Programs\Tilawa`.
-- **Wizard:** in English or Arabic; shows the licence page.
-- **Options:** Start-menu entry; a desktop icon and "Start with Windows"
-  are optional.
-- **Closing Tilawa:** it closes a running copy before upgrading, and stops
-  it before uninstalling.
-- **Uninstall:** removes the startup entry.
-- **AppId:** the GUID in `tilawa.iss` must never change, or Windows
-  treats a new version as a different app.
+`installer\build.ps1` builds `installer\Output\Tilawa-Setup-<version>.exe`.
+What it needs and what the installer does:
+[../setup.md](../setup.md#windows).
 
 ## Media keys and the system's media controls
 
@@ -144,16 +133,5 @@ media applets (MPRIS). Per-system details are in
   `core/platform/media/`; `DesktopWiring` connects it to the player. If
   it fails to start, Tilawa runs without it.
 
-**Building needs Rust.** `smtc_windows` is written in Rust. When Flutter
-builds the app, the package's build step compiles that Rust and puts the
-resulting DLL next to `tilawa.exe`. Nothing is done by hand, but every
-PC that builds Tilawa needs the toolchain:
-
-```powershell
-winget install Rustlang.Rustup
-rustup default stable
-```
-
-Open a new terminal afterwards so `cargo` is on the PATH. The first
-build after a clean takes a few extra minutes while the Rust part
-compiles; later builds reuse it.
+**Building needs Rust** (`smtc_windows` compiles Rust during the
+build): see [../setup.md](../setup.md#windows).

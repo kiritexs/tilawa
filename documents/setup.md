@@ -1,0 +1,243 @@
+# Setup: building, installing and shipping Tilawa
+
+Everything needed to build Tilawa from source, make the installers, and
+install them, on Windows, macOS and Linux. What the app then does
+differently on each system is in [platforms.md](platforms.md). The STT
+timing tool has its own setup: [tool/stt/README.md](../tool/stt/README.md).
+
+## On every machine
+
+- **Flutter 3.44.8**, the same release everywhere. `pubspec.lock` records
+  packages that come with the SDK (`meta`, `test_api`, `vector_math`…),
+  so a different Flutter on another machine rewrites them. With a git
+  checkout of Flutter: `cd <flutter> && git checkout 3.44.8`.
+- After cloning or pulling:
+  ```bash
+  flutter pub get
+  ```
+  It also regenerates the interface strings (`flutter gen-l10n`, from
+  `lib/presentation/l10n/app_*.arb`). There is no other code generation.
+- Before committing:
+  ```bash
+  flutter analyze
+  flutter test
+  ```
+  `flutter test` includes `test/architecture_test.dart`, which checks the
+  layer rules.
+- **Version:** `version:` in `pubspec.yaml`. Every installer takes its
+  version from there.
+- **Output:** every installer lands in `installer/Output/` (git-ignored).
+
+| System | Command | Output |
+|---|---|---|
+| Windows | `powershell -ExecutionPolicy Bypass -File installer\build.ps1` | `Tilawa-Setup-<version>.exe` |
+| macOS | `bash installer/build_macos.sh` | `Tilawa-<version>.dmg` |
+| Linux | `bash installer/build_linux.sh` | `tilawa-<version>-linux-<x64\|arm64>.tar.gz` |
+
+Each system's installer is built on that system.
+
+## Windows
+
+### Tools, once
+
+- **Flutter**, with Visual Studio's "Desktop development with C++"
+  workload.
+- **Rust:** the media-controls package (`smtc_windows`) compiles Rust
+  during the build and puts its DLL next to `tilawa.exe`. Nothing is done
+  by hand, but the toolchain must be there:
+  ```powershell
+  winget install Rustlang.Rustup
+  rustup default stable
+  ```
+  Open a new terminal afterwards so `cargo` is on the PATH. The first
+  build after a clean takes a few extra minutes for the Rust part.
+- **Inno Setup 6**, for the installer only:
+  ```powershell
+  winget install JRSoftware.InnoSetup
+  ```
+
+### Run from source
+
+```powershell
+flutter run -d windows
+```
+
+### Build the installer
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+It builds the release app and runs Inno Setup on `installer\tilawa.iss`.
+The installer:
+- installs per user, with no admin prompt, to
+  `%LOCALAPPDATA%\Programs\Tilawa`;
+- has an English or Arabic wizard, with the licence page;
+- adds a Start-menu entry; a desktop icon and "Start with Windows" are
+  optional;
+- closes a running Tilawa before upgrading, and stops it before
+  uninstalling;
+- removes the startup entry on uninstall.
+
+The `AppId` GUID in `tilawa.iss` must never change, or Windows treats a
+new version as a different app.
+
+## macOS
+
+Mac builds are made on the owner's Mac (a Hackintosh, macOS 15
+Sequoia). Never on GitHub Actions or another remote machine without
+asking first.
+
+### Tools, once
+
+- **Xcode** (from the App Store), opened once to accept its licence.
+- **CocoaPods:** `brew install cocoapods` (or `sudo gem install
+  cocoapods`).
+- **Flutter 3.44.8.** Rust isn't needed: the media-controls package is
+  Windows-only.
+
+### Run from source
+
+```bash
+flutter run -d macos
+```
+
+### Build the .dmg
+
+```bash
+git pull && flutter pub get && bash installer/build_macos.sh
+```
+
+The .dmg runs on both Apple Silicon and Intel. Release builds use the
+hardened runtime with audio input off, so macOS doesn't ask for the
+microphone (`macos/Runner/Release.entitlements` says why).
+
+### Free (the current choice) or signed
+
+| | Free (ad-hoc signed) | Signed + notarized |
+|---|---|---|
+| Cost | nothing | Apple Developer Program, $99/year |
+| First open on macOS 15+ | blocked: the dialog offers only "Move to Trash" / "Done", and the user must click **Open Anyway** in System Settings → Privacy & Security within about an hour. Right-click → Open no longer works (removed in macOS 15). | opens normally |
+| Homebrew | not accepted in `homebrew/cask` (unsigned casks were disabled on 2026-09-01); only a personal tap | accepted once the app is notable enough, if the download URL is public |
+
+**Decision (owner, 2026-10-25): free.** Without signing settings the
+script leaves the app ad-hoc signed and puts `How to open Tilawa.txt`
+(English and Arabic, from `installer/macos/`) next to it in the .dmg.
+The README has the same steps; put them on the download page too, since
+"Move to Trash" otherwise looks like a broken app.
+
+### Signing and notarizing (the paid route, ready but unused)
+
+Once, with a paid Apple Developer account:
+
+1. **Certificate.** Xcode → Settings → Accounts: sign in, then Manage
+   Certificates → **+** → *Developer ID Application*. It lands in the
+   login keychain. `security find-identity -v -p codesigning` shows its
+   full name: `Developer ID Application: <Name> (<TEAMID>)`.
+2. **Notarization credentials**, stored in the keychain as a profile.
+   Use an app-specific password from appleid.apple.com:
+   ```bash
+   xcrun notarytool store-credentials tilawa --apple-id <email> --team-id <TEAMID>
+   ```
+
+Then each release:
+
+```bash
+MACOS_SIGN_IDENTITY="Developer ID Application: <Name> (<TEAMID>)" NOTARY_PROFILE=tilawa bash installer/build_macos.sh
+```
+
+The script then signs the bundled frameworks inside-out and then the
+app (hardened runtime, secure timestamp, never `--deep`), signs the
+.dmg, notarizes it and staples the ticket. An App Store Connect API key
+works instead of a profile (`NOTARY_KEY_PATH`, `NOTARY_KEY_ID`,
+`NOTARY_ISSUER`; see the script's header).
+
+If notarization is rejected, `xcrun notarytool log <submission id>
+--keychain-profile tilawa` says why; usually a library left unsigned.
+`Release.entitlements` turns library validation off for the free
+(ad-hoc) builds; once every release is signed with our identity, that
+can go.
+
+### Installing (what users do)
+
+1. Open the .dmg, drag Tilawa to Applications and open it. macOS refuses,
+   offering "Move to Trash" or "Done": choose **Done**.
+2. System Settings → Privacy & Security, scroll to Security, click
+   **Open Anyway** next to Tilawa, and enter the password.
+
+Start at login only works from Applications, not from the disk image.
+
+### When testing a new build
+
+- **The Dock still shows an old icon:** macOS caches it.
+  ```bash
+  killall Dock
+  ```
+- **See the microphone prompt again** (to check it's gone): reset the
+  earlier answer.
+  ```bash
+  tccutil reset Microphone com.kiritex.tilawa
+  ```
+
+## Linux
+
+First run on CachyOS (KDE Plasma, Wayland).
+
+### Tools, once
+
+To build:
+
+```bash
+# Arch / CachyOS
+sudo pacman -S clang cmake ninja pkgconf gtk3 mpv libayatana-appindicator libkeybinder3
+# Debian / Ubuntu
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev libayatana-appindicator3-dev libkeybinder-3.0-dev
+```
+
+To run an installed Tilawa (what users need):
+
+```bash
+# Arch / CachyOS
+sudo pacman -S mpv libayatana-appindicator libkeybinder3
+# Debian / Ubuntu
+sudo apt install libmpv2 libayatana-appindicator3-1 libkeybinder-3.0-0
+# Fedora
+sudo dnf install mpv-libs libayatana-appindicator-gtk3 keybinder3
+```
+
+Stock GNOME also needs the "AppIndicator and KStatusNotifierItem Support"
+extension for the tray icon.
+
+### Run from source
+
+```bash
+flutter run -d linux
+```
+
+Debug builds aren't single-instance, so this works while an installed
+Tilawa sits in the tray.
+
+### Build the tarball
+
+```bash
+bash installer/build_linux.sh
+```
+
+The tarball holds the app, `install.sh`, the launcher, the licence and
+the third-party notices.
+
+### Installing (what users do)
+
+```bash
+tar xf tilawa-<version>-linux-x64.tar.gz
+cd tilawa-<version>-linux-x64
+./install.sh
+```
+
+- Installs for the current user, with no root, to
+  `~/.local/share/tilawa/app`, plus a `com.kiritex.tilawa.desktop`
+  launcher.
+- Safe while Tilawa runs: it installs beside the old copy and swaps.
+- Warns about missing runtime libraries.
+- `./install.sh --remove` uninstalls; settings and timings stay in
+  `~/.local/share/tilawa`.
