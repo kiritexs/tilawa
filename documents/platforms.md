@@ -4,9 +4,8 @@ Tilawa is built and tested on **Windows**. Since 2026-10-16 the project
 also has `macos/` and `linux/` folders, and the code runs on all three.
 - **Linux** was first run on 2026-10-25, on CachyOS (KDE Plasma,
   Wayland); see the Linux notes below.
-- **macOS** compiles (built once on 2026-10-25, both architectures) but
-  hasn't been run yet. The owner builds and tests it on their own Mac
-  (a Hackintosh). Treat it as ready-to-try, not ready to ship.
+- **macOS** was first run on 2026-10-26, on the owner's Mac (a
+  Hackintosh, macOS 15 Sequoia), who builds and tests it there.
 
 ## What works where
 
@@ -34,7 +33,7 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 
 ## macOS notes
 
-Reviewed in code on 2026-10-25; compiles, not run yet. How to build,
+Reviewed in code on 2026-10-25, run since 2026-10-26. How to build,
 sign and ship: [release-macos.md](release-macos.md).
 
 - **Not sandboxed.** Tilawa is meant to be distributed as a `.dmg`, not
