@@ -59,6 +59,10 @@ final class WindowChannel {
   /// When the Dock icon last came back (see [floatEverywhere]).
   private var lastDockShow: Date?
 
+  /// Bumped on every call, so a delayed Dock-icon return from an earlier
+  /// "off" can tell the lyrics came back on meanwhile.
+  private var generation = 0
+
   init(window: NSWindow, messenger: FlutterBinaryMessenger) {
     self.window = window
     channel = FlutterMethodChannel(name: "tilawa/window", binaryMessenger: messenger)
@@ -99,7 +103,7 @@ final class WindowChannel {
       .canJoinAllSpaces, .fullScreenAuxiliary, .stationary,
     ]
     if #available(macOS 13.0, *) { everywhere.insert(.canJoinAllApplications) }
-    var psn = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess))
+    generation += 1
     if on {
       window?.level = .screenSaver
       // Turning back into a UI element within a second of becoming a
@@ -110,30 +114,42 @@ final class WindowChannel {
         return
       }
       for w in NSApp.windows { w.canHide = false }
-      TransformProcessType(&psn, ProcessApplicationTransformState(kProcessTransformToUIElementApplication))
+      WindowChannel.transform(to: ProcessApplicationTransformState(kProcessTransformToUIElementApplication))
       window?.collectionBehavior.insert(everywhere)
     } else {
       // Dart sets the normal window's level next (setAlwaysOnTop).
       window?.level = .normal
       window?.collectionBehavior.remove(everywhere)
-      lastDockShow = Date()
       for w in NSApp.windows { w.canHide = true }
       if NSRunningApplication.current.isActive {
         // TransformProcessType misbehaves for the active app: hand focus
         // to the Dock, transform, then take it back (Electron's workaround).
+        // Skipped if the lyrics came back on within that second: the
+        // process is still a UI element, as they need.
+        let current = generation
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock")
           .first?.activate(options: .activateIgnoringOtherApps)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-          var psn = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess))
-          TransformProcessType(&psn, ProcessApplicationTransformState(kProcessTransformToForegroundApplication))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+          guard let self = self, self.generation == current else { return }
+          self.showDockIcon()
           DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
             NSRunningApplication.current.activate(options: .activateIgnoringOtherApps)
           }
         }
       } else {
-        TransformProcessType(&psn, ProcessApplicationTransformState(kProcessTransformToForegroundApplication))
+        showDockIcon()
       }
     }
+  }
+
+  private func showDockIcon() {
+    WindowChannel.transform(to: ProcessApplicationTransformState(kProcessTransformToForegroundApplication))
+    lastDockShow = Date()
+  }
+
+  private static func transform(to state: ProcessApplicationTransformState) {
+    var psn = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess))
+    TransformProcessType(&psn, state)
   }
 }
 
