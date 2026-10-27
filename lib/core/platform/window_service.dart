@@ -194,10 +194,13 @@ class WindowService with WindowListener, ScreenListener {
     // After the title bar style, which turns the shadow back on.
     await _optional(() => windowManager.setHasShadow(false));
     await windowManager.setBackgroundColor(const Color(0x00000000));
-    // On macOS floatEverywhere owns the Dock icon; setSkipTaskbar would
-    // switch the activation policy under it.
-    if (!Platform.isMacOS) await windowManager.setSkipTaskbar(true);
-    await windowManager.setAlwaysOnTop(true);
+    // On macOS floatEverywhere owns the Dock icon and the level:
+    // setSkipTaskbar would switch the activation policy under it, and
+    // setAlwaysOnTop's floating level is below other apps' full screen.
+    if (!Platform.isMacOS) {
+      await windowManager.setSkipTaskbar(true);
+      await windowManager.setAlwaysOnTop(true);
+    }
     await windowManager.setMinimumSize(_minOverlay);
     // Through _placeRect, not one setBounds: on Windows the window must
     // reach the target screen and be rescaled before its final bounds.

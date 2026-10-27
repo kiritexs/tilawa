@@ -84,17 +84,24 @@ final class WindowChannel {
   /// On: the window joins every Space, including another app's full
   /// screen. Off: back to a normal window and app.
   ///
-  /// Since macOS 10.14 a normal app's windows can't float over another
-  /// app's full screen, and switching the activation policy (what
-  /// window_manager's setSkipTaskbar does) wasn't enough on a real Mac. So
-  /// this does what Electron's setVisibleOnAllWorkspaces does (its
-  /// Browser::DockHide / DockShow): the process becomes a UI element (no
-  /// Dock icon) while the lyrics are up, with its windows kept from hiding,
-  /// and turns back into a normal app afterwards.
+  /// Apple's recipe (DTS, developer forums thread 826308, tested on
+  /// macOS 26): an app without a Dock icon, a window that joins all Spaces
+  /// and applications as a full-screen auxiliary, at the screen-saver
+  /// level. The floating level window_manager's setAlwaysOnTop uses sits
+  /// below full-screen content, which is why the lyrics stayed behind.
+  ///
+  /// The Dock icon goes the way Electron's setVisibleOnAllWorkspaces does
+  /// it (Browser::DockHide / DockShow): the process becomes a UI element
+  /// while the lyrics are up, with its windows kept from hiding, and turns
+  /// back into a normal app afterwards.
   private func floatEverywhere(_ on: Bool) {
-    let everywhere: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    var everywhere: NSWindow.CollectionBehavior = [
+      .canJoinAllSpaces, .fullScreenAuxiliary, .stationary,
+    ]
+    if #available(macOS 13.0, *) { everywhere.insert(.canJoinAllApplications) }
     var psn = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess))
     if on {
+      window?.level = .screenSaver
       // Turning back into a UI element within a second of becoming a
       // normal app again leaves extra Dock icons behind (a macOS bug), so
       // that one time the lyrics stay out of full-screen apps.
@@ -106,6 +113,8 @@ final class WindowChannel {
       TransformProcessType(&psn, ProcessApplicationTransformState(kProcessTransformToUIElementApplication))
       window?.collectionBehavior.insert(everywhere)
     } else {
+      // Dart sets the normal window's level next (setAlwaysOnTop).
+      window?.level = .normal
       window?.collectionBehavior.remove(everywhere)
       lastDockShow = Date()
       for w in NSApp.windows { w.canHide = true }
