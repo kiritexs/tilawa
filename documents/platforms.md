@@ -33,27 +33,34 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 
 ## macOS notes
 
-Reviewed in code on 2026-10-25, run since 2026-10-26. How to build,
-sign and ship: [release-macos.md](release-macos.md).
+Reviewed in code on 2026-10-25, run since 2026-10-26. How to build and
+ship: [setup.md](setup.md#macos).
 
-- **Not sandboxed.** Tilawa is meant to be distributed as a `.dmg`, not
-  through the App Store, and the sandbox would block starting at login
-  and reading the STT timings folder. The network-client permission is
-  declared in both entitlement files.
-- **Building:** `installer/build_macos.sh` on a Mac. It signs and
-  notarizes the `.dmg` when a Developer ID is set. Tilawa ships free
-  (unsigned), so macOS 15+ opens a downloaded copy only via System
-  Settings → Privacy & Security → Open Anyway. The .dmg carries those
-  steps.
+- **Not sandboxed.** Tilawa ships as a `.dmg`, not through the App
+  Store, and the sandbox would block starting at login and reading the
+  STT timings folder. The network-client permission is declared in both
+  entitlement files.
+- **Hardened runtime, no microphone.** Release builds use the hardened
+  runtime with audio input off (`Release.entitlements`). Without it macOS
+  asked for the microphone on the owner's Mac (2026-10-27): libmpv's
+  CoreAudio output opens the output device, and macOS asks whenever an
+  app opens a device that also has an input (a headset, some built-in
+  audio), even only to play. Tilawa never records.
 - **Closing the window keeps Tilawa running** in the menu bar. Clicking
   the Dock icon brings the player's window back (`AppDelegate.swift`).
   Hiding it gives focus back to the app you were in.
+- **No native full screen** (`toggleFullScreen` does nothing): it would
+  move the window, and so the floating lyrics, into a Space of its own.
 - **The window starts hidden** until Dart shows it
   (`MainFlutterWindow.swift`, window_manager's `hiddenWindowAtLaunch`),
   so a start at sign-in stays in the menu bar.
 - **Start at sign-in** is a LaunchAgent Tilawa writes itself
-  (launch_at_startup has no native side on macOS). It needs Tilawa in
-  Applications, not run from the disk image.
+  (`~/Library/LaunchAgents/com.kiritex.tilawa.plist`, opening the app
+  with `--autostart`); launch_at_startup has no native side on macOS.
+  - It refuses to register while Tilawa runs from the disk image or a
+    quarantined download (the path would vanish).
+  - Turning it off in System Settings → General → Login Items isn't
+    reflected in Tilawa's switch.
 - **Floating lyrics:**
   - see-through (the Flutter view's background is clear);
   - on every Space and over other apps' full screen. macOS only allows
@@ -63,46 +70,43 @@ sign and ship: [release-macos.md](release-macos.md).
     `MainFlutterWindow.swift`). They sit at the screen-saver level, as
     Apple advises for this: the usual floating level is below a
     full-screen app, so they also cover other apps' menus;
+  - they blink when switching Spaces: macOS hides them for the slide and
+    shows them on the new Space (accepted by the owner);
   - shown without taking focus (a `tilawa/window` channel in
     `MainFlutterWindow.swift`; window_manager's `show` always activates
-    the app).
+    the app);
+  - their toolbar appears on hover even when another app is active.
 - **Menu bar:** a click opens the menu, as on every Mac. Shortcuts read
   ⌃⌥⇧⌘.
+- **Global hotkeys** (Carbon) need no Accessibility permission.
+  - Play/Pause defaults to ⌃⌥P, not ⌃⌥Space, which is macOS's "next
+    input source" shortcut when two keyboard layouts are on (typical
+    with Arabic + English).
+  - Chords using only ⌥ and/or ⇧ may be refused by macOS 15.0–15.1.
 - **Media keys and Control Center:** the `NowPlaying` class in
   `MainFlutterWindow.swift` (MediaPlayer framework) talks to Dart on the
   `tilawa/now_playing` channel.
 - **Quitting** with ⌘Q, Dock → Quit or logging out saves what the menu's
   Quit saves (an `AppLifecycleListener` in `DesktopWiring`).
-- **First run on a Mac, check:**
-  - the window and the theme;
-  - the menu-bar icon and menu;
-  - media keys and Control Center;
-  - the floating lyrics: see-through, over a full-screen video, no focus
-    taken;
-  - start at login, from /Applications;
-  - the global hotkeys.
+- **Not done yet:**
+  - the menu-bar icon is the full-colour app tile; a monochrome
+    "template" image would adapt to light and dark menu bars;
+  - Control Center shows title and reciter, not progress;
+  - `hotkey_manager_macos` force-unwraps the key code, so a saved
+    shortcut on a key it doesn't know (some ISO/JIS keys) would crash at
+    launch (not reproduced);
+  - the animated background redraws every frame even when paused, which
+    shows on a Hackintosh's integrated GPU.
 
 ## Linux notes
 
 First run on CachyOS (KDE Plasma, Wayland) on 2026-10-25; reviewed the
-same day. `installer/build_linux.sh` and `installer/linux/install.sh` list
-the packages per distro.
+same day. Packages to build and to run, per distro, and installing:
+[setup.md](setup.md#linux).
 
-- **Packages.**
-  - To build: `clang cmake ninja pkgconf gtk3 mpv libayatana-appindicator
-    libkeybinder3` on Arch / CachyOS. Debian/Ubuntu names: `clang cmake
-    ninja-build pkg-config libgtk-3-dev libmpv-dev
-    libayatana-appindicator3-dev libkeybinder-3.0-dev`.
-  - To run: `mpv libayatana-appindicator libkeybinder3` on Arch, `libmpv2
-    libayatana-appindicator3-1 libkeybinder-3.0-0` on Debian/Ubuntu.
-  - `install.sh` warns about missing libraries. Without libmpv the app
-    shows a "couldn't start" window naming the package, rather than
-    running invisibly.
-- **Same Flutter on every machine.** `pubspec.lock` records package
-  versions that come with the Flutter SDK (`meta`, `test_api`,
-  `vector_math`…). With different Flutter versions on Windows and Linux,
-  each machine rewrites them. Check out the same release on both
-  (`cd ~/flutter && git checkout 3.44.8`).
+- **Without libmpv** the app shows a "couldn't start" window naming the
+  package, rather than running invisibly.
+- **Same Flutter on every machine:** see [setup.md](setup.md#on-every-machine).
 - **X11 by default.** The runner sets `GDK_BACKEND=x11,wayland` when an X
   display exists (XWayland included), because Wayland doesn't let an app
   position its own windows, keep them above others or grab keys.
@@ -152,9 +156,9 @@ the packages per distro.
   (Tilawa's own code, not launch_at_startup's). An entry switched off by
   the desktop's settings (`Hidden=true`) counts as off and is left alone.
 - **Installing:** `install.sh` copies beside the old install and swaps it
-  in, so updating while Tilawa runs is safe (it keeps the old files until
-  it quits). The launcher is `com.kiritex.tilawa.desktop`, named after the
-  app id, which KDE uses to match the window to it.
+  in, so updating while Tilawa runs is safe. The launcher is
+  `com.kiritex.tilawa.desktop`, named after the app id, which KDE uses to
+  match the window to it.
 - **Media keys:** Tilawa registers as an MPRIS player
   (`org.mpris.MediaPlayer2.tilawa`) on the session bus. It's pure Dart (the
   `dbus` package), and works with the desktop's media applet, the media

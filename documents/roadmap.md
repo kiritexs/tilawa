@@ -19,8 +19,9 @@
   - the installer;
   - media keys and the Windows media flyout.
 
-- **macOS and Linux builds** (folders added 2026-10-16): run each once
-  on a real machine; see [platforms.md](platforms.md).
+- **macOS and Linux builds:** both run on real machines (Linux
+  2026-10-25, macOS 2026-10-26). What's left per system is in
+  [platforms.md](platforms.md); how to build them, in [setup.md](setup.md).
 
 - **The Huda font** ([fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md)):
   phases 1 and 2 done 2026-10-19 (King Fahd text, marks kept whole,

@@ -50,39 +50,21 @@ moment the reciter voices it.
 ## Install and run
 
 Tilawa is made for **Windows**, and also builds for **macOS** and
-**Linux** (see [what differs](documents/platforms.md)).
+**Linux**. **Every setup step is in
+[documents/setup.md](documents/setup.md):** the tools to install, running
+from source, building the installers, signing for macOS, and what users
+do to install. What differs per system:
+[documents/platforms.md](documents/platforms.md).
 
-### Windows
+In short, after `flutter pub get`:
 
-- **Installer:** run `installer\build.ps1` (needs
-  [Inno Setup 6](https://jrsoftware.org/isinfo.php)). It makes
-  `installer\Output\Tilawa-Setup-<version>.exe`, a per-user installer
-  that needs no admin rights.
-- **From source:** you need the
-  [Flutter SDK](https://docs.flutter.dev/get-started/install/windows/desktop)
-  (3.41 or newer, with the Visual Studio C++ workload) and
-  [Rust](https://rustup.rs) (`winget install Rustlang.Rustup`, then
-  `rustup default stable`). The Windows media-controls package compiles
-  Rust during the build.
+| System | Run from source | Build the installer |
+|---|---|---|
+| Windows (needs Rust; Inno Setup for the installer) | `flutter run -d windows` | `installer\build.ps1` |
+| macOS (needs Xcode, CocoaPods) | `flutter run -d macos` | `bash installer/build_macos.sh` |
+| Linux (needs the packages in setup.md) | `flutter run -d linux` | `bash installer/build_linux.sh` |
 
-```powershell
-flutter pub get
-flutter run -d windows
-```
-
-### macOS
-
-You need a Mac with Xcode, CocoaPods and the Flutter SDK. Rust isn't
-needed. Signing and shipping:
-[documents/release-macos.md](documents/release-macos.md).
-
-```bash
-flutter pub get
-flutter run -d macos
-bash installer/build_macos.sh      # → installer/Output/Tilawa-<version>.dmg
-```
-
-**Opening the downloaded app the first time:**
+**Opening the downloaded Mac app the first time:**
 1. Drag Tilawa to Applications and open it. macOS refuses, offering only
    "Move to Trash" or "Done". Choose **Done**.
 2. Open System Settings → Privacy & Security, scroll to Security, click
@@ -92,17 +74,7 @@ Tilawa isn't signed with a paid Apple developer ID, so macOS can't
 verify who made it. After this, it opens normally. The .dmg carries
 these steps in English and Arabic.
 
-### Linux
-
-```bash
-sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
-  libmpv-dev libayatana-appindicator3-dev libkeybinder-3.0-dev
-flutter pub get
-flutter run -d linux
-bash installer/build_linux.sh      # → installer/Output/tilawa-<version>-linux-x64.tar.gz
-```
-
-To install from the tarball, unpack it and run `./install.sh`
+**On Linux,** unpack the tarball and run `./install.sh`
 (`./install.sh --remove` uninstalls).
 
 ## Keys
@@ -134,7 +106,8 @@ H (memorise), L (floating lyrics), W (word meanings), R and M also work.
 | Use the floating lyrics, themes or fonts | [documents/ui/01-ui.md](documents/ui/01-ui.md) |
 | Memorise, set a sleep timer, show a translation, switch to Arabic, start with Windows | [documents/ui/02-features.md](documents/ui/02-features.md) |
 | Find my way around the code | [documents/architecture/01-architecture.md](documents/architecture/01-architecture.md) |
-| Run it on macOS or Linux, and what differs there | [documents/platforms.md](documents/platforms.md) |
+| Build it, make the installers, or install it on any system | [documents/setup.md](documents/setup.md) |
+| Know what differs on macOS or Linux | [documents/platforms.md](documents/platforms.md) |
 | See what's planned | [documents/roadmap.md](documents/roadmap.md) |
 | Report a bug or share timings I made | [CONTRIBUTING.md](CONTRIBUTING.md) |
 

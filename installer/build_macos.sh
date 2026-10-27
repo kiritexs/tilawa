@@ -7,7 +7,7 @@
 # Output: installer/Output/Tilawa-<version>.dmg (arm64 + x86_64)
 #
 # To ship it (Apple Developer Program, $99/year; see
-# documents/release-macos.md):
+# documents/setup.md):
 #   MACOS_SIGN_IDENTITY  "Developer ID Application: Name (TEAMID)", in the
 #                        keychain. Without it the build stays ad-hoc signed,
 #                        and on macOS 15+ a downloaded copy only opens via

@@ -11,8 +11,8 @@
 | [ui/01-ui.md](ui/01-ui.md) | Themes, fonts, layout, verse context, floating lyrics |
 | [ui/02-features.md](ui/02-features.md) | Memorisation, sleep timer, translation, Arabic interface, start with Windows, installer, media keys |
 | [fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md) | Why marks and waqf collided, how it was fixed (King Fahd text, the edited Tilawa Hafs font), and the font lab |
-| [platforms.md](platforms.md) | Windows, macOS, Linux: what works where, build notes |
-| [release-macos.md](release-macos.md) | Shipping for macOS: building the .dmg, the free route, signing and notarization, what users see |
+| [setup.md](setup.md) | **Every setup in one place:** tools, running from source, building the installers (Windows, macOS, Linux), macOS signing, installing |
+| [platforms.md](platforms.md) | Windows, macOS, Linux: what works where and what differs |
 | [roadmap.md](roadmap.md) | What's left before launch |
 | [archive/pause-sync/](archive/pause-sync/) | Removed pause-based sync code, kept as `.txt` |
 
