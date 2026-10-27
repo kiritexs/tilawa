@@ -2,8 +2,7 @@
 
 Written 2026-10-25 from Apple's and Homebrew's documentation. Mac builds
 are made and tested by the owner on their own Mac (a Hackintosh). The app
-was compiled once for macOS on 2026-10-25 (both architectures, no errors);
-it hasn't been run on a Mac yet.
+was first run there on 2026-10-26 (macOS 15 Sequoia).
 
 ## The two ways to ship
 
@@ -68,15 +67,20 @@ header.
 
 **If notarization is rejected,** `xcrun notarytool log <submission id>
 --keychain-profile tilawa` says why. Usually it's a library left
-unsigned. If the signed app won't load libmpv ("different Team ID"),
-add `com.apple.security.cs.disable-library-validation` to
-`macos/Runner/Release.entitlements`. That should not be needed, since
-every bundled framework is re-signed with our identity.
+unsigned. `Release.entitlements` turns off library validation for the
+free (ad-hoc) builds; once every release is signed with our identity it
+can be removed.
 
-## What the app does on macOS (checked in code, not yet on a Mac)
+## What the app does on macOS
 
 - **Not sandboxed.** That is allowed outside the App Store, and needed:
   the sandbox would block the LaunchAgent and the STT timings folder.
+- **Hardened runtime** in release builds, signed or not, with audio
+  input turned off (`Release.entitlements`). Without it macOS asked for
+  the microphone on the owner's Mac (2026-10-27): libmpv's CoreAudio
+  output opens the output device, and macOS asks whenever an app opens a
+  device that also has an input (a headset, some built-in audio), even
+  only to play. Tilawa never records.
 - **Start at login:** a LaunchAgent at
   `~/Library/LaunchAgents/com.kiritex.tilawa.plist`. It opens the app
   with `--autostart`, so it stays in the menu bar.
@@ -113,10 +117,6 @@ every bundled framework is re-signed with our identity.
 - **Hotkey crash risk:** `hotkey_manager_macos` force-unwraps the key
   code, so a saved shortcut on a key it doesn't know (some ISO/JIS keys)
   would crash at launch. Not reproduced.
-- **Microphone prompt (seen on the owner's Mac, 2026-10-27):** macOS
-  asked to let Tilawa use the microphone. Tilawa's own code and plugins
-  never open an input. The likely cause is libmpv's CoreAudio output:
-  macOS shows that prompt whenever an app opens an audio device that also
-  has inputs (a headset, many built-in codecs), even for playback only.
-  Denying it should not affect playback. Not verified in mpv's source.
+- **Floating lyrics blink when switching Spaces:** macOS hides them for
+  the slide and shows them on the new Space. Accepted by the owner.
 - **A first run on the Mac,** with the checklist in `platforms.md`.
