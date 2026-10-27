@@ -113,4 +113,10 @@ every bundled framework is re-signed with our identity.
 - **Hotkey crash risk:** `hotkey_manager_macos` force-unwraps the key
   code, so a saved shortcut on a key it doesn't know (some ISO/JIS keys)
   would crash at launch. Not reproduced.
+- **Microphone prompt (seen on the owner's Mac, 2026-10-27):** macOS
+  asked to let Tilawa use the microphone. Tilawa's own code and plugins
+  never open an input. The likely cause is libmpv's CoreAudio output:
+  macOS shows that prompt whenever an app opens an audio device that also
+  has inputs (a headset, many built-in codecs), even for playback only.
+  Denying it should not affect playback. Not verified in mpv's source.
 - **A first run on the Mac,** with the checklist in `platforms.md`.

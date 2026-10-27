@@ -61,7 +61,9 @@ sign and ship: [release-macos.md](release-macos.md).
     that for an app without a Dock icon, so Tilawa's Dock icon is hidden
     while the lyrics are on and comes back when they're off (after about
     two seconds: Electron's workaround for a macOS Dock bug, in
-    `MainFlutterWindow.swift`);
+    `MainFlutterWindow.swift`). They sit at the screen-saver level, as
+    Apple advises for this: the usual floating level is below a
+    full-screen app, so they also cover other apps' menus;
   - shown without taking focus (a `tilawa/window` channel in
     `MainFlutterWindow.swift`; window_manager's `show` always activates
     the app).
