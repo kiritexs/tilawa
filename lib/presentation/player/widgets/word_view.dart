@@ -66,24 +66,28 @@ class WordView extends StatelessWidget {
     Widget txt(TextStyle st) => Text(text, style: st);
 
     final body = active
-        ? ValueListenableBuilder<double>(
-            valueListenable: progress,
-            builder: (_, p, child) => ShaderMask(
-              blendMode: BlendMode.srcIn,
-              shaderCallback: (r) => LinearGradient(
-                begin: Alignment.centerRight, // Arabic reads right to left
-                end: Alignment.centerLeft,
-                colors: [
-                  colors.wordActive,
-                  colors.wordActive,
-                  colors.wordUpcoming,
-                  colors.wordUpcoming,
-                ],
-                stops: [0, p, math.min(1, p + 0.18), 1],
-              ).createShader(r),
-              child: child,
+        // The sweep changes on every update: its own layer, so the rest of
+        // the verse isn't repainted with it.
+        ? RepaintBoundary(
+            child: ValueListenableBuilder<double>(
+              valueListenable: progress,
+              builder: (_, p, child) => ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (r) => LinearGradient(
+                  begin: Alignment.centerRight, // Arabic reads right to left
+                  end: Alignment.centerLeft,
+                  colors: [
+                    colors.wordActive,
+                    colors.wordActive,
+                    colors.wordUpcoming,
+                    colors.wordUpcoming,
+                  ],
+                  stops: [0, p, math.min(1, p + 0.18), 1],
+                ).createShader(r),
+                child: child,
+              ),
+              child: txt(style.copyWith(color: colors.wordActive)),
             ),
-            child: txt(style.copyWith(color: colors.wordActive)),
           )
         : TweenAnimationBuilder<Color?>(
             tween: ColorTween(

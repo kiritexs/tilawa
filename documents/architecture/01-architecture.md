@@ -100,9 +100,15 @@ tool/   dev probes: resolve_probe (which source a reciter/surah uses),
 - **Settings are the source of truth for the window.** Mini/full and
   always-on-top are settings; `DesktopWiring` makes the window follow.
 - **One frame clock.** `PlaybackClock` extrapolates the engine's ~150 ms
-  position reports with a stopwatch; `PlaybackTime` runs the single ticker
+  position reports with a stopwatch; `PlaybackTime` runs the single clock
   (only while playing and visible). The verse stage rebuilds only when the
-  spoken *word* changes; the sweep inside a word is a separate listenable.
+  spoken *word* changes; the sweep inside a word is a separate listenable,
+  on its own layer.
+- **At most 60 frames a second.** Every update redraws the whole window,
+  so continuous motion goes through `PacedFrames` (widgets/common), not a
+  `Ticker`, which runs at the screen's rate (120 Hz on the owner's
+  screen). The sweep updates up to 60 times a second; the aurora 30 while
+  reciting and 15 when paused.
 - **`AudioEngine` is an interface** because the controller is tested
   against a fake. Nothing else got an interface it didn't need.
 - **media_kit (libmpv)** for audio: streams with range requests, so seeking
