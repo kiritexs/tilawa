@@ -24,6 +24,7 @@ class AppSettings {
     this.overlayScreen = '',
     this.overlayFrame = const [],
     this.overlayLocked = false,
+    this.unlockOnHover = true,
     this.overlayTextScale = 1.0,
     this.overlayTextColor = 0xFFFFFFFF,
     this.overlayPlateColor = 0xFF0B0C12,
@@ -81,6 +82,11 @@ class AppSettings {
   /// Reopen the floating lyrics click-through (locked) or movable.
   final bool overlayLocked;
 
+  /// Locked floating views (lyrics, mini) show their controls, the lock
+  /// closed, when the cursor rests where they were. Off: nothing shows
+  /// and every click passes through; the hotkey and the tray unlock.
+  final bool unlockOnHover;
+
   /// Floating lyrics only: text size multiplier, text colour and the
   /// plate behind it (ARGB ints; opacity 0 = no plate, just outlined
   /// text).
@@ -124,6 +130,7 @@ class AppSettings {
     String? overlayScreen,
     List<double>? overlayFrame,
     bool? overlayLocked,
+    bool? unlockOnHover,
     double? overlayTextScale,
     int? overlayTextColor,
     int? overlayPlateColor,
@@ -153,6 +160,7 @@ class AppSettings {
     overlayScreen: overlayScreen ?? this.overlayScreen,
     overlayFrame: overlayFrame ?? this.overlayFrame,
     overlayLocked: overlayLocked ?? this.overlayLocked,
+    unlockOnHover: unlockOnHover ?? this.unlockOnHover,
     overlayTextScale: overlayTextScale ?? this.overlayTextScale,
     overlayTextColor: overlayTextColor ?? this.overlayTextColor,
     overlayPlateColor: overlayPlateColor ?? this.overlayPlateColor,

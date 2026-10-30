@@ -104,6 +104,7 @@ void main() {
             overlayScreen: 'monitor-2',
             overlayFrame: [10, 20, 640, 150],
             overlayLocked: true,
+            unlockOnHover: false,
             overlayTextColor: 0xFFFFD68C,
             overlayPlateOpacity: 0.3,
           ).copyWith(
@@ -119,6 +120,7 @@ void main() {
       expect(back.overlayScreen, 'monitor-2');
       expect(back.overlayFrame, [10, 20, 640, 150]);
       expect(back.overlayLocked, isTrue);
+      expect(back.unlockOnHover, isFalse);
       expect(back.overlayTextColor, 0xFFFFD68C);
       expect(back.overlayPlateOpacity, 0.3);
       expect(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/presentation/player/providers/player_actions.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 
 /// The way back from a locked floating view (the lyrics or the mini view):
@@ -45,16 +46,30 @@ class _UnlockCornerState extends ConsumerState<UnlockCorner> {
     super.dispose();
   }
 
+  /// Whether a lock is still on. Only then may this touch the window's
+  /// clicks: closing the lyrics from their toolbar grows the window back
+  /// to the full player while this is still on screen, and it took the
+  /// cursor's leaving for a reason to lock the full window again.
+  bool get _lockOn {
+    final overlay = ref.read(overlayProvider);
+    return overlay == OverlayMode.locked ||
+        (overlay == OverlayMode.off && ref.read(miniLockProvider));
+  }
+
   Future<void> _check() async {
     final window = ref.read(windowServiceProvider);
     final box = context.findRenderObject() as RenderBox?;
     if (_asking || !window.visible.value || box == null || !box.hasSize) {
       return;
     }
+    if (!_lockOn) {
+      _poll?.cancel();
+      return;
+    }
     _asking = true;
     try {
       final cursor = await window.cursorInWindow();
-      if (!mounted) return;
+      if (!mounted || !_lockOn) return;
       final zone = (box.localToGlobal(Offset.zero) & box.size).inflate(_slack);
       final near = zone.contains(cursor);
       if (near == _near) return;

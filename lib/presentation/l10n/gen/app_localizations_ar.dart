@@ -400,6 +400,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trayQuit => 'إنهاء';
 
   @override
+  String get settingsOverlayLocked => 'مقفلة: تمرير النقرات عبرها';
+
+  @override
+  String get settingsUnlockOnHover => 'زر فتح القفل عند المرور';
+
+  @override
   String get overlayLocked => 'مقفلة';
 
   @override
