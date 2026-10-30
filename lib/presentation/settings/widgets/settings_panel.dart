@@ -7,6 +7,7 @@ import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/player/providers/player_actions.dart';
+import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/settings/widgets/font_picker.dart';
 import 'package:tilawa/presentation/settings/widgets/theme_picker.dart';
@@ -239,6 +240,22 @@ class SettingsPanel extends ConsumerWidget {
             display: '${(s.overlayPlateOpacity * 100).round()}%',
             onChanged: (v) =>
                 settings.update((x) => x.copyWith(overlayPlateOpacity: v)),
+          ),
+          // How the lyrics open: Settings shares the lyrics' window, so it
+          // can't be open while they are (the shortcut and tray unlock).
+          _SwitchRow(
+            label: ref.read(windowServiceProvider).canClickThrough
+                ? l.settingsOverlayLocked
+                : l.overlayLockInPlace,
+            value: s.overlayLocked,
+            onChanged: (v) =>
+                settings.update((x) => x.copyWith(overlayLocked: v)),
+          ),
+          _SwitchRow(
+            label: l.settingsUnlockOnHover,
+            value: s.unlockOnHover,
+            onChanged: (v) =>
+                settings.update((x) => x.copyWith(unlockOnHover: v)),
           ),
           const SizedBox(height: AppSpace.xl),
           Center(

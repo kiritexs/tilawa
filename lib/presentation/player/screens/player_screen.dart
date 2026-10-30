@@ -225,6 +225,9 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
     // Locked, clicks pass through: no controls, no dragging. A locked
     // window gets no mouse-out, so a hover from before locking is dropped.
     final locked = ref.watch(miniLockProvider);
+    final hoverUnlock = ref.watch(
+      settingsProvider.select((s) => s.unlockOnHover),
+    );
     final hover = _hover && !locked;
     return ClipRect(
       child: MouseRegion(
@@ -256,7 +259,7 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
               ),
               // Locked: the top bar's lock button, closed, in its place
               // (before the close button), when the cursor rests there.
-              if (locked)
+              if (locked && hoverUnlock)
                 PositionedDirectional(
                   top: 2,
                   end: AppSpace.xs + 30,

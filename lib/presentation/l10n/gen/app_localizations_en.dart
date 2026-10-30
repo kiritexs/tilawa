@@ -390,6 +390,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trayQuit => 'Quit';
 
   @override
+  String get settingsOverlayLocked => 'Locked: clicks pass through';
+
+  @override
+  String get settingsUnlockOnHover => 'Unlock button on hover';
+
+  @override
   String get overlayLocked => 'Locked';
 
   @override

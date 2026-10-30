@@ -529,6 +529,14 @@
   "@trayQuit": {
     "description": "Tray menu item: quit the app."
   },
+  "settingsOverlayLocked": "Locked: clicks pass through",
+  "@settingsOverlayLocked": {
+    "description": "Settings switch, Floating lyrics section: open the floating lyrics locked, so clicks pass through to the apps below."
+  },
+  "settingsUnlockOnHover": "Unlock button on hover",
+  "@settingsUnlockOnHover": {
+    "description": "Settings switch, Floating lyrics section: when locked floating lyrics or mini view show their controls (with a closed lock to click) as the cursor rests on their corner. Off: nothing shows, unlock with the shortcut or the tray."
+  },
   "overlayLocked": "Locked",
   "@overlayLocked": {
     "description": "Label in the toolbar of the locked floating lyrics (shown when the cursor rests on its corner), in place of 'Drag to move'."

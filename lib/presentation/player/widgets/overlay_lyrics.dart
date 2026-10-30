@@ -62,6 +62,7 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
           s.overlayTextColor,
           s.overlayPlateColor,
           s.overlayPlateOpacity,
+          s.unlockOnHover,
         ),
       ),
     );
@@ -124,9 +125,11 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
                           // when the cursor rests on it.
                           child: unlocked
                               ? _Reveal(show: showBar, child: const _Toolbar())
-                              : const UnlockCorner(
+                              : st.$5
+                              ? const UnlockCorner(
                                   child: _Toolbar(locked: true),
-                                ),
+                                )
+                              : const SizedBox.shrink(),
                         ),
                         Positioned(
                           right: 2,
