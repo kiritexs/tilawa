@@ -734,6 +734,18 @@ abstract class AppLocalizations {
   /// **'Quit'**
   String get trayQuit;
 
+  /// Settings switch, Floating lyrics section: open the floating lyrics locked, so clicks pass through to the apps below.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked: clicks pass through'**
+  String get settingsOverlayLocked;
+
+  /// Settings switch, Floating lyrics section: when locked floating lyrics or mini view show their controls (with a closed lock to click) as the cursor rests on their corner. Off: nothing shows, unlock with the shortcut or the tray.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock button on hover'**
+  String get settingsUnlockOnHover;
+
   /// Label in the toolbar of the locked floating lyrics (shown when the cursor rests on its corner), in place of 'Drag to move'.
   ///
   /// In en, this message translates to:

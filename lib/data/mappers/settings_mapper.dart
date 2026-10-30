@@ -25,6 +25,7 @@ extension SettingsDtoMapper on SettingsDto {
       overlayScreen: overlayScreen ?? d.overlayScreen,
       overlayFrame: _frame(overlayFrame),
       overlayLocked: overlayLocked ?? d.overlayLocked,
+      unlockOnHover: unlockOnHover ?? d.unlockOnHover,
       overlayTextScale: (overlayTextScale ?? d.overlayTextScale).clamp(
         0.6,
         2.0,
@@ -94,6 +95,7 @@ extension AppSettingsMapper on AppSettings {
     'overlayScreen': overlayScreen,
     'overlayFrame': overlayFrame,
     'overlayLocked': overlayLocked,
+    'unlockOnHover': unlockOnHover,
     'overlayTextScale': overlayTextScale,
     'overlayTextColor': overlayTextColor,
     'translationId': translationId,

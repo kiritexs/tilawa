@@ -24,6 +24,7 @@ class SettingsDto {
   String? get overlayScreen => _get<String>('overlayScreen');
   List<dynamic>? get overlayFrame => _get<List<dynamic>>('overlayFrame');
   bool? get overlayLocked => _get<bool>('overlayLocked');
+  bool? get unlockOnHover => _get<bool>('unlockOnHover');
   double? get overlayTextScale => _get<num>('overlayTextScale')?.toDouble();
   int? get overlayTextColor => _get<int>('overlayTextColor');
   int? get overlayPlateColor => _get<int>('overlayPlateColor');
