@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/domain/entities/player_action.dart';
+import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/library/widgets/reciter_picker_panel.dart';
 import 'package:tilawa/presentation/library/widgets/surah_picker_panel.dart';
 import 'package:tilawa/presentation/library/widgets/verse_picker_panel.dart';
@@ -26,6 +27,7 @@ import 'package:tilawa/presentation/player/widgets/window_bar.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/settings/widgets/settings_panel.dart';
+import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 import 'package:tilawa/presentation/widgets/common/resize_grips.dart';
 
 class PlayerScreen extends ConsumerWidget {
@@ -252,12 +254,21 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
                   child: const WindowBar(compact: true),
                 ),
               ),
+              // Locked: the top bar's lock button, closed, in its place
+              // (before the close button), when the cursor rests there.
               if (locked)
                 PositionedDirectional(
-                  top: 3,
-                  end: AppSpace.xs,
+                  top: 2,
+                  end: AppSpace.xs + 30,
                   child: UnlockCorner(
-                    onUnlock: ref.read(miniLockProvider.notifier).unlock,
+                    child: GlassIconButton(
+                      icon: Icons.lock_rounded,
+                      iconSize: 15,
+                      size: 30,
+                      active: true,
+                      tooltip: context.l10n.unlockView,
+                      onTap: ref.read(miniLockProvider.notifier).unlock,
+                    ),
                   ),
                 ),
               Positioned(

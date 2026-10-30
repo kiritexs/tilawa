@@ -106,6 +106,7 @@
   "trayMiniView": "العرض المصغّر",
   "trayAlwaysOnTop": "دائمًا في المقدمة",
   "trayQuit": "إنهاء",
+  "overlayLocked": "مقفلة",
   "overlayDragToMove": "اسحب للتحريك",
   "overlayLockWithKey": "قفل: تمرير النقرات عبر النافذة ({chord} لفتحها)",
   "overlayLockFromTray": "قفل: تمرير النقرات عبر النافذة (افتحها من علبة النظام)",

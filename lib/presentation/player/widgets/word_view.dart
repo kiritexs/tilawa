@@ -93,29 +93,54 @@ class WordView extends StatelessWidget {
     // the swept word would be tinted by its gradient mask.
     final outline = WordOutline.of(context);
 
+    // Room around the word for marks drawn outside its box, like a pause
+    // sign above its end: the sweep's mask covers only the box it's given,
+    // and ink outside it kept the full colour, a lit sign over a dim word.
+    final room = fontSize * 0.7;
     final body = active
-        // The sweep changes on every update: its own layer, so the rest of
-        // the verse isn't repainted with it.
-        ? RepaintBoundary(
-            child: ValueListenableBuilder<double>(
-              valueListenable: progress,
-              builder: (_, p, child) => ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.centerRight, // Arabic reads right to left
-                  end: Alignment.centerLeft,
-                  colors: [
-                    colors.wordActive,
-                    colors.wordActive,
-                    colors.wordUpcoming,
-                    colors.wordUpcoming,
-                  ],
-                  stops: [0, p, math.min(1, p + 0.18), 1],
-                ).createShader(r),
-                child: child,
+        // Sized by the word; the sweep spreads past it into the room. Its
+        // own layer, so the rest of the verse isn't repainted with it.
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: [
+              hidden(),
+              Positioned(
+                left: -room,
+                top: -room,
+                right: -room,
+                bottom: -room,
+                child: RepaintBoundary(
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: progress,
+                    builder: (_, p, child) => ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      // Spans the word itself; the room on either side
+                      // takes the colour at that end.
+                      shaderCallback: (r) => LinearGradient(
+                        begin: Alignment.centerRight, // read right to left
+                        end: Alignment.centerLeft,
+                        colors: [
+                          colors.wordActive,
+                          colors.wordActive,
+                          colors.wordUpcoming,
+                          colors.wordUpcoming,
+                        ],
+                        stops: [0, p, math.min(1, p + 0.18), 1],
+                      ).createShader(r.deflate(room)),
+                      child: child,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(room),
+                      child: Text(
+                        text,
+                        style: style.copyWith(color: colors.wordActive),
+                        softWrap: false,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              child: txt(style.copyWith(color: colors.wordActive)),
-            ),
+            ],
           )
         // Drawn by the past or upcoming copy.
         : hidden();

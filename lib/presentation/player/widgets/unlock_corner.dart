@@ -2,23 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:tilawa/core/theme/app_theme.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
-import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
-import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 
 /// The way back from a locked floating view (the lyrics or the mini view):
-/// a small lock that fades in while the cursor rests on it, where the lock
-/// button was. Invisible otherwise.
+/// [child], the view's own controls as they were before locking (with the
+/// lock now closed), fades in while the cursor rests on it. Invisible
+/// otherwise.
 ///
 /// A locked window lets clicks through and gets no mouse events at all, so
 /// this asks for the cursor's position a few times a second, and the
 /// window takes clicks again only while the cursor is on the lock.
 class UnlockCorner extends ConsumerStatefulWidget {
-  const UnlockCorner({super.key, required this.onUnlock});
+  const UnlockCorner({super.key, required this.child});
 
-  final VoidCallback onUnlock;
+  final Widget child;
 
   @override
   ConsumerState<UnlockCorner> createState() => _UnlockCornerState();
@@ -75,27 +73,7 @@ class _UnlockCornerState extends ConsumerState<UnlockCorner> {
     child: AnimatedOpacity(
       opacity: _near ? 1 : 0,
       duration: AppMotion.fast,
-      // Its own dark pill, so it reads over any text colour and plate.
-      child: Theme(
-        data: AppTheme.of(TilawaColors.night),
-        child: Builder(
-          builder: (context) => DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.colors.tooltip,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(color: context.colors.stroke),
-            ),
-            child: GlassIconButton(
-              icon: Icons.lock_rounded,
-              size: 28,
-              iconSize: 15,
-              active: true,
-              tooltip: context.l10n.unlockView,
-              onTap: widget.onUnlock,
-            ),
-          ),
-        ),
-      ),
+      child: widget.child,
     ),
   );
 }
