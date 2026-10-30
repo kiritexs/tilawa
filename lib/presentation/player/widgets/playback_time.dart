@@ -1,15 +1,20 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/widgets/common/paced_frames.dart';
 
-/// The one per-frame clock for the whole screen. It publishes the playback
-/// position on screen refreshes, at most 60 times a second
-/// ([PacedFrames]); the word sweep and the progress bar listen to it
-/// instead of each running their own. It only runs while audio plays and
+/// The one per-frame clock for the whole screen. A single ticker publishes
+/// the playback position; the word sweep and the progress bar listen to it
+/// instead of each running their own. It only ticks while audio plays and
 /// the window is visible, so a paused or hidden Tilawa costs nothing.
+///
+/// A [Ticker], at the screen's rate. Capping it at 60 with [PacedFrames]
+/// was tried (2026-10-30) and dropped: Windows slows the timers of an app
+/// that isn't in front, as the floating lyrics usually aren't, and the
+/// sweep fell to 2 frames a second. Each frame is cheap instead (WordView).
 class PlaybackTime extends ConsumerStatefulWidget {
   const PlaybackTime({super.key, required this.child});
 
@@ -22,9 +27,10 @@ class PlaybackTime extends ConsumerStatefulWidget {
   ConsumerState<PlaybackTime> createState() => _PlaybackTimeState();
 }
 
-class _PlaybackTimeState extends ConsumerState<PlaybackTime> {
+class _PlaybackTimeState extends ConsumerState<PlaybackTime>
+    with SingleTickerProviderStateMixin {
   final _ms = ValueNotifier<int>(0);
-  late final _frames = PacedFrames((_) => _publish());
+  late final Ticker _ticker = createTicker((_) => _publish());
   late final ValueListenable<bool> _visible;
 
   void _publish() => _ms.value = ref.read(playerProvider.notifier).clock.ms;
@@ -32,8 +38,8 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime> {
   void _sync() {
     final p = ref.read(playerProvider);
     final run = p.playing && !p.buffering && _visible.value;
-    if (run && !_frames.isActive) _frames.start();
-    if (!run && _frames.isActive) _frames.stop();
+    if (run && !_ticker.isActive) _ticker.start();
+    if (!run && _ticker.isActive) _ticker.stop();
     _publish();
   }
 
@@ -47,7 +53,7 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime> {
   @override
   void dispose() {
     _visible.removeListener(_sync);
-    _frames.stop();
+    _ticker.dispose();
     _ms.dispose();
     super.dispose();
   }
