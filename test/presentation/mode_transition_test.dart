@@ -21,7 +21,7 @@ void main() {
     }
   });
 
-  /// Pumps frames until [run] completes (the move takes ~0.7 s).
+  /// Pumps frames until [run] completes (the fade takes ~0.3 s).
   Future<void> settle(WidgetTester tester, Future<void> run) async {
     var done = false;
     run.then((_) => done = true);
