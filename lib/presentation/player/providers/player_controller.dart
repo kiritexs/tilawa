@@ -55,6 +55,13 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
   bool _holding = false;
   int _holdFrom = 0;
 
+  /// The current recording has opened (its length is known).
+  bool _opened = false;
+
+  /// The stream broke while paused: a server dropping an idle connection,
+  /// not a recording that failed. Playing again reopens it where it was.
+  bool _reopen = false;
+
   /// Holds (or releases) the clock for a new recording, and lets the UI
   /// show that the listener is waiting for sound.
   set _hold(bool v) {
@@ -101,6 +108,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
         state = state.copyWith(buffering: b);
       }),
       e.duration.listen((d) {
+        if (d > Duration.zero) _opened = true;
         state = state.copyWith(duration: d);
         // The first length the player reports can be a bitrate estimate it
         // corrects a moment later; judge the timeline on the settled one.
@@ -202,6 +210,8 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
         ..sync(startMs)
         ..running = false;
       _holdFrom = startMs;
+      _opened = false;
+      _reopen = false;
       await _engine.open(
         rec.audioUrl,
         start: Duration(milliseconds: startMs),
@@ -269,7 +279,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     if (idx > 0 && clock.ms < 1500) {
       unawaited(
         _seekMs(rough.timings[idx].fromMs).then((_) {
-          if (w.play && w.gen == _loadGen) _engine.play();
+          if (w.play && w.gen == _loadGen) _play();
         }),
       );
     }
@@ -281,6 +291,12 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
   void _onAudioError(String message) {
     if (kDebugMode) debugPrint('[audio] $message');
     if (_engine.isPlaying && !_holding) return;
+    // Paused on a recording that had opened: the server let the idle
+    // stream go. Not worth an error screen; play reopens it.
+    if (!_engine.isPlaying && _opened && !state.loading) {
+      _reopen = true;
+      return;
+    }
     _hold = false;
     clock.running = false;
     state = state.copyWith(
@@ -357,7 +373,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     if (ref.read(sleepProvider.notifier).takeSurahEnd()) return;
     if (_s.repeat == LoopMode.surah) {
       await _seekMs(0);
-      await _engine.play();
+      await _play();
     } else if (_s.autoAdvance && state.surah < 114) {
       _advancing = true;
       await load(state.surah + 1);
@@ -373,7 +389,26 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
 
   Future<void> togglePlay() async {
     if (state.problem != null && !state.ready) return retry();
-    if (state.ready) await _engine.playOrPause();
+    if (!state.ready) return;
+    if (_reopen && !state.playing) return _play();
+    await _engine.playOrPause();
+  }
+
+  /// Plays on; after a stream lost while paused, from a fresh one at the
+  /// same moment, the lit word waiting for the sound.
+  @override
+  Future<void> _play() async {
+    final rec = state.recitation;
+    if (!_reopen || rec == null) return _engine.play();
+    _reopen = false;
+    _opened = false;
+    _hold = true;
+    _holdFrom = clock.ms;
+    await _engine.open(
+      rec.audioUrl,
+      start: Duration(milliseconds: clock.ms),
+      play: true,
+    );
   }
 
   Future<void> seekToVerse(int index, {bool play = false}) async {
@@ -384,14 +419,14 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       // We don't know where this verse is in the audio: move the text only.
       state = state.copyWith(verseIndex: i);
       _settings.update((s) => s.copyWith(verse: timings[i].verseNumber));
-      if (play && !state.playing) await _engine.play();
+      if (play && !state.playing) await _play();
       return;
     }
     if (_loopIndex != null) _loopIndex = i;
     _hifzFollow(timings[i].verseNumber);
     state = state.copyWith(verseIndex: i);
     await _seekMs(timings[i].fromMs);
-    if (play && !state.playing) await _engine.play();
+    if (play && !state.playing) await _play();
   }
 
   /// Jump to the moment a word is first spoken (click a word to hear it).
@@ -403,7 +438,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     if (_loopIndex != null) _loopIndex = verseIndex;
     _hifzFollow(t.verseNumber);
     await _seekMs(seg?.startMs ?? t.fromMs);
-    if (!state.playing) await _engine.play();
+    if (!state.playing) await _play();
   }
 
   Future<void> seekFraction(double f) async {

@@ -8,6 +8,7 @@ mixin _HifzPractice on Notifier<PlayerState> {
   SettingsController get _settings;
   bool get _following;
   Future<void> _seekMs(int ms);
+  Future<void> _play();
   set _loopIndex(int? index);
 
   /// The listener's turn to recite, and a short hold after each step so
@@ -43,7 +44,7 @@ mixin _HifzPractice on Notifier<PlayerState> {
       ..reset()
       ..start();
     await _seekMs(timings[i].fromMs);
-    if (!state.playing) await _engine.play();
+    if (!state.playing) await _play();
   }
 
   void stopHifz() {
@@ -120,7 +121,7 @@ mixin _HifzPractice on Notifier<PlayerState> {
         if (wait == Duration.zero) {
           // The next verse simply follows on; anything else is a jump.
           if (j != i + 1 || ended) unawaited(_seekMs(next.fromMs));
-          if (ended) unawaited(_engine.play());
+          if (ended) unawaited(_play());
         } else {
           unawaited(_engine.pause().then((_) => _seekMs(next.fromMs)));
           _hifzTurn?.cancel();
@@ -130,7 +131,7 @@ mixin _HifzPractice on Notifier<PlayerState> {
             _hifzHold
               ..reset()
               ..start();
-            _engine.play();
+            _play();
           });
         }
     }

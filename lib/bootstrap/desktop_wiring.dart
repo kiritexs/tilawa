@@ -412,16 +412,32 @@ class DesktopWiring {
     await _refreshTooltip();
   }
 
+  /// Looks done at once: the sound stops and the window and the tray icon
+  /// go first, then the rest shuts down out of sight. Closing the audio
+  /// engine or the system media controls could take a few seconds (the
+  /// window lingered meanwhile), so each step gets at most two.
   Future<void> _quit() async {
     _quitting = true;
     _exitListener?.dispose();
-    if (_overlayOn) await _saveOverlayPlacement();
-    await container.read(settingsProvider.notifier).flush();
-    await hotkeys.dispose();
-    await _tray.destroy();
-    await media.dispose();
-    await engine.dispose();
+    if (_overlayOn) await _bounded(_saveOverlayPlacement);
+    await _bounded(engine.pause);
+    await _bounded(window.hide);
+    await _bounded(_tray.destroy);
+    await _bounded(container.read(settingsProvider.notifier).flush);
+    await _bounded(hotkeys.dispose);
+    await _bounded(media.dispose);
+    await _bounded(engine.dispose);
     container.dispose();
     await window.destroy();
+  }
+
+  /// One shutdown step: at most two seconds, and a failure doesn't stop
+  /// the ones after it.
+  static Future<void> _bounded(Future<void> Function() step) async {
+    try {
+      await step().timeout(const Duration(seconds: 2));
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('[quit] $e');
+    }
   }
 }
