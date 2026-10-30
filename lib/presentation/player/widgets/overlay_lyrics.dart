@@ -120,12 +120,12 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
                         Positioned(
                           top: AppSpace.xs,
                           right: AppSpace.xs,
+                          // Locked, the same toolbar, its lock closed, shows
+                          // when the cursor rests on it.
                           child: unlocked
                               ? _Reveal(show: showBar, child: const _Toolbar())
-                              : UnlockCorner(
-                                  onUnlock: ref
-                                      .read(overlayProvider.notifier)
-                                      .toggleLock,
+                              : const UnlockCorner(
+                                  child: _Toolbar(locked: true),
                                 ),
                         ),
                         Positioned(
@@ -168,9 +168,12 @@ class _Reveal extends StatelessWidget {
 }
 
 /// Next screen · lock · close, on its own dark pill so it reads over any
-/// text colour and plate.
+/// text colour and plate. [locked]: the way back from the locked lyrics
+/// (see UnlockCorner), its lock closed.
 class _Toolbar extends ConsumerWidget {
-  const _Toolbar();
+  const _Toolbar({this.locked = false});
+
+  final bool locked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -192,7 +195,7 @@ class _Toolbar extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  l.overlayDragToMove,
+                  locked ? l.overlayLocked : l.overlayDragToMove,
                   style: AppTypography.ui(
                     11,
                     color: context.colors.textTertiary,
@@ -201,10 +204,13 @@ class _Toolbar extends ConsumerWidget {
                 const SizedBox(width: 4),
                 const _NextScreenButton(),
                 GlassIconButton(
-                  icon: Icons.lock_open_rounded,
+                  icon: locked ? Icons.lock_rounded : Icons.lock_open_rounded,
                   size: 28,
                   iconSize: 15,
-                  tooltip: !ref.read(windowServiceProvider).canClickThrough
+                  active: locked,
+                  tooltip: locked
+                      ? l.unlockView
+                      : !ref.read(windowServiceProvider).canClickThrough
                       ? l.overlayLockInPlace
                       : switch (boundChord(
                           ref.watch(

@@ -734,6 +734,12 @@ abstract class AppLocalizations {
   /// **'Quit'**
   String get trayQuit;
 
+  /// Label in the toolbar of the locked floating lyrics (shown when the cursor rests on its corner), in place of 'Drag to move'.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get overlayLocked;
+
   /// Hint in the floating lyrics toolbar.
   ///
   /// In en, this message translates to:

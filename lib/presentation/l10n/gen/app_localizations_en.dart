@@ -390,6 +390,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trayQuit => 'Quit';
 
   @override
+  String get overlayLocked => 'Locked';
+
+  @override
   String get overlayDragToMove => 'Drag to move';
 
   @override
