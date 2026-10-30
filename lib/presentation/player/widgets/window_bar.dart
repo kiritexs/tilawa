@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/domain/entities/player_action.dart';
 import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/providers/player_actions.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
+import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
 
@@ -163,6 +165,26 @@ class WindowBar extends ConsumerWidget {
                   onTap: () => ref
                       .read(panelProvider.notifier)
                       .open(PlayerPanel.settings),
+                ),
+              // The mini view's lock: clicks pass through it until it's
+              // unlocked from its corner (UnlockCorner), the tray or a key.
+              if (compact)
+                GlassIconButton(
+                  icon: Icons.lock_open_rounded,
+                  iconSize: 15,
+                  size: 30,
+                  tooltip: !window.canClickThrough
+                      ? l.overlayLockInPlace
+                      : switch (boundChord(
+                          ref.watch(
+                            settingsProvider.select((s) => s.shortcuts),
+                          ),
+                          PlayerAction.toggleOverlayLock,
+                        )) {
+                          final c? => l.overlayLockWithKey(c),
+                          null => l.overlayLockFromTray,
+                        },
+                  onTap: ref.read(miniLockProvider.notifier).toggle,
                 ),
               GlassIconButton(
                 icon: Icons.close_rounded,

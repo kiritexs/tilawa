@@ -19,6 +19,7 @@ import 'package:tilawa/presentation/player/widgets/mushaf_frame.dart';
 import 'package:tilawa/presentation/player/widgets/overlay_lyrics.dart';
 import 'package:tilawa/presentation/player/widgets/progress_scrubber.dart';
 import 'package:tilawa/presentation/player/widgets/transport_bar.dart';
+import 'package:tilawa/presentation/player/widgets/unlock_corner.dart';
 import 'package:tilawa/presentation/player/widgets/verse_stage.dart';
 import 'package:tilawa/presentation/player/widgets/volume_hud.dart';
 import 'package:tilawa/presentation/player/widgets/window_bar.dart';
@@ -219,18 +220,22 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
   Widget build(BuildContext context) {
     final scale = ref.watch(settingsProvider.select((s) => s.fontScale));
     final window = ref.read(windowServiceProvider);
+    // Locked, clicks pass through: no controls, no dragging. A locked
+    // window gets no mouse-out, so a hover from before locking is dropped.
+    final locked = ref.watch(miniLockProvider);
+    final hover = _hover && !locked;
     return ClipRect(
       child: MouseRegion(
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onPanStart: (_) => window.startDragging(),
+          onPanStart: locked ? null : (_) => window.startDragging(),
           child: Stack(
             children: [
               Positioned.fill(
                 child: AnimatedOpacity(
-                  opacity: _hover ? 0.35 : 1,
+                  opacity: hover ? 0.35 : 1,
                   duration: AppMotion.medium,
                   child: VerseStage(
                     fontSize: 25 * scale,
@@ -243,16 +248,24 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
                 right: 0,
                 top: 0,
                 child: _Reveal(
-                  show: _hover,
+                  show: hover,
                   child: const WindowBar(compact: true),
                 ),
               ),
+              if (locked)
+                PositionedDirectional(
+                  top: 3,
+                  end: AppSpace.xs,
+                  child: UnlockCorner(
+                    onUnlock: ref.read(miniLockProvider.notifier).unlock,
+                  ),
+                ),
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 2,
                 child: _Reveal(
-                  show: _hover,
+                  show: hover,
                   child: const Center(child: TransportButtons(scale: 0.78)),
                 ),
               ),
@@ -261,7 +274,7 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
                 right: AppSpace.lg,
                 bottom: -6,
                 child: AnimatedOpacity(
-                  opacity: _hover ? 1 : 0.55,
+                  opacity: hover ? 1 : 0.55,
                   duration: AppMotion.medium,
                   child: const ProgressScrubber(showTimes: false),
                 ),

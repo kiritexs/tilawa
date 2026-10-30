@@ -7,6 +7,7 @@ import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/providers/player_actions.dart';
+import 'package:tilawa/presentation/player/widgets/unlock_corner.dart';
 import 'package:tilawa/presentation/player/widgets/verse_stage.dart';
 import 'package:tilawa/presentation/player/widgets/word_view.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
@@ -119,10 +120,13 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
                         Positioned(
                           top: AppSpace.xs,
                           right: AppSpace.xs,
-                          child: _Reveal(
-                            show: showBar,
-                            child: const _Toolbar(),
-                          ),
+                          child: unlocked
+                              ? _Reveal(show: showBar, child: const _Toolbar())
+                              : UnlockCorner(
+                                  onUnlock: ref
+                                      .read(overlayProvider.notifier)
+                                      .toggleLock,
+                                ),
                         ),
                         Positioned(
                           right: 2,

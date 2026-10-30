@@ -130,6 +130,9 @@ class DesktopWiring {
     // While the floating lyrics are up they own the window's size and
     // layering; exitOverlay restores both from the current settings.
     container.listen(settingsProvider.select((s) => s.mini), (_, mini) {
+      // The lock belongs to the mini view: the full window never ignores
+      // the mouse.
+      if (!mini) container.read(miniLockProvider.notifier).unlock();
       _queue(() async {
         if (_overlayOn) return;
         await _transition.run(
@@ -143,7 +146,17 @@ class DesktopWiring {
     container.listen(settingsProvider.select((s) => s.alwaysOnTop), (_, v) {
       if (!_overlayOn) window.setAlwaysOnTop(v);
     });
+    container.listen(miniLockProvider, (_, locked) {
+      _queue(() async {
+        if (!_overlayOn) await window.setClickThrough(locked);
+      });
+      _refreshTray();
+    });
     container.listen(overlayProvider, (prev, next) {
+      // The lyrics take over the window, with a lock of their own.
+      if (next != OverlayMode.off) {
+        container.read(miniLockProvider.notifier).unlock();
+      }
       final from = prev ?? OverlayMode.off;
       _queue(() => _applyOverlay(from, next));
     });
@@ -364,6 +377,15 @@ class DesktopWiring {
           ].join('   '),
           checked: overlay == OverlayMode.locked,
           onClick: _overlay.toggleLock,
+        )
+      else if (s.mini)
+        TrayEntry(
+          [
+            l.trayLockMini,
+            ?boundChord(s.shortcuts, PlayerAction.toggleOverlayLock),
+          ].join('   '),
+          checked: container.read(miniLockProvider),
+          onClick: container.read(miniLockProvider.notifier).toggle,
         ),
       if (screens.length > 1)
         TrayEntry.submenu(l.trayOverlayOn, [
