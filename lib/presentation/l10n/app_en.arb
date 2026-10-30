@@ -529,6 +529,10 @@
   "@trayQuit": {
     "description": "Tray menu item: quit the app."
   },
+  "overlayLocked": "Locked",
+  "@overlayLocked": {
+    "description": "Label in the toolbar of the locked floating lyrics (shown when the cursor rests on its corner), in place of 'Drag to move'."
+  },
   "overlayDragToMove": "Drag to move",
   "@overlayDragToMove": {
     "description": "Hint in the floating lyrics toolbar."

@@ -400,6 +400,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trayQuit => 'إنهاء';
 
   @override
+  String get overlayLocked => 'مقفلة';
+
+  @override
   String get overlayDragToMove => 'اسحب للتحريك';
 
   @override
