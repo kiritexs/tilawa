@@ -23,6 +23,24 @@
   2026-10-25, macOS 2026-10-26). What's left per system is in
   [platforms.md](platforms.md); how to build them, in [setup.md](setup.md).
 
+- **Performance: open, to discuss with the owner** (2026-10-30). Better,
+  not done. Measured on the owner's PC (Intel UHD 630, 120 Hz, profile
+  build), GPU per Task Manager:
+  - full player: ~20% paused, ~60% reciting at first, then ~8 ms of GPU
+    time a frame (was ~32 ms); lyrics: 0% paused, 25–35% reciting;
+  - memory ~300–330 MB (was 500–950 MB), of which Dart is under 20 MB.
+
+  Done: see "Cheap frames" in
+  [architecture/01-architecture.md](architecture/01-architecture.md).
+  Next ideas, none tried:
+  - the see-through lyrics' halo (plate under 60%): three glyph blurs
+    per word, every frame; draw it once into an image like the bloom;
+  - whether Windows slows Tilawa's frames when it isn't the app in front
+    (27 frames a second measured with the lyrics in the background);
+    if so, opt Tilawa out of power throttling while it plays;
+  - a setting to drop the bloom and the aurora on weak GPUs;
+  - fewer layers left per frame (8 saveLayers, ~5 passes).
+
 - **The Huda font** ([fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md)):
   phases 1 and 2 done 2026-10-19 (King Fahd text, marks kept whole,
   the edited "Tilawa Hafs" font), approved on screen by the owner.

@@ -72,9 +72,13 @@ class _UnlockCornerState extends ConsumerState<UnlockCorner> {
       if (!mounted || !_lockOn) return;
       final zone = (box.localToGlobal(Offset.zero) & box.size).inflate(_slack);
       final near = zone.contains(cursor);
-      if (near == _near) return;
-      setState(() => _near = near);
-      if (window.canClickThrough) await window.setClickThrough(!near);
+      final changed = near != _near;
+      if (changed) setState(() => _near = near);
+      // Again on every check while the cursor stays: locking with the
+      // cursor already here can land after the window was opened to it.
+      if (window.canClickThrough && (near || changed)) {
+        await window.setClickThrough(!near);
+      }
     } on Object {
       // No cursor position this time; the next tick asks again.
     } finally {

@@ -98,9 +98,13 @@ class _VerseViewState extends State<VerseView> {
       ? WordState.active
       : WordState.upcoming;
 
+  /// A copy that only draws: no clicks, and screen readers read the main
+  /// copy alone.
   Widget _faded(WordLayer layer, double opacity) => IgnorePointer(
     key: ValueKey(layer),
-    child: Opacity(opacity: opacity, child: _words(layer)),
+    child: ExcludeSemantics(
+      child: Opacity(opacity: opacity, child: _words(layer)),
+    ),
   );
 
   Widget _words(WordLayer layer) {

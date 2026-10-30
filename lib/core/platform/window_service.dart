@@ -373,6 +373,13 @@ class WindowService with WindowListener, ScreenListener {
   /// window's logical pixels. For a window that lets clicks through, which
   /// gets no mouse events.
   Future<Offset> cursorInWindow() async {
+    if (Platform.isMacOS) {
+      // Asked of the window itself: screen_retriever and window_manager
+      // flip macOS's bottom-up coordinates against different screens, so
+      // they disagree when the screens differ in height.
+      final p = await _mac.invokeMapMethod<String, double>('cursorInWindow');
+      return Offset(p?['dx'] ?? -1, p?['dy'] ?? -1);
+    }
     final cursor = await screenRetriever.getCursorScreenPoint();
     final bounds = await windowManager.getBounds();
     return cursor - bounds.topLeft;
