@@ -76,6 +76,13 @@ final class WindowChannel {
       case "hideApp":
         NSApp.hide(nil)
         result(nil)
+      case "cursorInWindow":
+        // From the window's top-left corner (macOS counts from the bottom),
+        // for the locked floating views' unlock corner.
+        guard let w = self.window else { return result(nil) }
+        let p = w.mouseLocationOutsideOfEventStream
+        let height = w.contentView?.bounds.height ?? w.frame.height
+        result(["dx": Double(p.x), "dy": Double(height - p.y)])
       case "floatEverywhere":
         self.floatEverywhere(call.arguments as? Bool ?? false)
         result(nil)
