@@ -104,11 +104,23 @@ tool/   dev probes: resolve_probe (which source a reciter/surah uses),
   (only while playing and visible). The verse stage rebuilds only when the
   spoken *word* changes; the sweep inside a word is a separate listenable,
   on its own layer.
-- **At most 60 frames a second.** Every update redraws the whole window,
-  so continuous motion goes through `PacedFrames` (widgets/common), not a
-  `Ticker`, which runs at the screen's rate (120 Hz on the owner's
-  screen). The sweep updates up to 60 times a second; the aurora 30 while
-  reciting and 15 when paused.
+- **Cheap frames.** The renderer (Impeller) keeps no cache: every frame
+  redraws everything, at the screen's rate while a word sweeps (120 Hz on
+  the owner's screen). Measured on an Intel UHD 630 (2026-10-30), a frame
+  went from ~32 ms of GPU time and ~40–60 drawing passes to ~5–8 ms and
+  ~5 passes by:
+  - fading the recited and the upcoming words as two layers, not one per
+    word (`WordLayer`, the verse laid out three times);
+  - drawing each word's bloom (blurred glyphs) once into an image
+    (`_Bloom` in word_view);
+  - painting the aurora at a quarter of the window's size, as an image
+    stretched over it, 30 times a second while reciting and 15 when
+    paused (`PacedFrames`);
+  - fading the verse's edges only when it scrolls.
+
+  The sweep itself stays on a `Ticker`: a timer-paced 60 fps cap stalled
+  to 2 frames a second when Windows slowed the timers of an app not in
+  front.
 - **`AudioEngine` is an interface** because the controller is tested
   against a fake. Nothing else got an interface it didn't need.
 - **media_kit (libmpv)** for audio: streams with range requests, so seeking
