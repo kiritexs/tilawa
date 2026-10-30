@@ -188,10 +188,10 @@ abstract class AppLocalizations {
   /// **'Floating lyrics'**
   String get playerActionToggleOverlay;
 
-  /// Name of the action that locks the floating lyrics so clicks pass through: shortcut list in Settings.
+  /// Name of the action that locks the floating lyrics, or the mini view when it is shown, so clicks pass through: shortcut list in Settings.
   ///
   /// In en, this message translates to:
-  /// **'Lock / unlock floating lyrics'**
+  /// **'Lock / unlock floating lyrics or mini view'**
   String get playerActionToggleOverlayLock;
 
   /// Repeat mode: no repeat.
@@ -697,6 +697,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lock floating lyrics'**
   String get trayLockOverlay;
+
+  /// Tray menu item: lock the mini view so clicks pass through it.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock mini view'**
+  String get trayLockMini;
+
+  /// Tooltip of the lock icon that appears in the corner of the locked floating lyrics or mini view when the cursor rests there; clicking it unlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlockView;
 
   /// Tray submenu title: choose the screen for the floating lyrics.
   ///

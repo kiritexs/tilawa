@@ -66,7 +66,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerActionToggleOverlay => 'الآيات العائمة';
 
   @override
-  String get playerActionToggleOverlayLock => 'قفل / فتح الآيات العائمة';
+  String get playerActionToggleOverlayLock =>
+      'قفل / فتح الآيات العائمة أو العرض المصغّر';
 
   @override
   String get playerRepeatOff => 'بدون';
@@ -379,6 +380,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trayLockOverlay => 'قفل الآيات العائمة';
+
+  @override
+  String get trayLockMini => 'قفل العرض المصغّر';
+
+  @override
+  String get unlockView => 'فتح القفل';
 
   @override
   String get trayOverlayOn => 'شاشة الآيات العائمة';

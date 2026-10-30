@@ -46,7 +46,17 @@ class PlayerActions {
       case PlayerAction.toggleOverlay:
         _ref.read(overlayProvider.notifier).toggle();
       case PlayerAction.toggleOverlayLock:
-        _ref.read(overlayProvider.notifier).lockOrOpen();
+        // Locks whichever floating view is up: the lyrics, or the mini
+        // view (shown, lyrics off); otherwise opens the lyrics.
+        final miniShown =
+            _ref.read(overlayProvider) == OverlayMode.off &&
+            _ref.read(settingsProvider).mini &&
+            _ref.read(windowServiceProvider).visible.value;
+        if (miniShown) {
+          _ref.read(miniLockProvider.notifier).toggle();
+        } else {
+          _ref.read(overlayProvider.notifier).lockOrOpen();
+        }
     }
   }
 }
@@ -111,6 +121,21 @@ class OverlayController extends Notifier<OverlayMode> {
       ref.read(overlayMoveProvider.notifier).request();
     }
   }
+}
+
+/// The mini view locked: clicks pass through it to the windows below, and
+/// its controls stay hidden; the lock in its top corner (UnlockCorner),
+/// the tray or the lock hotkey unlock it. Not persisted, like the lyrics'
+/// lock: a fresh launch never opens a window that ignores the mouse.
+/// `DesktopWiring` applies it, and drops it when the mini view goes.
+final miniLockProvider = NotifierProvider<MiniLock, bool>(MiniLock.new);
+
+class MiniLock extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+  void unlock() => state = false;
 }
 
 /// Bumped when the visible floating lyrics should move to the screen in
