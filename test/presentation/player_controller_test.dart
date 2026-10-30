@@ -328,6 +328,22 @@ void main() {
     },
   );
 
+  test('a stream lost while paused reopens on play, no problem', () async {
+    final c = make(const AppSettings(surah: 2, verse: 2));
+    c.read(playerProvider);
+    await settle();
+    engine.emitDuration(60000); // the recording opened
+    engine.playingNow = false;
+    // The server dropping the idle connection while paused.
+    engine.emitError('tcp: ffurl_read returned 0xffffff99');
+    expect(c.read(playerProvider).problem, isNull);
+
+    await c.read(playerProvider.notifier).togglePlay();
+    expect(engine.opened, ('rec-7-2', 1000, true), reason: 'same moment');
+    engine.emitPlaying(true);
+    expect(c.read(playerProvider).busy, isTrue, reason: 'waits for sound');
+  });
+
   test('an error while audio plays on is only logged', () async {
     final c = make(const AppSettings(surah: 2, verse: 1));
     c.read(playerProvider);
