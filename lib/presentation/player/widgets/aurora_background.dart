@@ -1,14 +1,18 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
+import 'package:tilawa/presentation/widgets/common/paced_frames.dart';
 
 /// Slow-drifting light behind the verse, tinted per surah. Drifts while
 /// reciting, nearly stills when paused, stops entirely when hidden.
+///
+/// It moves slowly enough to update 30 times a second while reciting and
+/// 15 when paused ([PacedFrames]) with no visible difference, instead of
+/// redrawing the window at the screen's rate even while paused.
 class AuroraBackground extends ConsumerStatefulWidget {
   const AuroraBackground({super.key});
 
@@ -18,9 +22,9 @@ class AuroraBackground extends ConsumerStatefulWidget {
 
 class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
     with TickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick);
+  late final _frames = PacedFrames(_tick);
   final _time = ValueNotifier<double>(0);
-  Duration _last = Duration.zero;
+  Duration? _last;
   double _speed = 0.15;
 
   late final AnimationController _fade = AnimationController(
@@ -34,10 +38,11 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
   bool _animate = true;
   bool _playing = false;
 
-  void _tick(Duration elapsed) {
-    if (!mounted) return;
-    final dt = (elapsed - _last).inMicroseconds / 1e6;
-    _last = elapsed;
+  void _tick(Duration stamp) {
+    final last = _last;
+    _last = stamp;
+    if (!mounted || last == null) return;
+    final dt = (stamp - last).inMicroseconds / 1e6;
     final target = _playing ? 1.0 : 0.12;
     _speed += (target - _speed) * math.min(1, dt * 1.5); // ease, no jolt
     _time.value += dt * _speed;
@@ -45,11 +50,11 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
 
   void _syncTicker() {
     final run = _visible.value && _animate;
-    if (run && !_ticker.isActive) {
-      _last = Duration.zero;
-      _ticker.start();
-    } else if (!run && _ticker.isActive) {
-      _ticker.stop();
+    if (run) {
+      if (!_frames.isActive) _last = null;
+      _frames.start(fps: _playing ? 30 : 15);
+    } else if (_frames.isActive) {
+      _frames.stop();
     }
   }
 
@@ -66,7 +71,7 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
 
   @override
   void dispose() {
-    _ticker.dispose();
+    _frames.stop();
     _visible.removeListener(_syncTicker);
     _fade.dispose();
     _time.dispose();
@@ -77,6 +82,7 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
   Widget build(BuildContext context) {
     ref.listen(playerProvider.select((p) => p.playing), (_, playing) {
       _playing = playing;
+      _syncTicker();
     });
     ref.listen(playerProvider.select((p) => p.surah), (_, surah) {
       _from = SurahPalette.lerp(_from, _to, _fade.value);
