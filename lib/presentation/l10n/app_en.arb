@@ -65,9 +65,9 @@
   "@playerActionToggleOverlay": {
     "description": "Name of the action that shows the floating lyrics (the verse on top of every app): shortcut list in Settings."
   },
-  "playerActionToggleOverlayLock": "Lock / unlock floating lyrics",
+  "playerActionToggleOverlayLock": "Lock / unlock floating lyrics or mini view",
   "@playerActionToggleOverlayLock": {
-    "description": "Name of the action that locks the floating lyrics so clicks pass through: shortcut list in Settings."
+    "description": "Name of the action that locks the floating lyrics, or the mini view when it is shown, so clicks pass through: shortcut list in Settings."
   },
   "playerRepeatOff": "Off",
   "@playerRepeatOff": {
@@ -504,6 +504,14 @@
   "trayLockOverlay": "Lock floating lyrics",
   "@trayLockOverlay": {
     "description": "Tray menu item: lock the floating lyrics so clicks pass through."
+  },
+  "trayLockMini": "Lock mini view",
+  "@trayLockMini": {
+    "description": "Tray menu item: lock the mini view so clicks pass through it."
+  },
+  "unlockView": "Unlock",
+  "@unlockView": {
+    "description": "Tooltip of the lock icon that appears in the corner of the locked floating lyrics or mini view when the cursor rests there; clicking it unlocks."
   },
   "trayOverlayOn": "Floating lyrics on",
   "@trayOverlayOn": {

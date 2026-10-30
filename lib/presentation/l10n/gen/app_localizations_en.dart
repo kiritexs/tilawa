@@ -62,7 +62,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerActionToggleOverlay => 'Floating lyrics';
 
   @override
-  String get playerActionToggleOverlayLock => 'Lock / unlock floating lyrics';
+  String get playerActionToggleOverlayLock =>
+      'Lock / unlock floating lyrics or mini view';
 
   @override
   String get playerRepeatOff => 'Off';
@@ -369,6 +370,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trayLockOverlay => 'Lock floating lyrics';
+
+  @override
+  String get trayLockMini => 'Lock mini view';
+
+  @override
+  String get unlockView => 'Unlock';
 
   @override
   String get trayOverlayOn => 'Floating lyrics on';

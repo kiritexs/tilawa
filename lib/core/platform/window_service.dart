@@ -369,6 +369,15 @@ class WindowService with WindowListener, ScreenListener {
     if (on && Platform.isWindows) await windowManager.setOpacity(1);
   }
 
+  /// Where the cursor is, from the window's top-left corner, in the
+  /// window's logical pixels. For a window that lets clicks through, which
+  /// gets no mouse events.
+  Future<Offset> cursorInWindow() async {
+    final cursor = await screenRetriever.getCursorScreenPoint();
+    final bounds = await windowManager.getBounds();
+    return cursor - bounds.topLeft;
+  }
+
   /// Back to the normal window, where and how it was.
   Future<void> exitOverlay({
     required bool mini,
