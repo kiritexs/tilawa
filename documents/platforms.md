@@ -95,8 +95,8 @@ ship: [setup.md](setup.md#macos).
   - `hotkey_manager_macos` force-unwraps the key code, so a saved
     shortcut on a key it doesn't know (some ISO/JIS keys) would crash at
     launch (not reproduced);
-  - the GPU use is higher than on Windows for the same app (see
-    `PacedFrames` for what was done about it).
+  - the GPU use is higher than on Windows for the same app (see "Cheap
+    frames" in architecture/01-architecture.md for what was done).
 
 ## Linux notes
 

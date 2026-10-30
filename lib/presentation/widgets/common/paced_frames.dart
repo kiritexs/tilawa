@@ -7,7 +7,11 @@ import 'package:flutter/scheduler.dart';
 /// A [Ticker] runs at the screen's rate, and every tick redraws the whole
 /// window: 120 times a second on a 120 Hz screen. On an integrated GPU
 /// (Intel UHD 630) that put the floating lyrics alone at 44% of the GPU
-/// (2026-10-30). Tilawa's motion is slow enough to look the same at 60.
+/// (2026-10-30). Slow motion (the aurora's drift) looks the same at less.
+///
+/// Only for motion that may stutter: it waits on timers, and Windows slows
+/// the timers of an app that isn't in front (2 frames a second measured).
+/// The word sweep runs on a [Ticker] for that reason.
 class PacedFrames {
   PacedFrames(this.onFrame);
 

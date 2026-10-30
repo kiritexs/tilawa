@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -128,8 +129,35 @@ class _AuroraPainter extends CustomPainter {
   final Animation<double> fade;
   final SurahPalette Function() palette;
 
+  /// The aurora is all soft gradients: painted at a quarter of the
+  /// window's size and stretched, it looks the same. Painted full size, its
+  /// seven window-sized fills were redrawn on every frame (the renderer,
+  /// Impeller, keeps no cache), 120 a second while a word sweeps: with the
+  /// rest, 60% of an integrated GPU (2026-10-30). Now it's one stretched
+  /// image per frame, repainted only when the aurora moves.
+  static const _scale = 0.25;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final w = math.max(1, (size.width * _scale).ceil());
+    final h = math.max(1, (size.height * _scale).ceil());
+    final recorder = ui.PictureRecorder();
+    _paintScene(Canvas(recorder)..scale(w / size.width, h / size.height), size);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(w, h);
+    picture.dispose();
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    // The recorded frame keeps its own reference.
+    image.dispose();
+  }
+
+  void _paintScene(Canvas canvas, Size size) {
     final p = palette();
     final t = time.value;
     final rect = Offset.zero & size;
