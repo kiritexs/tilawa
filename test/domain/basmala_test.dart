@@ -94,4 +94,25 @@ void main() {
     expect(seg.endMs, 7000);
     expect(out.timings[1].segments.single.startMs, 7200);
   });
+
+  test('estimated words that end before the basmala are left alone', () {
+    // Never produced today (the estimates span verse 1's window), but the
+    // re-spread divided by their span: zero-length ones threw on round().
+    final raw = _rec(7200);
+    final t = raw.timings.first;
+    final rec = Recitation(
+      audioUrl: raw.audioUrl,
+      sync: raw.sync,
+      timings: [
+        VerseTiming(
+          verseNumber: t.verseNumber,
+          fromMs: t.fromMs,
+          toMs: t.toMs,
+          segments: const [WordSegment(1, 0, 0)],
+        ),
+        ...raw.timings.skip(1),
+      ],
+    );
+    expect(carveOutBasmala(rec, verses, surah: 112), same(rec));
+  });
 }

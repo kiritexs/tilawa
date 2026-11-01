@@ -59,6 +59,10 @@ Recitation carveOutBasmala(
     ];
   } else {
     final from = t.segments.first.startMs, to = t.segments.last.endMs;
+    // Words that end before the basmala does leave nothing to re-spread
+    // over (and a zero span would divide by zero). Today's estimates span
+    // verse 1's window, which always ends after it; this doesn't rely on it.
+    if (to <= end) return rec;
     final k = (to - end) / (to - from);
     segs = [
       for (final s in t.segments)
