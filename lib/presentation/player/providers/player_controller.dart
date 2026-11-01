@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async' as async show AsyncError;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -112,7 +113,9 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
         state = state.copyWith(duration: d);
         // The first length the player reports can be a bitrate estimate it
         // corrects a moment later; judge the timeline on the settled one.
+        // Not while a new surah loads: this length is still the old one's.
         _durationSettle?.cancel();
+        if (state.loading) return;
         _durationSettle = Timer(
           _settleTime,
           () => _onDuration(state.duration.inMilliseconds),
@@ -149,6 +152,9 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     bool autoplay = true,
   }) async {
     final gen = ++_loadGen;
+    // A length still settling belongs to the recording being replaced;
+    // judged later, it would be held against the new one.
+    _durationSettle?.cancel();
     final rid = reciterId ?? state.reciterId;
     _loopIndex = null;
     // The old recording stops now and the lit word stays where it is, so
@@ -169,13 +175,16 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       (s) => s.copyWith(surah: surah, reciterId: rid, verse: startVerse),
     );
     try {
-      if (state.chapters.isEmpty) {
-        state = state.copyWith(chapters: await _repo.chapters());
-      }
-      final (verses, raw) = await (
+      // All three at once: on a cold start the surah list no longer
+      // delays the surah itself.
+      final (chapters, verses, raw) = await (
+        state.chapters.isEmpty
+            ? _repo.chapters()
+            : Future.value(state.chapters),
         _repo.verses(surah),
         _repo.recitation(rid, surah),
       ).wait;
+      if (state.chapters.isEmpty) state = state.copyWith(chapters: chapters);
       if (gen != _loadGen) return; // the user already moved on
       final shapes = raw.sync == SyncQuality.verses
           ? await referenceShapesFor(
@@ -221,10 +230,9 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       );
     } catch (e) {
       if (gen != _loadGen) return;
-      final err = e is ParallelWaitError ? e.errors.$1 ?? e.errors.$2 : e;
       state = state.copyWith(
         loading: false,
-        problem: switch (err) {
+        problem: switch (_cause(e)) {
           UnreachableFailure() => PlayerProblem.offline,
           ServerFailure(status: 404) => PlayerProblem.missing,
           _ => PlayerProblem.server,
@@ -232,6 +240,28 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       );
     }
   }
+
+  /// What made a load fail. `.wait` on a record of futures throws a
+  /// ParallelWaitError whose errors are wrapped in dart:async's AsyncError,
+  /// so matching it straight against the failures never hit: offline read
+  /// as a server problem whenever the surah list was already known.
+  /// (Prefixed: flutter_riverpod exports an AsyncError of its own, which
+  /// silently wins over dart:async's.)
+  static Object _cause(Object e) => switch (e) {
+    ParallelWaitError(
+      errors: (
+        final async.AsyncError? a,
+        final async.AsyncError? b,
+        final async.AsyncError? c,
+      ),
+    ) =>
+      (a ?? b ?? c)?.error ?? e,
+    ParallelWaitError(
+      errors: (final async.AsyncError? a, final async.AsyncError? b),
+    ) =>
+      (a ?? b)?.error ?? e,
+    _ => e,
+  };
 
   /// The audio's length is known: check the timeline fits this recording.
   /// No timings, or timings made for a different edit of the audio (Maher
@@ -368,6 +398,22 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     final timings = state.recitation?.timings;
     if (state.hifz != null && timings != null && timings.isNotEmpty) {
       _hifzTick(timings.last.toMs, timings, ended: true);
+      return;
+    }
+    // Repeating a verse: the file can end before the position check sees
+    // the verse's end (a last verse's timing often runs to the very end).
+    // The verse wins, as it does mid-surah.
+    if (_s.repeat == LoopMode.verse &&
+        !_following &&
+        timings != null &&
+        timings.isNotEmpty) {
+      final loop = (_loopIndex ?? state.verseIndex).clamp(
+        0,
+        timings.length - 1,
+      );
+      _loopIndex = loop;
+      await _seekMs(timings[loop].fromMs);
+      await _play();
       return;
     }
     if (ref.read(sleepProvider.notifier).takeSurahEnd()) return;
