@@ -371,6 +371,47 @@ void main() {
     expect(c.read(sleepProvider), isNull);
   });
 
+  test('offline later on, once the surah list is known, still reads as '
+      'offline', () async {
+    final c = make(const AppSettings(surah: 2));
+    c.read(playerProvider);
+    await settle();
+    repo.fail = true; // the next surah's verses and recording both fail
+    await c.read(playerProvider.notifier).load(3);
+    expect(c.read(playerProvider).problem, PlayerProblem.offline);
+  });
+
+  test('repeat-verse on the last verse repeats when the file ends', () async {
+    final c = make(
+      const AppSettings(surah: 2, verse: 3, repeat: LoopMode.verse),
+    );
+    c.read(playerProvider);
+    await settle();
+    engine.seeks.clear();
+    engine.emitCompleted(); // ended before the loop check saw the verse end
+    await settle();
+    expect(engine.seeks, [2000], reason: 'back to the start of verse 3');
+    expect(engine.plays, 1);
+    expect(engine.opened?.$1, 'rec-7-2', reason: 'no move to surah 3');
+  });
+
+  testWidgets("a new recording isn't judged by the last one's length", (
+    tester,
+  ) async {
+    final c = make(const AppSettings(surah: 2));
+    c.read(playerProvider);
+    await tester.pump();
+    // The old recording reports a length its timings don't fit…
+    engine.emitDuration(60000);
+    // …and before that settles, the listener moves on.
+    unawaited(c.read(playerProvider.notifier).load(3));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    engine.emitDuration(3000); // the new recording's own length
+    await tester.pump(const Duration(seconds: 2));
+    expect(c.read(playerProvider).recitation?.sync, SyncQuality.words);
+  });
+
   test('offline surfaces as a problem the stage can word', () async {
     repo.fail = true;
     final c = make(const AppSettings());
@@ -411,16 +452,19 @@ class _FakeRepo implements QuranRepository {
   }
 
   @override
-  Future<List<Verse>> verses(int surah) async => [
-    for (var v = 1; v <= 3; v++)
-      Verse(
-        number: v,
-        words: [Word(position: 1, text: 'w')],
-      ),
-  ];
+  Future<List<Verse>> verses(int surah) async => fail
+      ? throw const UnreachableFailure()
+      : [
+          for (var v = 1; v <= 3; v++)
+            Verse(
+              number: v,
+              words: [Word(position: 1, text: 'w')],
+            ),
+        ];
 
   @override
   Future<Recitation> recitation(int reciterId, int surah) async {
+    if (fail) throw const UnreachableFailure();
     // Reciter 134 is untimed (like Fatih Seferagic).
     if (reciterId == 134) {
       return Recitation(
@@ -481,8 +525,11 @@ class _FakeEngine implements AudioEngine {
   Stream<bool> get playing => _playing.stream;
   @override
   Stream<bool> get buffering => const Stream.empty();
+  final _completed = StreamController<bool>.broadcast(sync: true);
+  void emitCompleted() => _completed.add(true);
+
   @override
-  Stream<bool> get completed => const Stream.empty();
+  Stream<bool> get completed => _completed.stream;
   @override
   Stream<Duration> get duration => _duration.stream;
   final _errors = StreamController<String>.broadcast(sync: true);
