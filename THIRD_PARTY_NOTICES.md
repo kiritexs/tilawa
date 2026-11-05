@@ -9,6 +9,7 @@ them.
 | What | From | Notes |
 |---|---|---|
 | Qur'an text (Uthmani), word glosses, surah info | [quran.com](https://quran.com) API v4 | Fetched at run time, never bundled |
+| Translations, Tafsir al-Muyassar | quran.com API v4 | Fetched at run time. Each belongs to its translator or publisher |
 | Recitation audio | quran.com, [quranicaudio.com](https://quranicaudio.com), Tarteel CDN | Streamed at run time. Recordings belong to the reciters and their publishers; Tilawa ships none |
 | Word timings | quran.com, [Tarteel QUL](https://qul.tarteel.ai) | Read at run time for the reciters that have them |
 
@@ -20,8 +21,8 @@ them.
 | Amiri Quran | The Amiri Project Authors | SIL OFL 1.1. [OFL-AmiriQuran.txt](assets/fonts/OFL-AmiriQuran.txt) |
 | Scheherazade New | SIL Global | SIL OFL 1.1, Reserved Font Names "Scheherazade" and "SIL". [OFL-ScheherazadeNew.txt](assets/fonts/OFL-ScheherazadeNew.txt) |
 
-The interface font (Manrope) is loaded at run time by the `google_fonts`
-package (SIL OFL 1.1).
+The interface fonts, Manrope and Noto Kufi Arabic, are loaded at run time
+by the `google_fonts` package (both SIL OFL 1.1).
 
 ## Word-timing tool (`tool/stt`)
 
@@ -34,11 +35,14 @@ package (SIL OFL 1.1).
 
 ## Flutter and Dart packages
 
-Each package keeps its own licence (MIT, BSD-3-Clause or Apache-2.0); see
-`pubspec.yaml` and each package's page on [pub.dev](https://pub.dev). The
-main ones:
-- `flutter_riverpod`;
-- `media_kit` (with libmpv, LGPL);
-- `window_manager`, `screen_retriever`, `tray_manager` and
-  `hotkey_manager`;
-- `shared_preferences`, `http` and `google_fonts`.
+Each keeps its own licence; see `pubspec.yaml` and each package's page on
+[pub.dev](https://pub.dev).
+
+| Package | Licence |
+|---|---|
+| Flutter SDK, `flutter_localizations`, `intl`, `http`, `path_provider`, `shared_preferences`, `google_fonts` | BSD-3-Clause |
+| `flutter_riverpod` | MIT |
+| `window_manager`, `screen_retriever`, `tray_manager`, `hotkey_manager`, `launch_at_startup` | MIT |
+| `media_kit`, `media_kit_libs_audio` | MIT; the bundled libmpv and FFmpeg are LGPL |
+| `smtc_windows`, `flutter_rust_bridge` (Windows media controls) | MIT |
+| `dbus` (Linux media controls, MPRIS) | MPL-2.0 |

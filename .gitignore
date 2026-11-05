@@ -35,6 +35,7 @@ migrate_working_dir/
 
 # Symbolication related
 app.*.symbols
+*.symbols
 
 # Obfuscation related
 app.*.map.json
@@ -62,3 +63,6 @@ __pycache__/
 # Font lab: rendered images and the edited font being built
 /test/font_lab/out/
 /tool/font_lab/build/
+
+# Private notes kept on disk, never published
+/_archive/

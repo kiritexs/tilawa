@@ -1,12 +1,26 @@
 # Tilawa · تلاوة
 
-A small Qur'an player that lives in the tray (Windows, macOS, Linux). Pick a reciter, and
-the verse being recited appears on its own, each word lighting up the
-moment the reciter voices it.
+A desktop Qur'an player that lights up each word the moment the reciter
+voices it.
 
-> **Source-available, not open source.** You're welcome to read the code,
-> build it, and use it for yourself. Publishing copies or builds is not
-> allowed; see [License](#license).
+> **Portfolio project — source-available, not open source. See
+> [LICENSE](LICENSE).** You're welcome to read the code, build it, and use
+> it yourself; publishing copies or builds is not allowed.
+
+Tilawa lives in the tray on Windows, macOS and Linux. Pick a reciter, and
+the verse being recited appears on its own, the spoken word filling with
+light right to left, in step with the recording.
+
+## Screenshots
+
+<!-- Add images under documents/screenshots/ and link them here. -->
+
+Coming soon:
+- the full player, mid-verse, with the word sweep and the surah's aurora;
+- the floating lyrics over another app;
+- the mini view;
+- memorise (hifz) and the settings panel;
+- the Arabic interface.
 
 ## Features
 
@@ -27,34 +41,88 @@ moment the reciter voices it.
 - **Arabic or English interface**, right to left in Arabic.
 - **Sleep timer:** stop at the end of the surah or after 15–90 minutes,
   with a gentle fade.
-- **Floating lyrics:** the verse alone, floating above every app, on any
-  screen.
+- **Floating lyrics:** the verse alone, floating above every app (even
+  full-screen ones on macOS), on any screen.
   - Drag it, lock it so clicks pass through, and pick its text colour,
     size and background transparency.
 - **Three themes** (Night, Light, Mushaf) and **three Qur'an fonts**,
-  including the King Fahd Complex's Uthmanic Hafs font (as used in
-  Huda), with its mushaf marks fixed.
+  including the King Fahd Complex's Uthmanic Hafs font, with its mushaf
+  marks fixed.
 - **Global hotkeys**, all editable, plus the keyboard's media keys and
-  the Windows media flyout.
+  the system's media controls.
 - **Tray and mini view:** closing hides it to the tray, and a slim
-  pin-on-top window shows just the verse. It can start with Windows,
+  pin-on-top window shows just the verse; both it and the floating
+  lyrics can be locked so clicks pass through. It can start at sign-in,
   quietly, in the tray.
-- **Also:**
-  - jump to any verse (`2:255`);
-  - repeat a verse or a surah;
-  - playback speed;
-  - the scroll wheel sets the volume;
-  - a timeline that names the verse under the cursor;
-  - it resumes where you stopped.
+- **Also:** jump to any verse (`2:255`); repeat a verse or a surah;
+  playback speed; the scroll wheel sets the volume; a timeline that names
+  the verse under the cursor; it resumes where you stopped.
 
-## Install and run
+## Platforms
 
-Tilawa is made for **Windows**, and also builds for **macOS** and
-**Linux**. **Every setup step is in
-[documents/setup.md](documents/setup.md):** the tools to install, running
-from source, building the installers, signing for macOS, and what users
-do to install. What differs per system:
-[documents/platforms.md](documents/platforms.md).
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| Status | primary | runs (tested on macOS 15) | runs (tested on CachyOS, KDE) |
+| Installer | Inno Setup `.exe`, per user | `.dmg` (unsigned) | tarball with `install.sh` |
+| Media controls | SMTC (media flyout) | Now Playing (Control Center) | MPRIS |
+
+What differs per system: [documents/platforms.md](documents/platforms.md).
+
+## Tech stack
+
+- **Flutter 3.44 / Dart 3.11**, desktop only.
+- **Riverpod 3** for state, with a small layered architecture (below).
+- **Audio:** `media_kit` (libmpv), streaming over HTTP with range
+  requests, so seeking inside a 100 MB surah is instant.
+- **Desktop integration:** `window_manager`, `tray_manager`,
+  `hotkey_manager`, `screen_retriever`; Windows media controls through
+  `smtc_windows` (Rust, via `flutter_rust_bridge`); MPRIS over D-Bus on
+  Linux; native Swift for macOS Now Playing and floating over full-screen
+  apps.
+- **Data:** the quran.com API v4 and Tarteel's QUL for text, audio and
+  timings.
+- **Word-timing tool** (`tool/stt`): Python, PyTorch and a wav2vec2
+  Qur'an speech model, forced-aligning recordings that have no timings.
+- **Installers:** Inno Setup (Windows), `hdiutil` (macOS), a shell
+  installer (Linux).
+
+## Architecture
+
+```
+  bootstrap/      composition root: builds every service once, wires the
+                  desktop (tray, hotkeys, window) to the player
+       │
+       ▼
+  presentation/ ──► domain/ ◄── data/
+  widgets,          entities,    API data sources,
+  providers         rules        DTOs, repositories
+  (Riverpod)        (pure Dart)
+       │                            │
+       └──────────────┬─────────────┘
+                      ▼
+  core/   network, storage, platform services (audio, window, tray,
+          hotkeys, media controls), theme
+```
+
+- **The layer rules are tested:** `test/architecture_test.dart` fails the
+  build if, say, the domain imports Flutter or a widget imports the data
+  layer. No file goes over 600 lines.
+- **Timing is the core problem:** where each word's timing comes from,
+  how basmalas and mismatched recordings are handled, and what was tried
+  and dropped, are written up in [documents/timing/](documents/timing/).
+- **Measured, not guessed:** rendering costs were profiled on a real
+  integrated GPU and cut from ~32 ms to ~5–8 ms of GPU time per frame;
+  see "Cheap frames" in
+  [documents/architecture/01-architecture.md](documents/architecture/01-architecture.md).
+
+More: [documents/architecture/01-architecture.md](documents/architecture/01-architecture.md),
+and every doc in [documents/README.md](documents/README.md).
+
+## Download and build
+
+Every setup step is in [documents/setup.md](documents/setup.md): the tools
+to install, running from source, building the installers, macOS signing,
+and installing.
 
 In short, after `flutter pub get`:
 
@@ -64,7 +132,7 @@ In short, after `flutter pub get`:
 | macOS (needs Xcode, CocoaPods) | `flutter run -d macos` | `bash installer/build_macos.sh` |
 | Linux (needs the packages in setup.md) | `flutter run -d linux` | `bash installer/build_linux.sh` |
 
-**Opening the downloaded Mac app the first time:**
+**Opening the Mac app the first time:**
 1. Drag Tilawa to Applications and open it. macOS refuses, offering only
    "Move to Trash" or "Done". Choose **Done**.
 2. Open System Settings → Privacy & Security, scroll to Security, click
@@ -89,11 +157,31 @@ these steps in English and Arabic.
 | Ctrl+Alt+Q | Show / hide the window |
 | Ctrl+Alt+M | Mini / full view |
 | Ctrl+Alt+L | Floating lyrics on / off |
-| Ctrl+Alt+K | Lock / unlock the floating lyrics |
+| Ctrl+Alt+K | Lock / unlock the floating lyrics or the mini view |
 
-Change any of them in Settings: click a shortcut, then press the new keys.
-Inside the window, Space, the arrows, G (go to verse), S (surahs), F (reciters),
-H (memorise), L (floating lyrics), W (word meanings), R and M also work.
+On macOS these read ⌃⌥ instead of Ctrl+Alt. Change any of them in
+Settings: click a shortcut, then press the new keys. Inside the window,
+Space, the arrows, G (go to verse), S (surahs), F (reciters), H
+(memorise), L (floating lyrics), W (word meanings), R and M also work.
+
+## Data and credits
+
+- **Qur'an text, word glosses, translations and Tafsir al-Muyassar:**
+  [quran.com](https://quran.com) API v4, fetched at run time.
+- **Recitation audio:** quran.com, [quranicaudio.com](https://quranicaudio.com)
+  and Tarteel, streamed at run time. The recordings belong to the
+  reciters and their publishers; Tilawa ships none.
+- **Word timings:** quran.com and Tarteel's
+  [Quranic Universal Library](https://qul.tarteel.ai), plus timings made
+  with the [STT tool](tool/stt/README.md).
+- **Fonts:** the King Fahd Glorious Qur'an Printing Complex's Uthmanic
+  Hafs font, Amiri Quran and Scheherazade New.
+- **Speech model** for the STT tool:
+  `rabah2026/wav2vec2-large-xlsr-53-arabic-quran-v_final` (Apache-2.0).
+
+Each keeps its own terms; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Qur'an itself, its
+text and its recitation, isn't claimed by anyone here.
 
 ## How do I…
 
@@ -104,14 +192,12 @@ H (memorise), L (floating lyrics), W (word meanings), R and M also work.
 | Know how the STT timing works and how accurate it is | [documents/timing/02-word-timings-by-stt.md](documents/timing/02-word-timings-by-stt.md) |
 | See everything tried for timing, including what failed | [documents/timing/03-research-log.md](documents/timing/03-research-log.md) |
 | Use the floating lyrics, themes or fonts | [documents/ui/01-ui.md](documents/ui/01-ui.md) |
-| Memorise, set a sleep timer, show a translation, switch to Arabic, start with Windows | [documents/ui/02-features.md](documents/ui/02-features.md) |
+| Memorise, set a sleep timer, show a translation, switch to Arabic, start at sign-in | [documents/ui/02-features.md](documents/ui/02-features.md) |
 | Find my way around the code | [documents/architecture/01-architecture.md](documents/architecture/01-architecture.md) |
 | Build it, make the installers, or install it on any system | [documents/setup.md](documents/setup.md) |
 | Know what differs on macOS or Linux | [documents/platforms.md](documents/platforms.md) |
 | See what's planned | [documents/roadmap.md](documents/roadmap.md) |
 | Report a bug or share timings I made | [CONTRIBUTING.md](CONTRIBUTING.md) |
-
-All docs: [documents/README.md](documents/README.md).
 
 ### Troubleshooting
 
@@ -123,30 +209,34 @@ All docs: [documents/README.md](documents/README.md).
   offline.
 - **A hotkey does nothing.** Another app may own that chord. Rebind it in
   Settings.
-- **The floating lyrics won't move.** They're locked: press Ctrl+Alt+K,
-  or use the tray menu → "Lock floating lyrics".
-- **My own timings aren't used.** They must be in
-  `%APPDATA%\Tilawa\timings\<reciter>\<surah:03>.json` (the STT tool
-  writes there by default), or in the folder set by the
-  `TILAWA_TIMINGS_DIR` environment variable. Restart Tilawa after adding
-  them.
+- **The floating lyrics won't move.** They're locked: rest the cursor on
+  their top-right corner and click the lock, press Ctrl+Alt+K, or use the
+  tray menu.
+- **My own timings aren't used.** They must be in the timings folder
+  (`%APPDATA%\Tilawa\timings\<reciter>\<surah:03>.json` on Windows; the
+  STT tool writes there by default, and
+  [documents/platforms.md](documents/platforms.md) gives the macOS and
+  Linux folders), or in the folder set by the `TILAWA_TIMINGS_DIR`
+  environment variable. Restart Tilawa after adding them.
 
 ## Development
 
-```powershell
+```bash
 flutter analyze
 flutter test        # includes test/architecture_test.dart (layer rules)
 ```
 
-The architecture, its rules, and where code goes are in
-[documents/architecture/01-architecture.md](documents/architecture/01-architecture.md).
+Contributions work differently from an open-source project: bug reports
+and word-timing files are welcome, code by invitation only. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 Copyright © 2026 Kiritex. All rights reserved.
 
 Tilawa is published under the
-[Tilawa Source-Available License](LICENSE).
+[Tilawa Source-Available License](LICENSE). It is a portfolio project,
+not open source.
 
 **Allowed:**
 - reading the code;
