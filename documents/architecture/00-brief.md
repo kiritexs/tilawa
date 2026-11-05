@@ -10,8 +10,8 @@
 > us. Free hand on name, folder and design: the best UI, one that beats the
 > Spotify and Apple Music lyrics views. Don't overspend quota.
 
-And, early on: **use the architecture of `Spanime-refactor`**
-(`D:\DEV\Flutter_projects\Spanime-refactor\documents\architecture\`):
+And, early on: **use the architecture of `Spanime-refactor`** (the
+owner's other Flutter project, private; its `documents/architecture/`):
 layered `core / data / domain / presentation`, a `bootstrap/` composition
 root, a pure-Dart domain, one HTTP path, one storage path, no
 over-engineering, guarded by an architecture test.
