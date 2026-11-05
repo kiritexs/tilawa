@@ -36,7 +36,7 @@ Coming soon:
   keeps your verse.
 - **Memorise (hifz):** repeat a range of verses, each verse as many
   times as you like, with an optional pause to recite each one back.
-- **Translation under the verse** in 12 languages, or Tafsir al-Muyassar
+- **Translation under the verse** in 11 languages, or Tafsir al-Muyassar
   in Arabic.
 - **Arabic or English interface**, right to left in Arabic.
 - **Sleep timer:** stop at the end of the surah or after 15–90 minutes,
