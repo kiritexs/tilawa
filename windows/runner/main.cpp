@@ -47,13 +47,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
-  // Skia, not Impeller (the default since Flutter 3.47). Measured on an
-  // Intel UHD 630 at 120 Hz (2026-11-14, profile build, main screen):
-  // Impeller drew 23-37 frames a second with the raster thread at 83% of a
-  // core; Skia drew 75 with it at 51%, less GPU and ~90 MB less memory.
-  // Flutter plans to remove this fallback; see documents/roadmap.md.
-  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
-
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 

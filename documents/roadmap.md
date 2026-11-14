@@ -50,16 +50,20 @@
   Done: see "Cheap frames" in
   [architecture/01-architecture.md](architecture/01-architecture.md).
   2026-11-14, profile build, measured per thread rather than per Dart
-  method: the cost was Flutter's renderer, not Tilawa's Dart code (under
-  5% of a core). Windows now uses Skia (see "Skia on Windows" in the
-  architecture doc): 75 frames a second instead of 23-37.
+  method: the cost is Flutter's renderer, not Tilawa's Dart code (under
+  5% of a core). Skia drew 75 frames a second where Impeller drew 23-37
+  (see "Impeller everywhere" in the architecture doc); the owner chose to
+  stay on Impeller.
 
   Next ideas, none tried:
-  - **before Flutter removes the Skia fallback:** recheck Impeller on each
-    new Flutter release with the same readings, and cut drawing passes
-    per frame (each fade group or mask is a pass; ~8 per frame), which
-    Impeller on Windows pays for most. A Flutter bug report with these
-    numbers is drafted on request;
+  - **find which of Tilawa's effects Impeller pays most for** (aurora,
+    bloom, the faded word groups, the sweep's mask, the edge fade), by
+    measuring each one off in a profile build, and cut or cheapen those;
+  - Impeller's Vulkan backend instead of OpenGL ES (which on Windows goes
+    through ANGLE): the engine has an `impeller-backend` switch, settable
+    in profile builds only; check whether Windows honours it;
+  - recheck on each new Flutter release with the same readings. A Flutter
+    bug report with these numbers is drafted on request;
   - the see-through lyrics' halo (plate under 60%): three glyph blurs
     per word, every frame; draw it once into an image like the bloom;
   - whether Windows slows Tilawa's frames when it isn't the app in front
