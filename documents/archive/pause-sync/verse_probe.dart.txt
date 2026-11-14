@@ -18,7 +18,7 @@ Future<void> main(List<String> a) async {
     QuranRemoteDataSource(ApiClient(baseUrl: 'https://api.quran.com/api/v4')),
   );
   final verses = await repo.verses(s);
-  final f = File('${Platform.environment['TEMP']}/claude_env_$r-$s.bin');
+  final f = File('${Platform.environment['TEMP']}/tilawa_env_$r-$s.bin');
   final b = f.readAsBytesSync();
   final ms = ByteData.sublistView(b, 0, 8).getFloat64(0);
   final levels = b.sublist(8);

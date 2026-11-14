@@ -213,7 +213,7 @@ String _score(List<VerseTiming>? got, _Case c) {
 }
 
 Future<(List<int>, double)> _envelope(String url, String key) async {
-  final f = File('${Platform.environment['TEMP']}/claude_env_$key.bin');
+  final f = File('${Platform.environment['TEMP']}/tilawa_env_$key.bin');
   if (f.existsSync()) {
     final b = f.readAsBytesSync();
     return (b.sublist(8).toList(), ByteData.sublistView(b, 0, 8).getFloat64(0));
