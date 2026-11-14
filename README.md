@@ -265,8 +265,8 @@ Printing Complex's *KFGQPC Uthmanic Script HAFS* (version 0.09), edited
 so that it renders the Madinah Mushaf correctly:
 - the mushaf sukun (U+06E1) now shows the font's own mushaf-style glyph,
   which the original never displayed;
-- the pause (waqf) marks are enlarged around their anchors, so they stay
-  readable and attached to their words;
+- the pause (waqf) marks are enlarged around their anchors, so they are
+  readable at text size;
 - a no-break space was added.
 
 Nothing else in the font was changed. KFGQPC's name, copyright and
