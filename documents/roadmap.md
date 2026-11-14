@@ -49,14 +49,27 @@
 
   Done: see "Cheap frames" in
   [architecture/01-architecture.md](architecture/01-architecture.md).
+  2026-11-14, profile build, measured per thread rather than per Dart
+  method: the cost was Flutter's renderer, not Tilawa's Dart code (under
+  5% of a core). Windows now uses Skia (see "Skia on Windows" in the
+  architecture doc): 75 frames a second instead of 23-37.
+
   Next ideas, none tried:
+  - **before Flutter removes the Skia fallback:** recheck Impeller on each
+    new Flutter release with the same readings, and cut drawing passes
+    per frame (each fade group or mask is a pass; ~8 per frame), which
+    Impeller on Windows pays for most. A Flutter bug report with these
+    numbers is drafted on request;
   - the see-through lyrics' halo (plate under 60%): three glyph blurs
     per word, every frame; draw it once into an image like the bloom;
   - whether Windows slows Tilawa's frames when it isn't the app in front
-    (27 frames a second measured with the lyrics in the background);
-    if so, opt Tilawa out of power throttling while it plays;
+    (27-33 frames a second measured in the background on Impeller);
+    remeasure on Skia, and if so, opt Tilawa out of power throttling
+    while it plays;
   - a setting to drop the bloom and the aurora on weak GPUs;
-  - fewer layers left per frame (8 saveLayers, ~5 passes).
+  - the driver's share: with either renderer the raster thread spends
+    about half its time outside what Flutter measures (presenting frames
+    through OpenGL on the Intel driver).
 
 - **The Huda font** ([fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md)):
   phases 1 and 2 done 2026-10-19 (King Fahd text, marks kept whole,
