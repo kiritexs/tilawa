@@ -2,6 +2,15 @@
 
 ## Now
 
+- **KFGQPC and the edited font** (2026-11-14): Tilawa Hafs is KFGQPC's
+  font, edited, whose licence forbids modification. KFGQPC couldn't be
+  reached (both its font site and its main site failed to load from
+  here), so it ships with a notice at the end of the README. If KFGQPC
+  objects or answers: switch the default to the unmodified original
+  (`tool/font_lab/sources/KFGQPC-Hafs-v09.otf`) or to an OFL font, which
+  may be edited under a new name. A permission request can be drafted
+  from [fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md).
+
 - **Owner review of the UI pass** (2026-10-10), see
   [ui/01-ui.md](ui/01-ui.md):
   - pick a Qur'an font;

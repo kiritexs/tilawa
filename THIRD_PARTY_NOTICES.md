@@ -17,7 +17,7 @@ them.
 
 | Font | Owner | Licence |
 |---|---|---|
-| Tilawa Hafs (`Tilawa-Hafs.otf`): KFGQPC Uthmanic Script HAFS v0.09, edited | King Fahd Glorious Qur'an Printing Complex | Free to use, copy and distribute; must not be sold. Edited with the project owner's stated rights; see [LICENSE-KFGQPC.txt](assets/fonts/LICENSE-KFGQPC.txt) |
+| Tilawa Hafs (`Tilawa-Hafs.otf`): KFGQPC Uthmanic Script HAFS v0.09, edited | King Fahd Glorious Qur'an Printing Complex | Free to use, copy and distribute; must not be sold or modified. Edited for correct mushaf rendering; KFGQPC could not be reached for permission. See the README's Qur'an font notice and [LICENSE-KFGQPC.txt](assets/fonts/LICENSE-KFGQPC.txt) |
 | Amiri Quran | The Amiri Project Authors | SIL OFL 1.1. [OFL-AmiriQuran.txt](assets/fonts/OFL-AmiriQuran.txt) |
 | Scheherazade New | SIL Global | SIL OFL 1.1, Reserved Font Names "Scheherazade" and "SIL". [OFL-ScheherazadeNew.txt](assets/fonts/OFL-ScheherazadeNew.txt) |
 

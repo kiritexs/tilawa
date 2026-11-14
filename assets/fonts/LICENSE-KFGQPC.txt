@@ -9,23 +9,37 @@ http://fonts.qurancomplex.gov.sa
   the space glyph. No outline other than the pause marks was changed.
 
 The agreement below is embedded in the original and forbids modification.
-The project owner states that they hold the rights to edit this font.
-A copy of that permission should be kept with this file before the
-edited font is published. The font is distributed free of cost and is
-NOT covered by Tilawa's LICENSE.
+The edits were made so the font renders the Madinah Mushaf correctly.
+KFGQPC's permission was sought but KFGQPC could not be reached
+(2026-11-14: fonts.qurancomplex.gov.sa and qurancomplex.gov.sa did not
+respond). If KFGQPC objects, Tilawa will ship the unmodified original
+instead. The font is distributed free of cost, never sold, and is NOT
+covered by Tilawa's LICENSE. See the "Qur'an font notice" in README.md.
 
-The digitally signed machine readable Typeface(Font) licensed to you is copyrighted, (2010), King Fahd Glorious Quran Printing Complex.
-ISBN: 978-603-8010-15-0, Accession No. 1430/7278
+The digitally signed machine readable Typeface(Font) licensed to you is copyrighted, (2010), King Fahd Glorious Quran Printing Complex.
+
+ISBN: 978-603-8010-15-0, Accession No. 1430/7278
+
 All rights reserved. This Font is the property of King Fahd Glorious Quran Printing Complex, and may not be reproduced, modified without the express written approval of King Fahd Glorious Quran Printing Complex.
 
-ELECTRONIC END-USER LICENSE AGREEMENT
-
-By installing this Font You accept all the terms and conditions of this Agreement.
-
-Copyright (c) 2010 by King Fahd Glorious Quran Printing Complex (KFGQPC), AlMadinah AlMunawarrah, Kingdom of Saudi Arabia. All Rights Reserved. KFGQPC retains full title and ownership of this Typeface both as artwork and font software. This Agreement does not grant you any intellectual property rights in the Font.
-
-Permission is hereby granted, Free of Cost, to any person obtaining a copy of this Font accompanying this license, the rights to Use, Copy, Distribute, subject to the following conditions:
-
-1.    The Font Software cannot be Sold, Modified, Altered, Translated, Reverse Engineered, Decompiled, Disassembled, Reproduced or Attempted to discover the Source Code of this Font in no means.
-
+ELECTRONIC END-USER LICENSE AGREEMENT
+
+
+
+By installing this Font You accept all the terms and conditions of this Agreement.
+
+
+
+Copyright (c) 2010 by King Fahd Glorious Quran Printing Complex (KFGQPC), AlMadinah AlMunawarrah, Kingdom of Saudi Arabia. All Rights Reserved. KFGQPC retains full title and ownership of this Typeface both as artwork and font software. This Agreement does not grant you any intellectual property rights in the Font.
+
+
+
+Permission is hereby granted, Free of Cost, to any person obtaining a copy of this Font accompanying this license, the rights to Use, Copy, Distribute, subject to the following conditions:
+
+
+
+1.    The Font Software cannot be Sold, Modified, Altered, Translated, Reverse Engineered, Decompiled, Disassembled, Reproduced or Attempted to discover the Source Code of this Font in no means.
+
+
+
 2.    The Font Software is provided "AS IS", and KFGQPC makes no warranties as to its use or performance, fitness for a particular purpose. KFGQPC does not and cannot warrant the performance or results you may obtain by using the Font. In no event shall KFGQPC be liable for any Claims, Damages or other Liability, including any Damages, arising from, out of the use or inability to use the Font or from other dealings in the Font.

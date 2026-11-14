@@ -256,3 +256,24 @@ audio, timings from quran.com and QUL, and libraries keep their own
 licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Permission requests: kiritex@spacie.net
+
+## Qur'an font notice
+
+Tilawa's default Qur'an font, **Tilawa Hafs**
+(`assets/fonts/Tilawa-Hafs.otf`), is the King Fahd Glorious Qur'an
+Printing Complex's *KFGQPC Uthmanic Script HAFS* (version 0.09), edited
+so that it renders the Madinah Mushaf correctly:
+- the mushaf sukun (U+06E1) now shows the font's own mushaf-style glyph,
+  which the original never displayed;
+- the pause (waqf) marks are enlarged around their anchors, so they stay
+  readable and attached to their words;
+- a no-break space was added.
+
+Nothing else in the font was changed. KFGQPC's name, copyright and
+licence remain inside the file, the unmodified original is kept in
+`tool/font_lab/sources/`, and the font is never sold: Tilawa is free.
+
+KFGQPC's licence does not allow modifying the font, and we could not
+reach KFGQPC to ask for permission. If KFGQPC objects, contact
+kiritex@spacie.net and we will replace it with the unmodified original
+at once. Details: [assets/fonts/LICENSE-KFGQPC.txt](assets/fonts/LICENSE-KFGQPC.txt).
