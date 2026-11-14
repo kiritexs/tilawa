@@ -82,13 +82,14 @@ class QuranFace {
   /// Which text the face is drawn for.
   final QuranEncoding encoding;
 
-  /// Huda's font, edited (documents/fonts/01-huda-font-plan.md). The id
-  /// predates the edit and stays, since settings store it.
+  /// The King Fahd Complex's Hafs, edited
+  /// (documents/fonts/01-huda-font-plan.md). The id predates the edit and
+  /// stays, since settings store it.
   static const kfgqpc2010 = QuranFace(
     id: 'kfgqpc-2010',
     family: 'Tilawa Hafs',
-    label: 'Tilawa Hafs (Huda)',
-    note: "King Fahd Complex's Hafs, as in Huda, with mushaf marks fixed",
+    label: 'Tilawa Hafs',
+    note: "King Fahd Complex's Hafs, with mushaf marks fixed",
     // Its letters are drawn small for the em (alif 0.64 em, Scheherazade
     // 0.71): at the same size its stacked marks blur into one another.
     sizeScale: 1.15,

@@ -524,7 +524,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fontNoteKfgqpc2010 =>
-      'King Fahd Complex\'s Hafs, as in Huda, with mushaf marks fixed';
+      'King Fahd Complex\'s Hafs, with mushaf marks fixed';
 
   @override
   String get fontNoteAmiriQuran => 'Classic Naskh, open licence';

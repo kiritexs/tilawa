@@ -84,9 +84,8 @@ new version as a different app.
 
 ## macOS
 
-Mac builds are made on the owner's Mac (a Hackintosh, macOS 15
-Sequoia). Never on GitHub Actions or another remote machine without
-asking first.
+Mac builds are made on the owner's Mac (macOS 15 Sequoia). Never on
+GitHub Actions or another remote machine without asking first.
 
 ### Tools, once
 

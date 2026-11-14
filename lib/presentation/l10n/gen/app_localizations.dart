@@ -980,10 +980,10 @@ abstract class AppLocalizations {
   /// **'Mushaf'**
   String get themeMushaf;
 
-  /// Description under the Tilawa Hafs font in the font picker: the King Fahd Complex font used by the Huda app, edited. Huda is a product name.
+  /// Description under the Tilawa Hafs font in the font picker: the King Fahd Complex's font, edited.
   ///
   /// In en, this message translates to:
-  /// **'King Fahd Complex\'s Hafs, as in Huda, with mushaf marks fixed'**
+  /// **'King Fahd Complex\'s Hafs, with mushaf marks fixed'**
   String get fontNoteKfgqpc2010;
 
   /// Description under the Amiri Quran font in the font picker.

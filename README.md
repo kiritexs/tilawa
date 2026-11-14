@@ -3,9 +3,9 @@
 A desktop Qur'an player that lights up each word the moment the reciter
 voices it.
 
-> **Portfolio project — source-available, not open source. See
-> [LICENSE](LICENSE).** You're welcome to read the code, build it, and use
-> it yourself; publishing copies or builds is not allowed.
+> **Source-available, not open source. See [LICENSE](LICENSE).** You're
+> welcome to read the code, build it, and use it yourself; republishing
+> the code or builds is not allowed.
 
 Tilawa lives in the tray on Windows, macOS and Linux. Pick a reciter, and
 the verse being recited appears on its own, the spoken word filling with
@@ -235,8 +235,7 @@ and word-timing files are welcome, code by invitation only. See
 Copyright © 2026 Kiritex. All rights reserved.
 
 Tilawa is published under the
-[Tilawa Source-Available License](LICENSE). It is a portfolio project,
-not open source.
+[Tilawa Source-Available License](LICENSE). It is not open source.
 
 **Allowed:**
 - reading the code;

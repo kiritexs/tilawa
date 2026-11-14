@@ -5,13 +5,14 @@ Tilawa Source-Available License
 Copyright (c) 2026 Kiritex.
 All Rights Reserved Worldwide.
 
-Tilawa (تلاوة) is a Windows Qur'an player. This software, together with
-its source code, design, user interface, word-timing tool (tool/stt),
-word-timing data made by that tool (assets/timings), configuration,
-documentation, and every other file in this repository that is not listed
-under Section 5 (collectively, the "Work"), is the proprietary property
-of its author, who publishes under the name "Kiritex" (the "Author"). "You" means any person or entity that accesses, views, clones,
-builds, or otherwise uses the Work.
+Tilawa (تلاوة) is a desktop Qur'an player for Windows, macOS and Linux.
+This software, together with its source code, design, user interface,
+word-timing tool (tool/stt), word-timing data made by that tool
+(assets/timings), configuration, documentation, and every other file in
+this repository that is not listed under Section 5 (collectively, the
+"Work"), is the proprietary property of its author, who publishes under
+the name "Kiritex" (the "Author"). "You" means any person or entity that
+accesses, views, clones, builds, or otherwise uses the Work.
 
 The Work is published in source-available form so that people can read
 it, build it, and use it for themselves. Public visibility is NOT an
@@ -355,7 +356,7 @@ FOR THE WORK, WHICH FOR A NO-CHARGE LICENSE IS ZERO (USD 0).
 
 --------------------------------------------------------------------------------
 
-  Last updated: 2026-11-05
+  Last updated: 2026-11-14
   Copyright:    Kiritex  (All Rights Reserved Worldwide)
   Contact:      kiritex@spacie.net
   Trade name:   Kiritex
