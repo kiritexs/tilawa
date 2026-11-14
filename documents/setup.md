@@ -7,10 +7,12 @@ timing tool has its own setup: [tool/stt/README.md](../tool/stt/README.md).
 
 ## On every machine
 
-- **Flutter 3.44.8**, the same release everywhere. `pubspec.lock` records
+- **Flutter 3.50.0** (3.47 at least: the widgets come from the standalone
+  `material_ui` package since then), the same release everywhere.
+  `pubspec.lock` records
   packages that come with the SDK (`meta`, `test_api`, `vector_math`…),
   so a different Flutter on another machine rewrites them. With a git
-  checkout of Flutter: `cd <flutter> && git checkout 3.44.8`.
+  checkout of Flutter: `cd <flutter> && git checkout 3.50.0`.
 - After cloning or pulling:
   ```bash
   flutter pub get
@@ -92,7 +94,7 @@ GitHub Actions or another remote machine without asking first.
 - **Xcode** (from the App Store), opened once to accept its licence.
 - **CocoaPods:** `brew install cocoapods` (or `sudo gem install
   cocoapods`).
-- **Flutter 3.44.8.** Rust isn't needed: the media-controls package is
+- **Flutter 3.50.0.** Rust isn't needed: the media-controls package is
   Windows-only.
 
 ### Run from source

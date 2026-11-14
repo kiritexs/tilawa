@@ -5,3 +5,8 @@ template-arb-file: app_en.arb
 output-dir: lib/presentation/l10n/gen
 output-localization-file: app_localizations.dart
 nullable-getter: false
+# Flutter 3.50's generator still lists flutter_localizations' deprecated
+# Material and Cupertino delegates; the app uses its own list instead
+# (appLocalizationsDelegates in l10n.dart). Remove this header once
+# gen-l10n supports material_ui: github.com/flutter/flutter/issues/191072
+header: "// ignore_for_file: deprecated_member_use"

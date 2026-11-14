@@ -70,7 +70,8 @@ What differs per system: [documents/platforms.md](documents/platforms.md).
 
 ## Tech stack
 
-- **Flutter 3.44 / Dart 3.11**, desktop only.
+- **Flutter 3.50 / Dart 3.14**, desktop only, with the standalone
+  `material_ui` widgets.
 - **Riverpod 3** for state, with a small layered architecture (below).
 - **Audio:** `media_kit` (libmpv), streaming over HTTP with range
   requests, so seeking inside a 100 MB surah is instant.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 
 /// A hoverable, clickable row surface used by list items and chips.

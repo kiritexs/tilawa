@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Every colour that depends on the theme. Widgets read it with
 /// `context.colors`; nothing in presentation hard-codes a colour.

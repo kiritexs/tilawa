@@ -40,7 +40,7 @@ Each keeps its own licence; see `pubspec.yaml` and each package's page on
 
 | Package | Licence |
 |---|---|
-| Flutter SDK, `flutter_localizations`, `intl`, `http`, `path_provider`, `shared_preferences`, `google_fonts` | BSD-3-Clause |
+| Flutter SDK, `material_ui`, `cupertino_ui`, `flutter_localizations`, `intl`, `http`, `path_provider`, `shared_preferences`, `google_fonts` | BSD-3-Clause |
 | `flutter_riverpod` | MIT |
 | `window_manager`, `screen_retriever`, `tray_manager`, `hotkey_manager`, `launch_at_startup` | MIT |
 | `media_kit`, `media_kit_libs_audio` | MIT; the bundled libmpv and FFmpeg are LGPL |

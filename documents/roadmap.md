@@ -2,6 +2,14 @@
 
 ## Now
 
+- **Flutter 3.50 and `material_ui`** (2026-11-14): the widgets come from
+  `material_ui`/`cupertino_ui`. The translation generator still emits the
+  old `flutter_localizations` delegates, so the app passes its own list
+  (`appLocalizationsDelegates`) and `l10n.yaml` adds an `ignore` header to
+  the generated files. When
+  [flutter/flutter#191072](https://github.com/flutter/flutter/issues/191072)
+  ships, remove that header and recheck `flutter analyze`.
+
 - **KFGQPC and the edited font** (2026-11-14): Tilawa Hafs is KFGQPC's
   font, edited, whose licence forbids modification. KFGQPC couldn't be
   reached (both its font site and its main site failed to load from

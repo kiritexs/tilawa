@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_theme.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
@@ -24,7 +24,7 @@ class TilawaApp extends ConsumerWidget {
       themeAnimationDuration: AppMotion.slow,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       home: const PlayerScreen(),
     );
   }

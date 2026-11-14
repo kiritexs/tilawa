@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.13.0
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -44,16 +44,18 @@ dependencies:
   shared_preferences: ^2.5.6
   path_provider: ^2.1.6
   http: ^1.6.0
-  google_fonts: ^8.2.1
+  google_fonts: 9.0.0
   launch_at_startup: ^0.5.1
   smtc_windows: ^1.1.0
   dbus: ^0.8.0
+  material_ui: ^1.11.0
 
 # smtc_windows 1.1.0 (the latest) builds its Rust side against
 # flutter_rust_bridge =2.11.1, but its Dart constraint (^2.11.1) lets pub
 # pick a newer Dart side, and the bridge refuses to start on a version
 # mismatch: media keys and the Windows media flyout silently stop working.
 # Drop this once smtc_windows ships a release built on a newer bridge.
+  cupertino_ui: ^1.1.6
 dependency_overrides:
   flutter_rust_bridge: 2.11.1
 

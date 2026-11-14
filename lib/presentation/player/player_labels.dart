@@ -3,7 +3,7 @@ import 'package:tilawa/domain/entities/app_settings.dart';
 import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
 import 'package:tilawa/domain/entities/player_action.dart';
-import 'package:flutter/material.dart' show IconData, Icons;
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
 import 'package:tilawa/presentation/l10n/l10n.dart';
 
 /// Wording for player concepts, shared by the buttons, the shortcut editor
