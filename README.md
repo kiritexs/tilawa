@@ -274,6 +274,7 @@ licence remain inside the file, the unmodified original is kept in
 `tool/font_lab/sources/`, and the font is never sold: Tilawa is free.
 
 KFGQPC's licence does not allow modifying the font, and we could not
-reach KFGQPC to ask for permission. If KFGQPC objects, contact
-kiritex@spacie.net and we will replace it with the unmodified original
-at once. Details: [assets/fonts/LICENSE-KFGQPC.txt](assets/fonts/LICENSE-KFGQPC.txt).
+reach KFGQPC to ask for permission. If KFGQPC objects, please get in
+touch through [kiritex.com](https://kiritex.com) and we will replace it
+with the unmodified original at once. Details:
+[assets/fonts/LICENSE-KFGQPC.txt](assets/fonts/LICENSE-KFGQPC.txt).
