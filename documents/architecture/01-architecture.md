@@ -93,6 +93,11 @@ tool/   dev probes: resolve_probe (which source a reciter/surah uses),
 
 ## 4. Decisions
 
+- **Widgets from `material_ui`** (since Flutter 3.47; the framework's own
+  `package:flutter/material.dart` is deprecated in 3.50, and
+  `flutter analyze` flags it): import `package:material_ui/material_ui.dart`.
+  Translations go through `appLocalizationsDelegates` (see "Arabic
+  interface" in [../ui/02-features.md](../ui/02-features.md)).
 - **Riverpod 3, no codegen.** Plain `Notifier`s; the app is too small for
   build_runner to pay for itself.
 - **One dispatcher for intents.** Hotkeys, tray and buttons all call

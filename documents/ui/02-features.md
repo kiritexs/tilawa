@@ -96,6 +96,13 @@ Settings → **Language**: Same as Windows, English, or العربية.
   `l10n/gen/`.
 - **Adding a language:** add `app_xx.arb` and an entry in
   `interfaceLanguages` (`l10n/l10n.dart`).
+- **Material's own strings** (tooltips, the copy/paste menu) come in the
+  same language from `material_ui`, through `appLocalizationsDelegates`
+  in `l10n/l10n.dart`. `app.dart` must use that list, not the generated
+  `AppLocalizations.localizationsDelegates`: in Flutter 3.50 the generator
+  still lists the old `flutter_localizations` delegates, and with them the
+  Arabic interface showed those labels in English.
+  `test/presentation/l10n_test.dart` checks it.
 
 ## Start with Windows
 

@@ -7,12 +7,16 @@ timing tool has its own setup: [tool/stt/README.md](../tool/stt/README.md).
 
 ## On every machine
 
-- **Flutter 3.50.0** (3.47 at least: the widgets come from the standalone
-  `material_ui` package since then), the same release everywhere.
-  `pubspec.lock` records
-  packages that come with the SDK (`meta`, `test_api`, `vector_math`…),
-  so a different Flutter on another machine rewrites them. With a git
-  checkout of Flutter: `cd <flutter> && git checkout 3.50.0`.
+- **Flutter 3.50.0**, the same release everywhere (3.47 at least: since
+  then the widgets come from the standalone `material_ui` package).
+  `pubspec.lock` records packages that come with the SDK (`meta`,
+  `test_api`, `vector_math`…), so a different Flutter on another machine
+  rewrites them. With a git checkout of Flutter:
+  `cd <flutter> && git checkout 3.50.0`.
+  - **A machine still on an older Flutter** (the project used 3.44.8
+    until 2026-11-14) stops at `flutter pub get` with "The current Dart
+    SDK version is 3.11… version solving failed": `material_ui` needs
+    Dart 3.13. Update Flutter, then run `flutter pub get` again.
 - After cloning or pulling:
   ```bash
   flutter pub get

@@ -55,7 +55,6 @@ dependencies:
 # pick a newer Dart side, and the bridge refuses to start on a version
 # mismatch: media keys and the Windows media flyout silently stop working.
 # Drop this once smtc_windows ships a release built on a newer bridge.
-  cupertino_ui: ^1.1.6
 dependency_overrides:
   flutter_rust_bridge: 2.11.1
 
