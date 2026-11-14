@@ -13,6 +13,7 @@
 | [fonts/01-huda-font-plan.md](fonts/01-huda-font-plan.md) | Why marks and waqf collided, how it was fixed (King Fahd text, the edited Tilawa Hafs font), and the font lab |
 | [setup.md](setup.md) | **Every setup in one place:** tools, running from source, building the installers (Windows, macOS, Linux), macOS signing, installing |
 | [platforms.md](platforms.md) | Windows, macOS, Linux: what works where and what differs |
+| [performance.md](performance.md) | Performance: what was measured, how, and what the code draws every frame |
 | [roadmap.md](roadmap.md) | What's left before launch |
 | [archive/pause-sync/](archive/pause-sync/) | Removed pause-based sync code, kept as `.txt` |
 
