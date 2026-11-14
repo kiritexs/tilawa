@@ -190,7 +190,7 @@ Huda font.
 ## Licence note
 
 The font is KFGQPC's Uthmanic Hafs v0.09. Its embedded EULA forbids
-modification. **The owner states they hold the rights to edit it.**
-`assets/fonts/LICENSE-KFGQPC.txt` records that and lists the edits. A
-copy of the written permission should sit next to it before the repo
-goes public.
+modification. KFGQPC couldn't be reached to ask for permission
+(2026-11-14), so the edited font ships with an open notice (the README's
+"Qur'an font notice") and will be replaced with the unmodified original
+if KFGQPC objects. `assets/fonts/LICENSE-KFGQPC.txt` lists the edits.
