@@ -74,7 +74,24 @@ flutter run -d windows
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-It builds the release app and runs Inno Setup on `installer\tilawa.iss`.
+It builds the release app obfuscated (`--obfuscate`) and runs Inno Setup
+on `installer\tilawa.iss`.
+
+Obfuscation replaces the class and function names in the compiled Dart
+code (`data\app.so`); it leaves assets and strings as they are. The map
+back to the real names goes to
+`installer\Output\symbols-<version>\app.windows-x64.symbols`, which is not
+in the installer. Stack traces from an obfuscated build are unreadable
+without the symbols of that exact build:
+
+```powershell
+flutter symbolize -i trace.txt -d installer\Output\symbols-<version>\app.windows-x64.symbols
+```
+
+Keep the symbols folder of every version handed out. Settings are stored
+by enum value names, which obfuscation keeps (checked in a 1.0.0+1
+build).
+
 The installer:
 - installs per user, with no admin prompt, to
   `%LOCALAPPDATA%\Programs\Tilawa`;
