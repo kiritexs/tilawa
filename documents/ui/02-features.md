@@ -133,6 +133,15 @@ default).
   `launch_at_startup` doesn't allow; before 1.8 it needs `dbus` 0.7,
   which the MPRIS backend doesn't allow.
 - **Code:** `ScreenAwake` (core/platform), wired in `DesktopWiring`.
+- **Tested:** Windows 11, installed build (2026-11-19): `powercfg /requests`
+  (admin terminal) listed `tilawa.exe` under DISPLAY while reciting and
+  nothing once paused. macOS and Linux: not tested yet.
+- **Checking it:** `bash tool/keep_awake/check_macos.sh` (reads
+  `pmset -g assertions`) and `bash tool/keep_awake/check_linux.sh` (checks
+  that the desktop offers `org.freedesktop.ScreenSaver`, then reads KDE's,
+  GNOME's or logind's inhibitors). Both walk through reciting, paused, in
+  the tray, floating lyrics, the setting off and on, and quit, and print
+  PASS or FAIL for each.
 
 ## Installer
 
