@@ -241,6 +241,30 @@ built), 7.9% and 4.6%, against 49.3% as shipped.
 
 Not measured: the panels' close animation.
 
+## What the Flutter 3.50 source says about the blur
+
+Read in the local SDK (Flutter 3.50.0) on 2026-11-19.
+
+- **Impeller scales an image down before blurring it**
+  (`GaussianBlurFilterContents::CalculateScale`,
+  `engine/src/flutter/impeller/entity/contents/filters/gaussian_blur_filter_contents.cc`):
+  not at all for sigma 4 or less, otherwise by 4 / sigma rounded to a
+  power of two, never below 1/16. Sigma 30 blurs at 1/8 of the size,
+  20 at 1/4, 10 at 1/2.
+- **`BackdropGroup` and `BackdropFilter.grouped`**
+  (`packages/flutter/lib/src/widgets/basic.dart`): one backdrop layer
+  shared by several backdrop filters; its documentation says this
+  improves the performance of multiple backdrop filters. Tilawa has one
+  backdrop filter on screen at a time.
+- **`ImageFilter.blur(bounds: ...)`** (`dart:ui`): "bounded blur" mode,
+  where samples outside the rectangle count as transparent, so colours
+  next to a clipped area don't bleed into it ("iOS-style frosted
+  glass"). Its documentation says nothing about cost.
+- **`SnapshotWidget`** (`packages/flutter/lib/src/widgets/snapshot_widget.dart`):
+  paints its child as an image while its controller's
+  `allowSnapshotting` is true; its documentation names blurs among the
+  expensive effects this is for, during short animations.
+
 ## What the code draws or runs every frame
 
 From reading the code (2026-11-14). The last column says whether its
