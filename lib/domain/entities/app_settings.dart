@@ -32,6 +32,7 @@ class AppSettings {
     this.translationId = 0,
     this.language = '',
     this.launchAtStartup = false,
+    this.keepScreenOn = true,
     this.hifzVerseRepeats = 3,
     this.hifzRangeRepeats = 1,
     this.hifzGap = HifzGap.none,
@@ -104,6 +105,9 @@ class AppSettings {
   /// Start Tilawa (in the tray) when signing in to Windows.
   final bool launchAtStartup;
 
+  /// Keep the screen from sleeping while reciting with the window showing.
+  final bool keepScreenOn;
+
   /// Last used memorisation options, offered again next time.
   final int hifzVerseRepeats;
   final int hifzRangeRepeats;
@@ -138,6 +142,7 @@ class AppSettings {
     int? translationId,
     String? language,
     bool? launchAtStartup,
+    bool? keepScreenOn,
     int? hifzVerseRepeats,
     int? hifzRangeRepeats,
     HifzGap? hifzGap,
@@ -168,6 +173,7 @@ class AppSettings {
     translationId: translationId ?? this.translationId,
     language: language ?? this.language,
     launchAtStartup: launchAtStartup ?? this.launchAtStartup,
+    keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     hifzVerseRepeats: hifzVerseRepeats ?? this.hifzVerseRepeats,
     hifzRangeRepeats: hifzRangeRepeats ?? this.hifzRangeRepeats,
     hifzGap: hifzGap ?? this.hifzGap,

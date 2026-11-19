@@ -105,6 +105,7 @@ void main() {
             overlayFrame: [10, 20, 640, 150],
             overlayLocked: true,
             unlockOnHover: false,
+            keepScreenOn: false,
             overlayTextColor: 0xFFFFD68C,
             overlayPlateOpacity: 0.3,
           ).copyWith(
@@ -121,6 +122,7 @@ void main() {
       expect(back.overlayFrame, [10, 20, 640, 150]);
       expect(back.overlayLocked, isTrue);
       expect(back.unlockOnHover, isFalse);
+      expect(back.keepScreenOn, isFalse);
       expect(back.overlayTextColor, 0xFFFFD68C);
       expect(back.overlayPlateOpacity, 0.3);
       expect(
@@ -138,6 +140,11 @@ void main() {
         back.shortcuts[PlayerAction.toggleOverlay],
         defaultShortcuts[PlayerAction.toggleOverlay],
       );
+    });
+
+    test('settings saved before the screen switch keep the screen on', () {
+      final json = const AppSettings().toDto().json..remove('keepScreenOn');
+      expect(SettingsDto(json).toEntity().keepScreenOn, isTrue);
     });
 
     test('garbage and out-of-range values fall back to defaults', () {

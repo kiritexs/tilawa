@@ -486,6 +486,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'التشغيل عند تسجيل الدخول (في علبة النظام)';
 
   @override
+  String get settingsKeepScreenOn => 'إبقاء الشاشة مضاءة أثناء التلاوة';
+
+  @override
   String get settingsSectionOverlay => 'الآيات العائمة';
 
   @override

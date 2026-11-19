@@ -53,7 +53,7 @@ Coming soon:
 - **Tray and mini view:** closing hides it to the tray, and a slim
   pin-on-top window shows just the verse; both it and the floating
   lyrics can be locked so clicks pass through. It can start at sign-in,
-  quietly, in the tray.
+  quietly, in the tray, and keeps the screen on while reciting.
 - **Also:** jump to any verse (`2:255`); repeat a verse or a surah;
   playback speed; the scroll wheel sets the volume; a timeline that names
   the verse under the cursor; it resumes where you stopped.

@@ -176,6 +176,12 @@ class SettingsPanel extends ConsumerWidget {
             onChanged: (v) =>
                 settings.update((x) => x.copyWith(launchAtStartup: v)),
           ),
+          _SwitchRow(
+            label: l.settingsKeepScreenOn,
+            value: s.keepScreenOn,
+            onChanged: (v) =>
+                settings.update((x) => x.copyWith(keepScreenOn: v)),
+          ),
 
           _Section(
             l.settingsSectionOverlay,

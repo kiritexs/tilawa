@@ -48,6 +48,9 @@ dependencies:
   launch_at_startup: ^0.5.1
   smtc_windows: ^1.1.0
   dbus: ^0.8.0
+  # Keeping the screen on (ScreenAwake); already in the build through
+  # launch_at_startup, which holds it below 6.
+  win32: ^5.15.0
   material_ui: ^1.11.0
 
 # smtc_windows 1.1.0 (the latest) builds its Rust side against

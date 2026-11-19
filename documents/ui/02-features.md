@@ -118,6 +118,22 @@ Settings → Display → **Start with Windows (in the tray)**.
 - **Code:** `StartupService` (core/platform), on the `launch_at_startup`
   package.
 
+## Keep the screen on
+
+Settings → Display → **Keep the screen on while reciting** (on by
+default).
+- **When:** while audio plays and the window or the floating lyrics are
+  showing. Paused, or with Tilawa only in the tray, the screen sleeps as
+  usual.
+- **How:** `SetThreadExecutionState` on Windows, an IOKit power assertion
+  through the `tilawa/window` channel on macOS, the
+  `org.freedesktop.ScreenSaver` inhibitor on Linux. The system drops each
+  of them when Tilawa quits.
+- **Not `wakelock_plus`:** from 1.6.1 it needs `win32` 6, which
+  `launch_at_startup` doesn't allow; before 1.8 it needs `dbus` 0.7,
+  which the MPRIS backend doesn't allow.
+- **Code:** `ScreenAwake` (core/platform), wired in `DesktopWiring`.
+
 ## Installer
 
 `installer\build.ps1` builds `installer\Output\Tilawa-Setup-<version>.exe`.

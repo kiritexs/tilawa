@@ -638,6 +638,10 @@
   "@settingsStartWithWindows": {
     "description": "Settings switch: launch at Windows sign-in, hidden in the tray."
   },
+  "settingsKeepScreenOn": "Keep the screen on while reciting",
+  "@settingsKeepScreenOn": {
+    "description": "Settings switch, general section: while audio plays and the window (or the floating lyrics) is showing, the screen doesn't dim or sleep. Not while Tilawa is only in the tray."
+  },
   "settingsSectionOverlay": "Floating lyrics",
   "@settingsSectionOverlay": {
     "description": "Settings section title (shown in capitals in English)."

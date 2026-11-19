@@ -475,6 +475,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsStartWithWindows => 'Start at sign-in (in the tray)';
 
   @override
+  String get settingsKeepScreenOn => 'Keep the screen on while reciting';
+
+  @override
   String get settingsSectionOverlay => 'Floating lyrics';
 
   @override

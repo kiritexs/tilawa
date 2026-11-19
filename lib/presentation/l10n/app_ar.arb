@@ -132,6 +132,7 @@
   "settingsShowMeanings": "إظهار معاني الكلمات",
   "settingsKeepOnTop": "إبقاء النافذة في المقدمة",
   "settingsStartWithWindows": "التشغيل عند تسجيل الدخول (في علبة النظام)",
+  "settingsKeepScreenOn": "إبقاء الشاشة مضاءة أثناء التلاوة",
   "settingsSectionOverlay": "الآيات العائمة",
   "settingsShow": "إظهار",
   "settingsOverlayHint": "الآية وحدها فوق كل التطبيقات{toggleKey}. اسحبها إلى أي مكان وعلى أي شاشة، وأقفلها لتمرير النقرات عبرها{lockKey}. هذه الإعدادات تخص الآيات العائمة فقط.",

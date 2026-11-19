@@ -1,6 +1,7 @@
 import ApplicationServices
 import Cocoa
 import FlutterMacOS
+import IOKit.pwr_mgt
 import MediaPlayer
 import window_manager
 
@@ -51,10 +52,14 @@ class MainFlutterWindow: NSWindow {
 /// What window_manager can't do on macOS: show the window without taking
 /// focus (its show() always activates the app), hide the app so focus
 /// returns to the app the user was in, and float the floating lyrics over
-/// other apps' full-screen Spaces. Dart side: WindowService.
+/// other apps' full-screen Spaces, and keep the display awake while
+/// reciting. Dart side: WindowService, ScreenAwake.
 final class WindowChannel {
   private let channel: FlutterMethodChannel
   private weak var window: NSWindow?
+
+  /// The power assertion keeping the display on; 0 when there is none.
+  private var awakeAssertion: IOPMAssertionID = 0
 
   /// When the Dock icon last came back (see [floatEverywhere]).
   private var lastDockShow: Date?
@@ -86,9 +91,32 @@ final class WindowChannel {
       case "floatEverywhere":
         self.floatEverywhere(call.arguments as? Bool ?? false)
         result(nil)
+      case "keepAwake":
+        self.keepAwake(call.arguments as? Bool ?? false)
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
+    }
+  }
+
+  /// Keeps the display from sleeping (an IOKit power assertion, as video
+  /// players take), or lets it sleep again. The system drops the
+  /// assertion if the app quits.
+  private func keepAwake(_ on: Bool) {
+    if on {
+      guard awakeAssertion == 0 else { return }
+      var id: IOPMAssertionID = 0
+      let made = IOPMAssertionCreateWithName(
+        kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+        IOPMAssertionLevel(kIOPMAssertionLevelOn),
+        "Tilawa is reciting" as CFString,
+        &id
+      )
+      if made == kIOReturnSuccess { awakeAssertion = id }
+    } else if awakeAssertion != 0 {
+      IOPMAssertionRelease(awakeAssertion)
+      awakeAssertion = 0
     }
   }
 

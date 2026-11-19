@@ -891,6 +891,12 @@ abstract class AppLocalizations {
   /// **'Start at sign-in (in the tray)'**
   String get settingsStartWithWindows;
 
+  /// Settings switch, general section: while audio plays and the window (or the floating lyrics) is showing, the screen doesn't dim or sleep. Not while Tilawa is only in the tray.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the screen on while reciting'**
+  String get settingsKeepScreenOn;
+
   /// Settings section title (shown in capitals in English).
   ///
   /// In en, this message translates to:

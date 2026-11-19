@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
 import 'package:tilawa/core/platform/hotkey_service.dart';
 import 'package:tilawa/core/platform/media_controls_service.dart';
+import 'package:tilawa/core/platform/screen_awake.dart';
 import 'package:tilawa/core/platform/startup_service.dart';
 import 'package:tilawa/core/platform/tray_service.dart';
 import 'package:tilawa/core/platform/window_service.dart';
@@ -74,6 +75,15 @@ class DesktopWiring {
   /// Set once the tray's Quit has started tearing things down.
   bool _quitting = false;
   AppLifecycleListener? _exitListener;
+  final _awake = ScreenAwake();
+
+  void _syncAwake() => _awake.set(
+    ScreenAwake.wanted(
+      enabled: container.read(settingsProvider).keepScreenOn,
+      playing: container.read(playerProvider).playing,
+      visible: window.visible.value,
+    ),
+  );
 
   Future<void> start() async {
     // Build the player now so a cold start loads the last surah.
@@ -127,6 +137,18 @@ class DesktopWiring {
       settingsProvider.select((s) => s.launchAtStartup),
       (_, on) => startup.apply(on),
     );
+    // The screen stays on while reciting with the window up, the floating
+    // lyrics included; not from the tray, and not if turned off.
+    container.listen(
+      playerProvider.select((p) => p.playing),
+      (_, _) => _syncAwake(),
+    );
+    container.listen(
+      settingsProvider.select((s) => s.keepScreenOn),
+      (_, _) => _syncAwake(),
+    );
+    window.visible.addListener(_syncAwake);
+    _syncAwake();
     // While the floating lyrics are up they own the window's size and
     // layering; exitOverlay restores both from the current settings.
     container.listen(settingsProvider.select((s) => s.mini), (_, mini) {
@@ -421,6 +443,8 @@ class DesktopWiring {
     _exitListener?.dispose();
     if (_overlayOn) await _bounded(_saveOverlayPlacement);
     await _bounded(engine.pause);
+    window.visible.removeListener(_syncAwake);
+    await _bounded(() => _awake.set(false));
     await _bounded(window.hide);
     await _bounded(_tray.destroy);
     await _bounded(container.read(settingsProvider.notifier).flush);
