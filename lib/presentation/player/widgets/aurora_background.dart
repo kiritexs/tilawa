@@ -9,7 +9,8 @@ import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/widgets/common/paced_frames.dart';
 
 /// Slow-drifting light behind the verse, tinted per surah. Drifts while
-/// reciting, nearly stills when paused, stops entirely when hidden.
+/// reciting, nearly stills when paused, stops entirely when hidden or
+/// under a disabled [TickerMode] (a panel covering it).
 ///
 /// It moves slowly enough to update 30 times a second while reciting and
 /// 15 when paused ([PacedFrames]) with no visible difference, instead of
@@ -39,6 +40,10 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
   bool _animate = true;
   bool _playing = false;
 
+  /// The ambient [TickerMode]. [PacedFrames] waits on frame callbacks, not
+  /// a [Ticker], so it would run on under a disabled one without this.
+  bool _ticking = true;
+
   void _tick(Duration stamp) {
     final last = _last;
     _last = stamp;
@@ -50,7 +55,7 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
   }
 
   void _syncTicker() {
-    final run = _visible.value && _animate;
+    final run = _visible.value && _animate && _ticking;
     if (run) {
       if (!_frames.isActive) _last = null;
       _frames.start(fps: _playing ? 30 : 15);
@@ -68,6 +73,20 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
     _visible = ref.read(windowServiceProvider).visible
       ..addListener(_syncTicker);
     _syncTicker();
+  }
+
+  /// Whether it asks for frames.
+  @visibleForTesting
+  bool get drifting => _frames.isActive;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ticking = TickerMode.valuesOf(context).enabled;
+    if (ticking != _ticking) {
+      _ticking = ticking;
+      _syncTicker();
+    }
   }
 
   @override

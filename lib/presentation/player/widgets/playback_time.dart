@@ -9,15 +9,18 @@ import 'package:tilawa/presentation/widgets/common/paced_frames.dart';
 /// The one per-frame clock for the whole screen. A single ticker publishes
 /// the playback position; the word sweep and the progress bar listen to it
 /// instead of each running their own. It only ticks while audio plays and
-/// the window is visible, so a paused or hidden Tilawa costs nothing.
+/// the window is visible, so a paused or hidden Tilawa costs nothing, and
+/// not while [running] is false (a panel covers what it drives).
 ///
 /// A [Ticker], at the screen's rate. Capping it at 60 with [PacedFrames]
 /// was tried (2026-10-30) and dropped: Windows slows the timers of an app
 /// that isn't in front, as the floating lyrics usually aren't, and the
 /// sweep fell to 2 frames a second. Each frame is cheap instead (WordView).
 class PlaybackTime extends ConsumerStatefulWidget {
-  const PlaybackTime({super.key, required this.child});
+  const PlaybackTime({super.key, this.running = true, required this.child});
 
+  /// False while nothing it drives can be seen.
+  final bool running;
   final Widget child;
 
   static ValueListenable<int> of(BuildContext context) =>
@@ -37,7 +40,7 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime>
 
   void _sync() {
     final p = ref.read(playerProvider);
-    final run = p.playing && !p.buffering && _visible.value;
+    final run = widget.running && p.playing && !p.buffering && _visible.value;
     if (run && !_ticker.isActive) _ticker.start();
     if (!run && _ticker.isActive) _ticker.stop();
     _publish();
@@ -48,6 +51,12 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime>
     super.initState();
     _visible = ref.read(windowServiceProvider).visible..addListener(_sync);
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
+
+  @override
+  void didUpdateWidget(PlaybackTime old) {
+    super.didUpdateWidget(old);
+    if (old.running != widget.running) _sync();
   }
 
   @override

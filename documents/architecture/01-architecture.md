@@ -136,6 +136,15 @@ tool/   dev probes: resolve_probe (which source a reciter/surah uses),
   The sweep itself stays on a `Ticker`: a timer-paced 60 fps cap stalled
   to 2 frames a second when Windows slowed the timers of an app not in
   front.
+
+  While a panel is open, nothing behind it draws: the playback clock,
+  the aurora and the stage's animations stop (`running` on
+  `PlaybackTime`, `TickerMode` around the aurora and the stage). The
+  panel's frosted glass blurs what is behind it on every frame drawn;
+  with the stage moving, that was 52-65% of the GPU while reciting, and
+  0-0.7% with it still (2026-11-18, see performance.md). Hovering or
+  scrolling a panel still draws frames, each with the blur: 39-64% of
+  the GPU in the surah, verse and reciter panels (2026-11-19).
 - **`AudioEngine` is an interface** because the controller is tested
   against a fake. Nothing else got an interface it didn't need.
 - **media_kit (libmpv)** for audio: streams with range requests, so seeking

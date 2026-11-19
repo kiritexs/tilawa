@@ -41,6 +41,11 @@ class PlayerScreen extends ConsumerWidget {
     final mini = mode == WindowMode.mini;
     final overlay = mode == WindowMode.overlay;
     final panel = ref.watch(panelProvider);
+    // An open panel covers the stage. Its frosted glass blurs what is
+    // behind it on every frame drawn, so nothing behind it moves while it
+    // is open: no frames while the panel itself is still (2026-11-18,
+    // documents/performance.md). Hovering and scrolling it still draw.
+    final covered = panel != PlayerPanel.none;
     final actions = ref.read(playerActionsProvider);
     void run(PlayerAction a) => actions.run(a);
 
@@ -70,6 +75,7 @@ class PlayerScreen extends ConsumerWidget {
                         : null,
                   ),
                   child: PlaybackTime(
+                    running: !covered,
                     child: CallbackShortcuts(
                       bindings: {
                         if (panel == PlayerPanel.none) ...{
@@ -139,21 +145,30 @@ class PlayerScreen extends ConsumerWidget {
                           },
                           child: Stack(
                             children: [
-                              const Positioned.fill(child: AuroraBackground()),
                               Positioned.fill(
-                                child: LayoutBuilder(
-                                  builder: (context, box) {
-                                    final isMini = mini || box.maxHeight < 260;
-                                    // Also when a too-small window still
-                                    // says "full" (the size fallback).
-                                    return isMini
-                                        ? const _MiniLayout(
-                                            key: ValueKey('mini'),
-                                          )
-                                        : const _FullLayout(
-                                            key: ValueKey('full'),
-                                          );
-                                  },
+                                child: TickerMode(
+                                  enabled: !covered,
+                                  child: const AuroraBackground(),
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: TickerMode(
+                                  enabled: !covered,
+                                  child: LayoutBuilder(
+                                    builder: (context, box) {
+                                      final isMini =
+                                          mini || box.maxHeight < 260;
+                                      // Also when a too-small window still
+                                      // says "full" (the size fallback).
+                                      return isMini
+                                          ? const _MiniLayout(
+                                              key: ValueKey('mini'),
+                                            )
+                                          : const _FullLayout(
+                                              key: ValueKey('full'),
+                                            );
+                                    },
+                                  ),
                                 ),
                               ),
                               const Positioned.fill(child: VolumeHud()),

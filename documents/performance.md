@@ -139,6 +139,108 @@ The mouse was moving during the reading.
 
 The owner chose to stay on Impeller (see the architecture doc).
 
+## 2026-11-18: the panels (frosted glass)
+
+The surah, verse, reciter, settings and hifz panels all sit on
+`FrostedPanel`: a backdrop blur (sigma 30) over the stage.
+
+**How it was measured.** A temporary probe, compiled into a profile build
+(`flutter build windows --profile`, the exe started directly), opened
+each panel in turn with nothing opened by hand: 3 s to settle, then 12 s
+measured, with a closed-panel window between panels; the whole round
+paused, then again reciting. Frames per second and raster time per
+frame came from the engine's frame timings inside the app
+(`SchedulerBinding.addTimingsCallback`). GPU 3D and process CPU came
+from Windows' counters, one sample a second (about 12 per window).
+Full-player window at its default size (440 × 580), Tilawa in front.
+
+Between windows of the same state in the same run, the closed-panel
+reading varied: reciting, 26-37% GPU.
+
+Runs during which a game was running (seen in a screen capture taken
+during each run) were discarded; see the notes under the tables.
+
+**Blur or no blur** (one build each, the same evening):
+
+| | Blur 30 (as shipped) | No blur |
+|---|---|---|
+| GPU 3D, paused: closed / open | 4.3-5.7% / 10.7-14.7% | 4.2-5.2% / 6.4-8.2% |
+| GPU 3D, reciting: closed / open | 30.2-36.4% / 42.1-66.5% | 31.8-35.6% / 37.0-44.8% |
+| Frames/s, reciting, panel open | 46-108 | 64-97 |
+
+With a panel open, the stage behind it (the aurora, the word sweep, the
+progress bar) kept drawing frames, and every frame drew the blur again.
+
+**A smaller blur** (one build, the variant chosen at launch):
+
+| Blur sigma | GPU 3D, paused: closed / open | GPU 3D, reciting: closed / open | Frames/s, reciting, open | Raster time per frame, reciting, open |
+|---|---|---|---|---|
+| 30 (as shipped) | 4.2-4.6% / 9.8-12.1% | 31.5-35.0% / 42.9-51.8% | 49-74 | 11.5-17.8 ms |
+| 20 | 4.6-5.8% / 10.8-17.9% | 30.1-37.2% / 46.8-64.0% | 60-92 | 9.3-14.5 ms |
+| 10 | 4.6-5.6% / 10.0-13.7% | 32.4-32.8% / 42.3-45.1% | 54-63 | 13.3-15.2 ms |
+
+Sigma 10: the paused round and the first two panels reciting (surahs,
+verses) only. A game was open during that run (Discord showed it 36 s
+in); from the third closed-panel window reciting, the closed-panel
+frame rate fell from 93-105 to 61-67, and those windows were left out. A third variant,
+the background blurred once into an image when the panel opens, was
+measured only while a game was running, and those numbers were
+discarded.
+
+**Nothing behind an open panel moves** (as built): while a panel is
+open, the playback clock (`PlaybackTime`), the aurora and the stage's
+animations (`TickerMode`) stop; they start again when it closes. Two
+builds, the same evening, with the same probe:
+
+| Panel | Before: GPU 3D paused / reciting | Before: frames/s reciting | After: GPU 3D paused / reciting | After: frames/s reciting |
+|---|---|---|---|---|
+| None (closed) | 4.6-5.1% / 26.1-36.9% | 96-118 | 4.8-5.5% / 26.9-37.4% | 66-118 |
+| Surahs | 11.2% / 59.8% | 97.2 | 0.0% / 0.1% | 0.2 |
+| Verses | 10.4% / 59.6% | 97.4 | 0.0% / 0.6% | 0.0 |
+| Reciters | 12.0% / 54.2% | 74.7 | 0.0% / 0.7% | 0.8 |
+| Settings | 13.8% / 52.5% | 63.8 | 0.0% / 0.1% | 0.2 |
+| Hifz | 10.3% / 64.8% | 99.5 | 0.0% / 0.0% | 0.0 |
+
+Process CPU while reciting with a panel open: 116-119% of one core
+before, 2-6% after. Paused, with a panel open: 0 frames a second after,
+15 before (the aurora's rate).
+
+**Moving the mouse, scrolling, opening** (2026-11-19, reciting only).
+The same probe, now also driving a virtual mouse inside the app
+(`GestureBinding.handlePointerEvent`, mouse pointer events): over each
+open panel, 12 s of sweeping up and down the list (one move every 16 ms,
+2 s each way), then 12 s of wheel scrolling (a 40 px notch every 100 ms,
+2 s down, 2 s up). "Opening" is the 1.5 s after the panel was asked to
+open (one or two GPU samples). One build each, the same night.
+
+The two "still image" rows were measured with the probe only; they are
+not built. In them the stage is captured into an image when the panel
+opens, blurred once, and drawn behind the panel instead of the backdrop
+blur; in the second, the stage is also not drawn (`Offstage`) while the
+panel is open.
+
+GPU 3D, panel open, for the surah, verse and reciter panels:
+
+| Build | Still | Mouse moving | Scrolling | Opening | No panel |
+|---|---|---|---|---|---|
+| As shipped | 42.1-51.4% | 41.8-50.4% | 43.1-52.6% | 32.7-43.1% | 28.7-37.1% |
+| Nothing behind moves (as built) | 0.0-0.1% | 38.6-51.8% | 61.4-63.6% | 21.7-25.1% | 34.1-37.1% |
+| + still image | 0.0-0.7% | 26.8-33.7% | 37.6-44.6% | 16.5-28.0% | 26.8-31.3% |
+| + still image, stage not drawn | 0.0% | 17.1-21.5% | 25.2-28.3% | 11.1-24.7% | 30.0-34.0% |
+
+Frames per second in the same windows: as shipped 46-70 with a panel
+open, whatever the mouse did; as built 59-83 moving the mouse and
+101-108 scrolling; with the still image and the stage not drawn, 69-91
+and 102-116.
+
+The settings panel: moving the mouse along the probe's path drew no
+frames in any build after the change; scrolling, 32.2% (as built),
+22.3% and 18.0% (still image), against 40.0% as shipped. The hifz panel:
+scrolling drew 0-2 frames in 12 s after the change; moving the mouse 9.5% (as
+built), 7.9% and 4.6%, against 49.3% as shipped.
+
+Not measured: the panels' close animation.
+
 ## What the code draws or runs every frame
 
 From reading the code (2026-11-14). The last column says whether its
@@ -148,7 +250,7 @@ cost was measured on its own.
 
 | Code | What it does each frame | Measured alone? |
 |---|---|---|
-| `PlaybackTime` (`playback_time.dart`) | A `Ticker` at the screen's rate; reads the clock through Riverpod (`ref.read`) | Yes: 16.6% of Dart samples, including the work below |
+| `PlaybackTime` (`playback_time.dart`) | A `Ticker` at the screen's rate, stopped while a panel is open; reads the clock through Riverpod (`ref.read`) | Yes: 16.6% of Dart samples, including the work below |
 | `VerseStage._locate` (`verse_stage.dart`) | Two Riverpod reads, a timeline search (`locate`: binary search for the verse, then a walk through its words), sets the sweep's progress | Yes: 13.3% of Dart samples |
 | `ProgressScrubber` (`progress_scrubber.dart`) | Rebuilds the bar and, in the full view, the time labels | No |
 | The sweeping word (`word_view.dart`) | A `ShaderMask` (one layer) over the word plus 0.7 × font size of room on each side | No |
@@ -160,7 +262,7 @@ cost was measured on its own.
 | `VerseView` (`verse_view.dart`) | The verse three times; the recited and the upcoming copies each faded as one layer (`Opacity`) | Partly: removing the per-word layers they replaced is in the 2026-10-30 table |
 | `VerseView` edge fade | A `ShaderMask` over the verse, only when it scrolls | No |
 | `_Bloom` (`word_view.dart`) | An image of the word's blurred glyphs, faded in (320 ms) and out (650 ms); drawing it repaints the verse's area, and each fade frame builds a `TextPainter` | No |
-| `AuroraBackground` (`aurora_background.dart`) | A quarter-size image made with `toImageSync` 30 times a second while reciting, 15 when paused, stretched over the window | Yes: `toImageSync` images 9.3 a second, 3.2 ms each, on the raster thread |
+| `AuroraBackground` (`aurora_background.dart`) | A quarter-size image made with `toImageSync` 30 times a second while reciting, 15 when paused, none while a panel is open, stretched over the window | Yes: `toImageSync` images 9.3 a second, 3.2 ms each, on the raster thread |
 | `MushafFrame` (`mushaf_frame.dart`) | Two rounded rectangles and corner stars (Mushaf theme) | No |
 | Transport play button (`transport_bar.dart`) | A blurred shadow (`BoxShadow`, blur 22) | No |
 | Scrubber knob (`progress_scrubber.dart`) | A blurred circle (`MaskFilter.blur`), only while hovered | No |
@@ -173,6 +275,6 @@ cost was measured on its own.
 |---|---|---|
 | `BasmalaCard` (`stage_states.dart`) | While the basmala card shows | A 2.6 s "breathing" animation at the screen's rate, with a blurred text shadow (blur 0.8 × font size) |
 | `ModeVeil` (`mode_transition.dart`) | Switching modes (0.3 s) | An `Opacity` over the whole window; at rest opacity 1 adds no layer |
-| `FrostedPanel` (`frosted_panel.dart`) | While a panel is open | A backdrop blur (sigma 30) |
+| `FrostedPanel` (`frosted_panel.dart`) | While a panel is open | A backdrop blur (sigma 30), drawn again on every frame; nothing behind the panel draws frames while it is open, but hovering and scrolling the panel do (measured: 2026-11-18 and 2026-11-19 above) |
 | `UnlockCorner` (`unlock_corner.dart`) | While the lyrics or the mini view are locked | Asks for the cursor position every 120 ms |
 | `SleepController` (`sleep_controller.dart`) | While a sleep timer runs | A timer every 500 ms |
