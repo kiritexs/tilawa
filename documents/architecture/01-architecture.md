@@ -126,8 +126,10 @@ tool/   dev probes: resolve_probe (which source a reciter/surah uses),
   ~5 passes by:
   - fading the recited and the upcoming words as two layers, not one per
     word (`WordLayer`, the verse laid out three times);
-  - drawing each word's bloom (blurred glyphs) once into an image
-    (`_Bloom` in word_view);
+  - drawing each word's bloom (blurred glyphs) once into an image. On
+    Flutter 3.50 that saved 1-5 points of GPU and held about 250 MB
+    more memory in the floating lyrics, so the bloom is drawn live
+    again (2026-11-19);
   - painting the aurora at a quarter of the window's size, as an image
     stretched over it, 30 times a second while reciting and 15 when
     paused (`PacedFrames`);

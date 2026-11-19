@@ -42,7 +42,8 @@ Profile build. Floating lyrics with a 75% plate unless noted.
 Changes made between the first and the last row (each is in the code):
 - the recited and the upcoming words fade as two layers, not one per
   word (`WordLayer`, the verse laid out three times);
-- the spoken word's bloom is drawn once into an image and faded;
+- the spoken word's bloom is drawn once into an image and faded (drawn
+  live again from 2026-11-19: see that day below);
 - the aurora is painted at a quarter of the window's size into an image,
   30 times a second while reciting and 15 when paused;
 - the verse's edges fade only when it scrolls.
@@ -241,6 +242,75 @@ built), 7.9% and 4.6%, against 49.3% as shipped.
 
 Not measured: the panels' close animation.
 
+## 2026-11-19: the floating lyrics, memory and resizing
+
+**How it was measured.** The same kind of probe as for the panels, in
+profile builds started directly, with the variant chosen at launch. The
+probe opened the floating lyrics while reciting and left them for 4
+minutes (some runs 40 s), then resized the window 5 times: 6 s still,
+then 6 s of size steps every 16 ms (width down by 40% and height up by
+60 px over 1 s, and back). Private memory and GPU 3D came from Windows'
+counters once a second; frames per second and raster time from the
+app's frame timings. In one run the Dart VM was also asked every 20 s,
+after a forced garbage collection, for its heap and its live objects.
+Engine events (the timeline, through the VM service) were recorded in
+separate runs; recording slows frames, so those numbers are for
+comparing steps with each other only.
+
+Frame rates while resizing differed from session to session: the code
+as it was ran 19-26 frames/s in one and 10-18 in another.
+
+**The Dart side.** Heap 15-22 MB throughout. The live counts of text
+layouts, layers and tickers rose and fell with the verse; no count only
+climbed; no `dart:ui` images were alive after a collection.
+
+**Memory and GPU in the lyrics, by the spoken word's glow:**
+
+| Glow | Private memory: lyrics opened, after 40 s, after 4 min | GPU 3D |
+|---|---|---|
+| Drawn once into an image per word (as built on 2026-10-30) | 450, 659, 875 MB | 35.2% |
+| Drawn live (text shadows, faded through their colour) | 472, 436, 618 MB (520-560 most of the 4 min) | 36.6% |
+| None | 229-307, 404-415 MB (40 s runs) | 33.0% (40 s) |
+| The verse code of 2026-10-25 (glow drawn live, one fade layer per word, one copy of the verse) | 321, 460 MB (40 s run) | 50.3% (40 s) |
+
+The first two rows are one session. In a second session (two builds,
+the second also holding inactive code for a resize experiment, below)
+the image glow reached 834 MB after 4 min at 27.1% GPU, the live glow
+577 MB at 31.7%.
+
+**Resizing the lyrics window** (frames per second during the 6 s of
+resizing; still, the variants drew 70-122):
+
+| Variant | Frames/s while resizing |
+|---|---|
+| As built (font size follows the window's height, every frame) | 19-26; 10-18 in another session |
+| Font size fixed at 30 | 59-85 |
+| Font size rounded to whole pixels | 21-30 |
+| Font size rounded to 2 px | 16-38 |
+| One copy of the verse instead of three | 13-32 |
+| No glow | 26-46 |
+| The verse code of 2026-10-25 | 12-42 |
+
+Engine events while resizing, against the window still (the code as
+built): presenting a frame (`FlutterCompositorPresentLayers`) 82 ms
+against 0.24 ms; building the glyph atlas
+(`TypographerContextSkia::CreateGlyphAtlas`) 0.5-1.6 ms against 0.16 ms;
+new textures (`TexImage2DInitialization`) about 21 a frame against 6.
+
+**A stretched picture while resizing, tried and not kept.** While the
+window was being resized, the verse kept its last layout, was drawn once
+into a picture (`SnapshotWidget`) and that picture was scaled by the
+font's change; it was laid out again when the resizing rested for
+150 ms. Against the code as built, in one session: 7-9 frames/s while
+resizing against 11-13; GL command encoding 67 against 134 ms per
+second; presenting a frame 196 against 82 ms.
+
+**Memory after resizing** rose by 85-600 MB in every variant and was
+partly given back over the next minute. Flutter's open issue
+[#191050](https://github.com/flutter/flutter/issues/191050) ("High ram
+usage on window resize with default new project", P2, Impeller)
+reports a new Windows project going from 100 to 650 MB while resizing.
+
 ## What the Flutter 3.50 source says about the blur
 
 Read in the local SDK (Flutter 3.50.0) on 2026-11-19.
@@ -285,7 +355,7 @@ cost was measured on its own.
 |---|---|---|
 | `VerseView` (`verse_view.dart`) | The verse three times; the recited and the upcoming copies each faded as one layer (`Opacity`) | Partly: removing the per-word layers they replaced is in the 2026-10-30 table |
 | `VerseView` edge fade | A `ShaderMask` over the verse, only when it scrolls | No |
-| `_Bloom` (`word_view.dart`) | An image of the word's blurred glyphs, faded in (320 ms) and out (650 ms); drawing it repaints the verse's area, and each fade frame builds a `TextPainter` | No |
+| The spoken word's glow (`word_view.dart`) | Two blurred text shadows (blur 0.75 and 0.22 × font size) under transparent glyphs, faded in (320 ms) and out (650 ms) through their colour | Against an image of the same glow: 2026-11-19 above |
 | `AuroraBackground` (`aurora_background.dart`) | A quarter-size image made with `toImageSync` 30 times a second while reciting, 15 when paused, none while a panel is open, stretched over the window | Yes: `toImageSync` images 9.3 a second, 3.2 ms each, on the raster thread |
 | `MushafFrame` (`mushaf_frame.dart`) | Two rounded rectangles and corner stars (Mushaf theme) | No |
 | Transport play button (`transport_bar.dart`) | A blurred shadow (`BoxShadow`, blur 22) | No |

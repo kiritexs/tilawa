@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
+
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
@@ -155,18 +155,21 @@ class WordView extends StatelessWidget {
           curve: Curves.easeOut,
           builder: (_, v, _) => v < 0.01
               ? const SizedBox.shrink()
-              : _Bloom(
-                  text: text,
-                  opacity: v,
-                  style: style.copyWith(
+              // Drawn live, faded through the shadows' colour. Drawn once
+              // into an image instead (2026-10-30), on Flutter 3.50 it saved
+              // 1-5 points of GPU and held about 250 MB more memory in the
+              // floating lyrics, a new texture per spoken word (2026-11-19,
+              // documents/performance.md).
+              : txt(
+                  style.copyWith(
                     color: Colors.transparent,
                     shadows: [
                       Shadow(
-                        color: glow.withValues(alpha: 0.85 * bloom),
+                        color: glow.withValues(alpha: 0.85 * v * bloom),
                         blurRadius: fontSize * 0.75,
                       ),
                       Shadow(
-                        color: glow.withValues(alpha: 0.45 * bloom),
+                        color: glow.withValues(alpha: 0.45 * v * bloom),
                         blurRadius: fontSize * 0.22,
                       ),
                     ],
@@ -205,151 +208,4 @@ class WordView extends StatelessWidget {
       child: child,
     ),
   );
-}
-
-/// The bloom behind the spoken word: [style]'s shadows, drawn once into an
-/// image and then only faded ([opacity]). The renderer (Impeller) has no
-/// cache: it blurred the glyphs again on every frame, two large blurs per
-/// glowing word, which on an integrated GPU cost more than all the rest of
-/// the verse. A blur is soft, so the image's scaling doesn't show.
-class _Bloom extends LeafRenderObjectWidget {
-  const _Bloom({
-    required this.text,
-    required this.style,
-    required this.opacity,
-  });
-
-  final String text;
-  final TextStyle style;
-  final double opacity;
-
-  @override
-  _RenderBloom createRenderObject(BuildContext context) => _RenderBloom(
-    painter: _painterFor(context),
-    blur: _blurOf(style),
-    pixelRatio: MediaQuery.devicePixelRatioOf(context),
-    opacity: opacity,
-  );
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderBloom bloom) => bloom
-    ..update(
-      painter: _painterFor(context),
-      blur: _blurOf(style),
-      pixelRatio: MediaQuery.devicePixelRatioOf(context),
-    )
-    ..opacity = opacity;
-
-  /// Laid out as [Text] would lay out the word.
-  TextPainter _painterFor(BuildContext context) => TextPainter(
-    text: TextSpan(
-      text: text,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    ),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-  );
-
-  static double _blurOf(TextStyle style) => (style.shadows ?? const <Shadow>[])
-      .fold(0.0, (m, s) => math.max(m, s.blurRadius + s.offset.distance));
-}
-
-class _RenderBloom extends RenderBox {
-  _RenderBloom({
-    required this._painter,
-    required this._blur,
-    required this._pixelRatio,
-    required this._opacity,
-  });
-
-  TextPainter _painter;
-  double _blur;
-  double _pixelRatio;
-  ui.Image? _image;
-
-  double get opacity => _opacity;
-  double _opacity;
-  set opacity(double v) {
-    if (v == _opacity) return;
-    _opacity = v;
-    markNeedsPaint();
-  }
-
-  void update({
-    required TextPainter painter,
-    required double blur,
-    required double pixelRatio,
-  }) {
-    final same =
-        painter.text == _painter.text &&
-        painter.textDirection == _painter.textDirection &&
-        painter.textScaler == _painter.textScaler &&
-        blur == _blur &&
-        pixelRatio == _pixelRatio;
-    if (same) {
-      painter.dispose();
-      return;
-    }
-    _painter.dispose();
-    _painter = painter;
-    _blur = blur;
-    _pixelRatio = pixelRatio;
-    _dropImage();
-    markNeedsLayout();
-  }
-
-  /// Room for the shadows around the glyphs: a blur reaches about twice
-  /// its radius.
-  double get _pad => _blur * 2 + 2;
-
-  @override
-  void performLayout() {
-    _painter.layout(maxWidth: constraints.maxWidth);
-    size = constraints.constrain(_painter.size);
-  }
-
-  ui.Image _draw() {
-    final pad = _pad;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(_pixelRatio);
-    _painter.paint(canvas, Offset(pad, pad));
-    final picture = recorder.endRecording();
-    final image = picture.toImageSync(
-      ((_painter.width + pad * 2) * _pixelRatio).ceil(),
-      ((_painter.height + pad * 2) * _pixelRatio).ceil(),
-    );
-    picture.dispose();
-    return image;
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final image = _image ??= _draw();
-    final pad = _pad;
-    context.canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Rect.fromLTWH(
-        offset.dx - pad,
-        offset.dy - pad,
-        image.width / _pixelRatio,
-        image.height / _pixelRatio,
-      ),
-      Paint()
-        ..color = Color.fromRGBO(0, 0, 0, _opacity)
-        ..filterQuality = FilterQuality.low,
-    );
-  }
-
-  void _dropImage() {
-    _image?.dispose();
-    _image = null;
-  }
-
-  @override
-  void dispose() {
-    _dropImage();
-    _painter.dispose();
-    super.dispose();
-  }
 }
