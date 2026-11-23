@@ -49,7 +49,7 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
   }
 
   List<Surah> _filter(List<Surah> all) {
-    final n = int.tryParse(_query.trim());
+    final n = parseNumber(_query);
     return [
       for (final s in all)
         if (s.number == n ||

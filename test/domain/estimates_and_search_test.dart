@@ -86,6 +86,25 @@ void main() {
       expect(parseVerseRef('115:1'), isNull);
       expect(parseVerseRef('baqarah'), isNull);
     });
+    test('Arabic-Indic and Persian digits read as numbers', () {
+      expect(westernDigits('١٨'), '18');
+      expect(westernDigits('۲۵۵'), '255');
+      expect(westernDigits('Al-Kahf ١٨ / 9'), 'Al-Kahf 18 / 9');
+      expect(parseNumber(' ١٨ '), 18);
+      expect(parseNumber('18'), 18);
+      expect(parseNumber('الكهف'), isNull);
+    });
+    test('verse references in any digits and Arabic separators', () {
+      expect(parseVerseRef('٢:٢٥٥'), (2, 255));
+      expect(parseVerseRef('۲:۲۵۵'), (2, 255));
+      expect(parseVerseRef('٢٫٢٥٥'), (2, 255));
+      expect(parseVerseRef('٢،٢٥٥'), (2, 255));
+      expect(parseVerseRef('١١٥:١'), isNull, reason: '115');
+      expect(parseVerseRef('٢:٠'), isNull, reason: 'verse 0');
+    });
+    test('search finds numbers typed in Arabic-Indic digits', () {
+      expect(matchesSearch('١٨', ['Surah 18']), isTrue);
+    });
   });
 
   group('formatVerseForCopy', () {

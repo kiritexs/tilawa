@@ -9,6 +9,14 @@ final arabicMarks = RegExp(
 
 String stripMarks(String s) => s.replaceAll(arabicMarks, '');
 
+/// Arabic-Indic (٠-٩) and Persian/Urdu (۰-۹) digits as 0-9: what an
+/// Arabic or Persian keyboard types, read as the number it means.
+String westernDigits(String s) =>
+    s.replaceAllMapped(RegExp(r'[\u0660-\u0669\u06F0-\u06F9]'), (m) {
+      final c = m[0]!.codeUnitAt(0);
+      return String.fromCharCode(0x30 + c - (c >= 0x06F0 ? 0x06F0 : 0x0660));
+    });
+
 /// Letters actually written, ignoring marks and spaces.
 int letterCount(String s) => stripMarks(s).replaceAll(' ', '').length;
 

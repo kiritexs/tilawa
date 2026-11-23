@@ -1,6 +1,7 @@
 /// How the pickers match what the user types: case-, punctuation- and
 /// diacritic-blind, with Arabic letter variants folded together, so
-/// "shuraim", "Ash-Shuraym" and "الشريم" all find the same reciter.
+/// "shuraim", "Ash-Shuraym" and "الشريم" all find the same reciter, and
+/// Arabic-Indic digits count as the digits they are ("١٨" is 18).
 library;
 
 import 'package:tilawa/domain/rules/arabic_text.dart';
@@ -8,7 +9,7 @@ import 'package:tilawa/domain/rules/arabic_text.dart';
 final _noise = RegExp(r"[\s\-'`’.,()]+");
 
 String normalizeForSearch(String s) {
-  var out = s.toLowerCase().replaceAll(arabicMarks, '');
+  var out = westernDigits(s).toLowerCase().replaceAll(arabicMarks, '');
   out = out
       .replaceAll(RegExp('[أإآٱ]'), 'ا')
       .replaceAll('ى', 'ي')
@@ -32,9 +33,15 @@ bool matchesSearch(String query, Iterable<String> fields) {
   return words.every(hay.contains);
 }
 
-/// "2:255", "2 255" or "2.255" → (2, 255). Null when it isn't a reference.
+/// A typed whole number, in any digits; null when [s] isn't one.
+int? parseNumber(String s) => int.tryParse(westernDigits(s.trim()));
+
+/// "2:255", "2 255" or "2.255" → (2, 255), in any digits ("٢:٢٥٥"), and
+/// with the Arabic decimal separator or comma ("٢٫٢٥٥", "٢،٢٥٥"). Null
+/// when it isn't a reference.
 (int, int)? parseVerseRef(String s) {
-  final m = RegExp(r'^\s*(\d{1,3})\s*[:.\s]\s*(\d{1,3})\s*$').firstMatch(s);
+  final m = RegExp(r'^\s*(\d{1,3})\s*[:.\s\u066B\u060C]\s*(\d{1,3})\s*$')
+      .firstMatch(westernDigits(s));
   if (m == null) return null;
   final surah = int.parse(m.group(1)!), verse = int.parse(m.group(2)!);
   if (surah < 1 || surah > 114 || verse < 1) return null;

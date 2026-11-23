@@ -54,7 +54,8 @@ Coming soon:
   pin-on-top window shows just the verse; both it and the floating
   lyrics can be locked so clicks pass through. It can start at sign-in,
   quietly, in the tray, and keeps the screen on while reciting.
-- **Also:** jump to any verse (`2:255`); repeat a verse or a surah;
+- **Also:** jump to any verse (`2:255`, also typed in Arabic or Persian
+  digits: `٢:٢٥٥`); repeat a verse or a surah;
   playback speed; the scroll wheel sets the volume; a timeline that names
   the verse under the cursor; it resumes where you stopped.
 

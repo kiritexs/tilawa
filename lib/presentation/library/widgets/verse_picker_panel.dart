@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/domain/rules/arabic_text.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/widgets/common/frosted_panel.dart';
@@ -44,7 +45,8 @@ class _VersePickerPanelState extends ConsumerState<VersePickerPanel> {
     final l = context.l10n;
     final count = p.$1?.versesCount ?? 0;
     final glow = context.colors.glowFor(SurahPalette.forSurah(p.$3));
-    final q = _query.trim();
+    // In any digits: an Arabic keyboard types ٢٥٥ for 255.
+    final q = westernDigits(_query.trim());
     final verses = [
       for (var v = 1; v <= count; v++)
         if (q.isEmpty || '$v'.startsWith(q)) v,
