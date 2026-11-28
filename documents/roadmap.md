@@ -96,6 +96,26 @@
 
 ## Later
 
+- **Seamless, signed updates: the `desktop_self_update` package (for
+  1.1; planned 2026-11-29 with the session that maintains Spanime's
+  packages; not started).** Today the app finds the release, then on
+  Windows downloads, checks the SHA-256 and runs the setup wizard, on
+  macOS opens the `.dmg`, on Linux opens the release page
+  ([ui/02-features.md](ui/02-features.md#updates)). The plan:
+  - one general desktop package for Tilawa and Spanime, read from GitHub
+    Releases (built in) or an app's own source; building blocks that fit
+    Spanime's two seams (fetch, install), plus an optional ready-made
+    flow for Tilawa;
+  - releases signed with Ed25519 (Spanime's message format and rules),
+    the private key on the owner's PC only: CI builds the draft, a local
+    command signs it and adds `release.json`, then the owner publishes;
+  - downloads through `steadfast_downloader` (resume, mirrors, the size
+    known up front: an additive 0.1.1 made in Spanime's `packages/`);
+  - installs: Windows silent Inno and relaunch (from Spanime's working
+    installer), Linux `app.new` / `app.old` rename swap with rollback,
+    macOS `.app` swap with `ditto` and `open -n`;
+  - Spanime adopts it later, in its own session, behind its existing
+    seams; nothing in Spanime changes until then.
 - More audio-only reciters through the STT tool (same steps as Fatih).
 - Montreal Forced Aligner Hafs model as a word-edge refinement, if needed.
 - Offline caching of surah audio.
