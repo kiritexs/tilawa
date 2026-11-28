@@ -32,21 +32,98 @@ void main() {
   });
 
   group('offerUpdate', () {
+    const win = UpdatePlatform.windows;
+    AppRelease forWindows(String v) => _release(v, ['Tilawa-Setup-$v.exe']);
     test('only a newer version', () {
-      expect(offerUpdate(_release('1.0.1'), current: '1.0.0'), isTrue);
-      expect(offerUpdate(_release('1.0.0'), current: '1.0.0'), isFalse);
-      expect(offerUpdate(_release('0.9.0'), current: '1.0.0'), isFalse);
-    });
-    test('not the skipped version, but a newer one again', () {
       expect(
-        offerUpdate(_release('1.0.1'), current: '1.0.0', skipped: '1.0.1'),
+        offerUpdate(forWindows('1.0.1'), current: '1.0.0', platform: win),
+        isTrue,
+      );
+      expect(
+        offerUpdate(forWindows('1.0.0'), current: '1.0.0', platform: win),
         isFalse,
       );
       expect(
-        offerUpdate(_release('1.0.2'), current: '1.0.0', skipped: '1.0.1'),
+        offerUpdate(forWindows('0.9.0'), current: '1.0.0', platform: win),
+        isFalse,
+      );
+    });
+    test('not the skipped version, but a newer one again', () {
+      expect(
+        offerUpdate(
+          forWindows('1.0.1'),
+          current: '1.0.0',
+          platform: win,
+          skipped: '1.0.1',
+        ),
+        isFalse,
+      );
+      expect(
+        offerUpdate(
+          forWindows('1.0.2'),
+          current: '1.0.0',
+          platform: win,
+          skipped: '1.0.1',
+        ),
         isTrue,
       );
     });
+    test('never a release made for other systems only', () {
+      final linuxOnly = _release('1.0.1', ['tilawa-1.0.1-linux-x64.tar.gz']);
+      expect(offerUpdate(linuxOnly, current: '1.0.0', platform: win), isFalse);
+      expect(
+        offerUpdate(
+          linuxOnly,
+          current: '1.0.0',
+          platform: UpdatePlatform.macos,
+        ),
+        isFalse,
+      );
+      expect(
+        offerUpdate(
+          linuxOnly,
+          current: '1.0.0',
+          platform: UpdatePlatform.linux,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  test("the newest release with this system's installer is offered", () {
+    final winOnly = _release('1.0.1', ['Tilawa-Setup-1.0.1.exe']);
+    final linuxOnly = _release('1.0.2', ['tilawa-1.0.2-linux-x64.tar.gz']);
+    final both = [linuxOnly, winOnly]; // newest first, as GitHub lists
+    expect(
+      releaseToOffer(
+        both,
+        current: '1.0.0',
+        platform: UpdatePlatform.windows,
+      )?.version,
+      '1.0.1',
+      reason: 'the Linux-only 1.0.2 is newer, but has no Windows setup',
+    );
+    expect(
+      releaseToOffer(
+        both,
+        current: '1.0.0',
+        platform: UpdatePlatform.linux,
+      )?.version,
+      '1.0.2',
+    );
+    expect(
+      releaseToOffer(both, current: '1.0.0', platform: UpdatePlatform.macos),
+      isNull,
+    );
+    expect(
+      releaseToOffer(
+        both,
+        current: '1.0.0',
+        platform: UpdatePlatform.windows,
+        skipped: '1.0.1',
+      ),
+      isNull,
+    );
   });
 
   test('installerFor picks each system\'s file', () {

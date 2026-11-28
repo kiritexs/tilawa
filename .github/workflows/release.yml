@@ -1,10 +1,13 @@
 # Builds the installers for a release and attaches them to a draft
 # GitHub Release, which the owner checks and publishes by hand.
 #
-# Runs only when a version tag is pushed:
-#   1. set `version:` in pubspec.yaml (e.g. 1.0.1+2) and commit;
-#   2. git tag v1.0.1 && git push origin v1.0.1
-# The tag must match pubspec's version, or nothing is built.
+# Run by hand, for the systems ticked (Actions > Release > Run workflow):
+#   1. set `version:` in pubspec.yaml (e.g. 1.0.1+2), commit, push;
+#   2. git tag v1.0.1 && git push origin v1.0.1 (pushing builds nothing);
+#   3. Run workflow with that tag, ticking Windows, macOS and/or Linux.
+# The tag must exist and match pubspec's version, or nothing is built. A
+# release made for some systems only is offered by the in-app updater on
+# those systems only (it needs that system's installer).
 #
 # Windows: obfuscated (installer/build.ps1); its symbols are a separate
 # workflow artifact, never part of the release. macOS: unsigned .dmg
@@ -13,11 +16,27 @@
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag to build (already pushed), e.g. v1.0.1
+        required: true
+        type: string
+      windows:
+        description: Windows installer
+        type: boolean
+        default: true
+      macos:
+        description: macOS .dmg
+        type: boolean
+        default: true
+      linux:
+        description: Linux tarball
+        type: boolean
+        default: true
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 permissions:
@@ -35,9 +54,21 @@ jobs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
       - id: v
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          if ! [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "::error::'$TAG' isn't a version tag like v1.0.1"
+            exit 1
+          fi
+          if [ "${{ inputs.windows }}${{ inputs.macos }}${{ inputs.linux }}" = "falsefalsefalse" ]; then
+            echo "::error::Tick at least one system"
+            exit 1
+          fi
+          tag="${TAG#v}"
           pub="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
           if [ "$tag" != "$pub" ]; then
             echo "::error::Tag v$tag doesn't match pubspec.yaml version $pub"
@@ -47,11 +78,14 @@ jobs:
 
   windows:
     needs: version
+    if: inputs.windows
     # Pinned: windows-latest moves to new images by itself.
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -83,11 +117,14 @@ jobs:
 
   macos:
     needs: version
+    if: inputs.macos
     # Pinned: macos-latest moves to new macOS and Xcode versions by itself.
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -111,10 +148,13 @@ jobs:
 
   linux:
     needs: version
+    if: inputs.linux
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
       - name: Build packages
         run: |
           sudo apt-get update
@@ -142,6 +182,8 @@ jobs:
   release:
     name: Draft the GitHub Release
     needs: [version, windows, macos, linux]
+    # The systems not ticked are skipped; any that failed stops the release.
+    if: ${{ !cancelled() && needs.version.result == 'success' && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -161,10 +203,12 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
         run: |
           ls -l dist
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --draft \
+            --verify-tag \
             --title "Tilawa ${{ needs.version.outputs.version }}" \
             --generate-notes

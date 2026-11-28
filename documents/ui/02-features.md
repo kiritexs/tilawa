@@ -146,8 +146,11 @@ default).
 ## Updates
 
 Tilawa offers a new release; it never installs one by itself.
-- **Checking:** GitHub's latest published release of `kiritexs/tilawa`
-  (drafts and pre-releases never count). About 10 s after start and then
+- **Checking:** among the 30 most recent published releases of
+  `kiritexs/tilawa` (drafts and pre-releases never count), the newest one
+  that carries this system's installer. A Linux-only release isn't
+  offered on Windows or macOS; after a Windows-only 1.0.1 and a
+  Linux-only 1.0.2, Windows is still offered 1.0.1. About 10 s after start and then
   hourly it checks whether a day has passed since the last check
   (`lastUpdateCheck`); Settings → Updates → **Check now** checks at once.
   The daily check can be turned off (**Check for updates automatically**,

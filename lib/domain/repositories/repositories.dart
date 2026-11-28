@@ -28,8 +28,9 @@ abstract interface class SettingsRepository {
 
 /// Tilawa's own releases, published on GitHub.
 abstract interface class UpdateRepository {
-  /// The latest published release; null when none is published yet.
-  Future<AppRelease?> latest();
+  /// The most recent published releases (no drafts or pre-releases),
+  /// newest first; empty when none is published yet.
+  Future<List<AppRelease>> releases();
 
   /// A small text file attached to a release (the checksums).
   Future<String> text(String url);

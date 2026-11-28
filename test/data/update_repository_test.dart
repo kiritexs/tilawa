@@ -36,35 +36,37 @@ void main() {
     ],
   };
 
-  test('maps the latest release, without the tag\'s v', () async {
+  test("lists published releases, without the tag's v", () async {
     late Uri asked;
     final r = await repo((req) {
       asked = req.url;
-      return http.Response(jsonEncode(release()), 200);
-    }).latest();
-    expect(asked.path, '/repos/kiritexs/tilawa/releases/latest');
-    expect(r!.version, '1.0.1');
-    expect(r.notes, 'Notes');
-    expect(r.assets.map((a) => a.name), ['Tilawa-Setup-1.0.1.exe']);
-    expect(r.assets.single.size, 1234);
+      return http.Response(jsonEncode([release()]), 200);
+    }).releases();
+    expect(asked.path, '/repos/kiritexs/tilawa/releases');
+    expect(asked.queryParameters['per_page'], '30');
+    expect(r.single.version, '1.0.1');
+    expect(r.single.notes, 'Notes');
+    expect(r.single.assets.map((a) => a.name), ['Tilawa-Setup-1.0.1.exe']);
+    expect(r.single.assets.single.size, 1234);
   });
 
-  test('no published release (404) is nothing to offer', () async {
-    expect(await repo((_) => http.Response('{}', 404)).latest(), isNull);
+  test('a missing repository (404) lists nothing', () async {
+    expect(await repo((_) => http.Response('{}', 404)).releases(), isEmpty);
   });
 
-  test('drafts and pre-releases are never offered', () async {
-    for (final j in [release(draft: true), release(pre: true)]) {
-      expect(
-        await repo((_) => http.Response(jsonEncode(j), 200)).latest(),
-        isNull,
-      );
-    }
+  test('drafts and pre-releases are left out', () async {
+    final r = await repo(
+      (_) => http.Response(
+        jsonEncode([release(draft: true), release(pre: true), release()]),
+        200,
+      ),
+    ).releases();
+    expect(r, hasLength(1));
   });
 
   test('other failures still reach the caller', () async {
     await expectLater(
-      repo((_) => http.Response('', 500)).latest(),
+      repo((_) => http.Response('', 500)).releases(),
       throwsA(isA<ServerFailure>()),
     );
   });

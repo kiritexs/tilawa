@@ -96,7 +96,7 @@ class UpdateController extends Notifier<UpdateState> {
       final current = state.current.isNotEmpty
           ? state.current
           : await installer.appVersion();
-      final release = await repo.latest();
+      final releases = await repo.releases();
       if (!ref.mounted) return;
       ref
           .read(settingsProvider.notifier)
@@ -106,17 +106,16 @@ class UpdateController extends Notifier<UpdateState> {
             ),
           );
       final skipped = manual ? null : ref.read(settingsProvider).skippedUpdate;
-      final offer =
-          release != null &&
-          offerUpdate(
-            release,
-            current: current,
-            skipped: (skipped?.isEmpty ?? true) ? null : skipped,
-          );
-      state = UpdateState(
-        stage: offer ? UpdateStage.available : UpdateStage.upToDate,
+      final release = releaseToOffer(
+        releases,
         current: current,
-        release: offer ? release : null,
+        platform: ref.read(updatePlatformProvider),
+        skipped: (skipped?.isEmpty ?? true) ? null : skipped,
+      );
+      state = UpdateState(
+        stage: release != null ? UpdateStage.available : UpdateStage.upToDate,
+        current: current,
+        release: release,
       );
     } on Object catch (e) {
       if (!ref.mounted) return;

@@ -31,15 +31,47 @@ int compareVersions(String a, String b) {
   return 0;
 }
 
-/// Whether [release] is worth offering: newer than [current], and not the
-/// version the user chose to skip.
+/// Whether [release] is worth offering on [platform]: it carries this
+/// system's installer (a release made for other systems only is never
+/// offered), is newer than [current], and isn't the version the user
+/// chose to skip.
 bool offerUpdate(
   AppRelease release, {
   required String current,
+  required UpdatePlatform platform,
   String? skipped,
 }) =>
+    installerFor(release, platform) != null &&
     compareVersions(release.version, current) > 0 &&
     (skipped == null || compareVersions(release.version, skipped) != 0);
+
+/// The release to offer on [platform] among [releases]: the newest one
+/// that carries this system's installer, if [offerUpdate] says so. Not
+/// simply the latest release: after a Windows-only 1.0.1 and a Linux-only
+/// 1.0.2, Windows is still offered 1.0.1.
+AppRelease? releaseToOffer(
+  Iterable<AppRelease> releases, {
+  required String current,
+  required UpdatePlatform platform,
+  String? skipped,
+}) {
+  AppRelease? newest;
+  for (final r in releases) {
+    if (installerFor(r, platform) == null) continue;
+    if (newest == null || compareVersions(r.version, newest.version) > 0) {
+      newest = r;
+    }
+  }
+  return newest != null &&
+          offerUpdate(
+            newest,
+            current: current,
+            platform: platform,
+            skipped: skipped,
+          )
+      ? newest
+      : null;
+}
 
 /// The installer for [platform] among [release]'s files, as the release
 /// workflow names them: `Tilawa-Setup-<v>.exe`, `Tilawa-<v>.dmg`,

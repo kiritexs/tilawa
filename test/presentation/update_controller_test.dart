@@ -150,9 +150,31 @@ void main() {
     expect(c.read(updateProvider).problem, UpdateProblem.unverified);
   });
 
+  test(
+    "a release with only another system's installer isn't offered",
+    () async {
+      final c = make(platform: UpdatePlatform.macos);
+      repo.release = release(); // Windows setup only
+      await c.read(updateProvider.notifier).check(manual: true);
+      expect(c.read(updateProvider).stage, UpdateStage.upToDate);
+      expect(c.read(updateProvider).notice, isFalse);
+    },
+  );
+
   test('on Linux, Update opens the release page', () async {
     final c = make(platform: UpdatePlatform.linux);
-    repo.release = release();
+    repo.release = AppRelease(
+      version: '1.0.1',
+      pageUrl: release().pageUrl,
+      notes: '',
+      assets: const [
+        ReleaseAsset(
+          name: 'tilawa-1.0.1-linux-x64.tar.gz',
+          url: 'https://x/tilawa-1.0.1-linux-x64.tar.gz',
+          size: 10,
+        ),
+      ],
+    );
     final updates = c.read(updateProvider.notifier);
     await updates.check();
     await updates.update();
@@ -195,9 +217,9 @@ class _Repo implements UpdateRepository {
   String sums = '';
 
   @override
-  Future<AppRelease?> latest() async {
+  Future<List<AppRelease>> releases() async {
     if (error case final e?) throw e;
-    return release;
+    return [?release];
   }
 
   @override

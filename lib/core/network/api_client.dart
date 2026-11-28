@@ -22,7 +22,15 @@ class ApiClient {
   Future<Map<String, dynamic>> getJson(
     String path, [
     Map<String, String>? query,
-  ]) async {
+  ]) => _get<Map<String, dynamic>>(path, query);
+
+  /// [getJson] for an endpoint that answers with a JSON array.
+  Future<List<dynamic>> getJsonList(
+    String path, [
+    Map<String, String>? query,
+  ]) => _get<List<dynamic>>(path, query);
+
+  Future<T> _get<T>(String path, Map<String, String>? query) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
     final http.Response res;
     try {
@@ -39,7 +47,7 @@ class ApiClient {
       throw ServerFailure(res.statusCode);
     }
     try {
-      return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      return jsonDecode(utf8.decode(res.bodyBytes)) as T;
     } catch (e) {
       throw BadResponseFailure('$path: $e');
     }

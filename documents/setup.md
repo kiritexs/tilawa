@@ -45,8 +45,9 @@ release workflow below.
 
 ## Releases (GitHub Actions)
 
-`.github/workflows/release.yml` builds all three installers when a version
-tag is pushed, and nothing else starts it.
+`.github/workflows/release.yml` builds the installers for a release. It
+runs only when started by hand, for the systems ticked; pushing a tag
+starts nothing.
 
 1. Set `version:` in `pubspec.yaml` (e.g. `1.0.1+2`), commit, push.
 2. Tag and push the tag:
@@ -54,14 +55,21 @@ tag is pushed, and nothing else starts it.
    git tag v1.0.1
    git push origin v1.0.1
    ```
-3. The workflow checks that the tag matches pubspec's version (otherwise
-   it stops), then on GitHub's Windows, macOS and Linux machines runs
-   `flutter analyze`, `flutter test` and each system's build script above.
-4. It creates a **draft** GitHub Release with the `.exe`, `.dmg`,
-   `.tar.gz` and `SHA256SUMS.txt`. Check it, then publish it on GitHub by
-   hand. Once published, the app's updater offers it
-   ([ui/02-features.md](ui/02-features.md#updates)); it runs an installer
-   only if its SHA-256 matches `SHA256SUMS.txt`.
+3. On GitHub: Actions → Release → **Run workflow**. Type the tag and tick
+   Windows, macOS and/or Linux (all three are ticked by default).
+4. The workflow checks that the tag exists and matches pubspec's version
+   (otherwise it stops), then on GitHub's machines for the ticked systems
+   runs `flutter analyze`, `flutter test` and each system's build script
+   above.
+5. It creates a **draft** GitHub Release with the installers built and
+   `SHA256SUMS.txt`. Check it, then publish it on GitHub by hand. Once
+   published, the app's updater offers it
+   ([ui/02-features.md](ui/02-features.md#updates)) only on the systems
+   it has an installer for, and runs an installer only if its SHA-256
+   matches `SHA256SUMS.txt`.
+
+A fix for one system can be released for that system alone: Windows and
+macOS users are not offered a Linux-only release.
 
 - The macOS `.dmg` is unsigned, as on the owner's Mac (see "Free or
   signed" below).

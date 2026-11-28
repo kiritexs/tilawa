@@ -12,27 +12,31 @@ class UpdateRepositoryImpl implements UpdateRepository {
   final GithubReleasesDataSource _remote;
 
   @override
-  Future<AppRelease?> latest() async {
-    final ReleaseDto dto;
+  Future<List<AppRelease>> releases() async {
+    final List<ReleaseDto> dtos;
     try {
-      dto = await _remote.latest();
+      dtos = await _remote.releases();
     } on ServerFailure catch (e) {
-      // No published release yet (or the repository isn't public).
-      if (e.status == 404) return null;
+      // The repository isn't there (or isn't public).
+      if (e.status == 404) return const [];
       rethrow;
     }
-    if (dto.draft || dto.prerelease || dto.tag.isEmpty) return null;
-    return AppRelease(
-      version: dto.tag.replaceFirst(RegExp('^[vV]'), ''),
-      pageUrl: dto.pageUrl,
-      notes: dto.notes,
-      assets: [
-        for (final a in dto.assets)
-          if (a.name.isNotEmpty && a.url.isNotEmpty)
-            ReleaseAsset(name: a.name, url: a.url, size: a.size),
-      ],
-    );
+    return [
+      for (final d in dtos)
+        if (!d.draft && !d.prerelease && d.tag.isNotEmpty) _toEntity(d),
+    ];
   }
+
+  static AppRelease _toEntity(ReleaseDto dto) => AppRelease(
+    version: dto.tag.replaceFirst(RegExp('^[vV]'), ''),
+    pageUrl: dto.pageUrl,
+    notes: dto.notes,
+    assets: [
+      for (final a in dto.assets)
+        if (a.name.isNotEmpty && a.url.isNotEmpty)
+          ReleaseAsset(name: a.name, url: a.url, size: a.size),
+    ],
+  );
 
   @override
   Future<String> text(String url) async {
