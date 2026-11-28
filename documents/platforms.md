@@ -128,6 +128,17 @@ same day. Packages to build and to run, per distro, and installing:
     Ctrl+Alt+Space, and Settings → Shortcuts → Reset gives the new one.)
   - KDE uses Ctrl+Alt+L to lock the screen, the same chord as the
     floating lyrics' default. Change one of them.
+  - **Show/hide** (Ctrl+Alt+Q by default) only checks whether the window
+    is visible: shown means hide, hidden means show. Elsewhere it also
+    asks whether the window is focused, so a buried window comes to the
+    front instead of hiding. On Linux that check read "not focused" for
+    a window in front, and the hotkey did nothing (2026-11-29). The
+    chain, in the source: keybinder grabs the key with `XGrabKey` and
+    calls on key-down (libkeybinder `bind.c`); X11 sends the focused
+    window a FocusOut with mode Grab when a key grab activates; GTK 3
+    then sets the window unfocused ("We pretend that the focus moves to
+    the grab window", `gdkdevicemanager-core-x11.c`); window_manager's
+    `isFocused` is `gtk_window_is_active`.
 - **The tray** needs AppIndicator support. KDE, Cinnamon, XFCE and
   Ubuntu's GNOME have it. Stock GNOME needs the "AppIndicator and
   KStatusNotifierItem Support" extension, or the icon won't show.

@@ -134,8 +134,12 @@ class WindowService with WindowListener, ScreenListener {
 
   Future<void> toggle() async {
     final shown = await windowManager.isVisible();
-    final focused = shown && await windowManager.isFocused();
     // Shown but buried under other windows → bring it up, don't hide it.
+    // Not on Linux: there the hotkey works by grabbing the key, and while
+    // the grab lasts the window loses focus, so a window in front read as
+    // buried and the show/hide hotkey never hid it (2026-11-29).
+    final focused =
+        shown && (Platform.isLinux || await windowManager.isFocused());
     if (shown && focused) {
       await hide();
     } else {
