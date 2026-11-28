@@ -54,8 +54,8 @@ You MAY, free of charge and without asking:
 
   (c) Change your own local copy for your personal, non-commercial use
       (for example to add a reciter or adjust a setting), provided the
-      changed version is never distributed, published, or used by anyone
-      else.
+      changed version is never distributed or used by anyone else. Your
+      changes may be published only as a public fork (see "Forks" below).
 
   (d) Run the word-timing tool (tool/stt) to make word timings for your
       personal, non-commercial use, and offer the timings you make to the
@@ -69,11 +69,25 @@ You MAY, free of charge and without asking:
 
   (f) Link to the official repository and share it with others.
 
-Forks created with GitHub's fork feature, as GitHub's Terms of Service
-allow, may be used only to view the Work and to propose contributions to
-the official repository. They grant no further right: they must not be
-built for, distributed to, or used by anyone else, or published anywhere
-else.
+Forks. You may fork the official repository on GitHub and change your
+fork, provided that:
+
+  (i)   the fork stays public for as long as it exists, and keeps this
+        LICENSE unchanged with every copyright notice and attribution
+        (Section 3(g));
+
+  (ii)  the fork, and anything built from it, is used only for personal,
+        non-commercial purposes, and is not distributed or published
+        anywhere else as source, build, installer, or package
+        (Section 3(a)-(c));
+
+  (iii) the fork says clearly that it is a fork of Tilawa by Kiritex and
+        not the official app (Section 3(h)).
+
+The Author asks, without requiring it, that improvements made in a fork
+be offered back to the official repository as a pull request (Section 4),
+so that everyone gets them in one place. A fork grants no right beyond
+this paragraph.
 
 
 3. PROHIBITED USE
@@ -125,8 +139,8 @@ granted by the Author.
 4. CONTRIBUTIONS, FEEDBACK, AND CONTRIBUTOR LIABILITY
 -----------------------------------------------------
 
-Bug reports and word-timing files are welcome in the official repository
-(see CONTRIBUTING.md). Other code contributions are not solicited; please
+Bug reports, word-timing files, and pull requests are welcome in the
+official repository (see CONTRIBUTING.md); for a larger change, please
 open an issue first. If you submit, propose, push, or otherwise make
 available any contribution — including any code, timing data,
 modification, fix, branch, pull request, feedback, suggestion, or idea
@@ -146,8 +160,9 @@ apply automatically:
       sublicensable license to use, modify, and exploit the Contribution
       for any purpose. The Work as a whole, including any incorporated
       Contribution, remains the sole and exclusive property of the
-      Author. The Author may credit contributors in the Work's
-      documentation but is not obliged to.
+      Author. The Author credits every accepted Contribution to its
+      contributor, under the name or handle the contributor chooses, in
+      the official repository (at least in its commit history).
 
   (b) Your warranties. You represent and warrant that the Contribution is
       your own original work, that you have the full right and authority
@@ -165,7 +180,7 @@ apply automatically:
       responsibility or liability whatsoever for any Contribution.
 
   (d) No obligation. The Author is under no obligation to review, accept,
-      use, retain, credit, compensate, or keep confidential any
+      use, retain, compensate, or keep confidential any
       Contribution, and may modify, reject, or remove it at any time.
 
 
@@ -356,7 +371,7 @@ FOR THE WORK, WHICH FOR A NO-CHARGE LICENSE IS ZERO (USD 0).
 
 --------------------------------------------------------------------------------
 
-  Last updated: 2026-11-14
+  Last updated: 2026-11-28
   Copyright:    Kiritex  (All Rights Reserved Worldwide)
   Contact:      kiritex@spacie.net
   Trade name:   Kiritex

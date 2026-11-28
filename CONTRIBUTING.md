@@ -4,7 +4,9 @@ Thank you for wanting to help. Tilawa is source-available under the
 [Tilawa Source-Available License](LICENSE), so contributions work a little
 differently from an open-source project. Please read Section 4 of the
 licence before sending anything: by contributing, you assign your
-contribution to the author.
+contribution to the author, and every accepted contribution is credited
+to you, under the name or handle you choose (at least in the commit
+history).
 
 ## Welcome
 
@@ -40,11 +42,19 @@ If you've timed a reciter with the [STT tool](tool/stt/README.md):
 Only timings made with `tool/stt` can be accepted. Don't copy timings from
 other apps or websites: they belong to their makers.
 
-## Please ask first
+### Code changes
 
-Code changes: open an issue describing the change before writing it, so
-we can agree on whether and how it fits. Unrequested code pull requests
-may be closed.
+Pull requests from your fork are welcome, and preferred over keeping
+changes only in a fork. For a larger change, open an issue describing it
+first, so we can agree on whether and how it fits.
+
+### Forks
+
+You may fork Tilawa and change your fork. Under Section 2 of the
+[licence](LICENSE), the fork must stay public, keep the licence and its
+notices unchanged, say clearly that it is a fork of Tilawa by Kiritex,
+and be used only non-commercially; it must not be distributed elsewhere
+as source, builds or installers.
 
 ## Not accepted
 

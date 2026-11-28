@@ -43,6 +43,8 @@ Each keeps its own licence; see `pubspec.yaml` and each package's page on
 | Flutter SDK, `material_ui`, `cupertino_ui`, `flutter_localizations`, `intl`, `http`, `path_provider`, `shared_preferences`, `google_fonts` | BSD-3-Clause |
 | `flutter_riverpod` | MIT |
 | `window_manager`, `screen_retriever`, `tray_manager`, `hotkey_manager`, `launch_at_startup` | MIT |
-| `media_kit`, `media_kit_libs_audio` | MIT; the bundled libmpv and FFmpeg are LGPL |
+| `media_kit`, `media_kit_libs_audio` | MIT. The installers bundle media-kit's builds of libmpv and FFmpeg (LGPL), whose source and build scripts are at [media-kit/libmpv-win32-audio-build](https://github.com/media-kit/libmpv-win32-audio-build) (Windows; the repository declares no licence) and [media-kit/libmpv-darwin-build](https://github.com/media-kit/libmpv-darwin-build) (macOS; its playback builds are LGPL, only its "encoders" builds are GPL). On Linux, Tilawa uses the system's libmpv |
+| `mimalloc` (memory allocator linked into the Linux build by `media_kit_libs_linux`) | MIT |
 | `smtc_windows`, `flutter_rust_bridge` (Windows media controls) | MIT |
-| `dbus` (Linux media controls, MPRIS) | MPL-2.0 |
+| `dbus` (Linux media controls, MPRIS; keeping the screen on) | MPL-2.0 |
+| `win32` (Windows: keeping the screen on) | BSD-3-Clause |

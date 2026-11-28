@@ -244,7 +244,11 @@ Tilawa is published under the
 - building it and using it yourself, for free;
 - changing your own copy for yourself;
 - running the STT tool for yourself;
-- sharing the link to this repository.
+- sharing the link to this repository;
+- forking it on GitHub and changing your fork, as long as the fork stays
+  public, keeps the licence, says it's a fork, and isn't sold or
+  distributed as builds. Pull requests back here are preferred over
+  keeping changes in a fork.
 
 **Not allowed without written permission:**
 - re-uploading the code or builds anywhere;
