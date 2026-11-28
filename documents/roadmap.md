@@ -116,6 +116,18 @@
     macOS `.app` swap with `ditto` and `open -n`;
   - Spanime adopts it later, in its own session, behind its existing
     seams; nothing in Spanime changes until then.
+  - Order, in steps that each ship alone (the cost study's estimates;
+    the whole package at once was estimated at 15–22 days):
+    1. A, in Tilawa's current updater (≈ 1–1.5 days): the local command
+       signs `release.json`, and the app checks the signature before
+       anything runs;
+    2. B, Windows silent install and relaunch (≈ 1–1.5 days);
+    3. C, moving the code into `desktop_self_update` (≈ 5–6 days), only
+       when a second app needs it;
+    4. D, Spanime adopts it when that helps Spanime.
+  - `release.json`, shared with Spanime:
+    `{"schema": 1, "minimumVersion"?, "message"?, "files": {<platform>:
+    {"name", "sha256", "size", "signature"}}}` (`?` = optional).
 - More audio-only reciters through the STT tool (same steps as Fatih).
 - Montreal Forced Aligner Hafs model as a word-edge refinement, if needed.
 - Offline caching of surah audio.
