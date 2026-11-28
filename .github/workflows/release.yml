@@ -107,7 +107,8 @@ jobs:
           name: installer-windows
           path: installer/Output/*.exe
           if-no-files-found: error
-      # Needed to read stack traces from this build; kept private.
+      # Needed to read stack traces from this build. The repo is public,
+      # so download it, then delete it from the run (documents/setup.md).
       - uses: actions/upload-artifact@v4
         with:
           name: symbols-windows-${{ needs.version.outputs.version }}
