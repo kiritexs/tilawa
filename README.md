@@ -123,6 +123,11 @@ and every doc in [documents/README.md](documents/README.md).
 
 ## Download and build
 
+**Ready-made installers** for Windows, macOS and Linux are on the
+[Releases page](https://github.com/kiritexs/tilawa/releases), with a
+`SHA256SUMS.txt` to check them against. Once installed, Tilawa tells you
+when a newer release is out.
+
 Every setup step is in [documents/setup.md](documents/setup.md): the tools
 to install, running from source, building the installers, macOS signing,
 and installing.
