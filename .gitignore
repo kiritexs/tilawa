@@ -60,6 +60,11 @@ __pycache__/
 # Installer output
 /installer/Output/
 
+# Symbols of released Windows builds (from each release run's
+# symbols-windows-<version> artifact): needed to read crash reports,
+# never published.
+/release-symbols/
+
 # Font lab: rendered images and the edited font being built
 /test/font_lab/out/
 /tool/font_lab/build/

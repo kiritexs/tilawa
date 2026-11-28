@@ -75,7 +75,10 @@ macOS users are not offered a Linux-only release.
   signed" below).
 - The Windows build is obfuscated; its symbols are the workflow artifact
   `symbols-windows-<version>`, kept 90 days and never part of the
-  release. Download them from the run and keep them with the version.
+  release. Download them from the run and keep them with the version:
+  in this repo, `release-symbols/v<version>/` (git-ignored). Then delete
+  the artifact from the run: the repository is public, so anyone signed
+  in to GitHub can download a run's artifacts.
 - Flutter's version is pinned in the workflow (`FLUTTER_VERSION`); keep
   it in step with the version the project uses.
 
