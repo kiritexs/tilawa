@@ -40,7 +40,33 @@ timing tool has its own setup: [tool/stt/README.md](../tool/stt/README.md).
 | macOS | `bash installer/build_macos.sh` | `Tilawa-<version>.dmg` |
 | Linux | `bash installer/build_linux.sh` | `tilawa-<version>-linux-<x64\|arm64>.tar.gz` |
 
-Each system's installer is built on that system.
+Each system's installer is built on that system, by hand or by the
+release workflow below.
+
+## Releases (GitHub Actions)
+
+`.github/workflows/release.yml` builds all three installers when a version
+tag is pushed, and nothing else starts it.
+
+1. Set `version:` in `pubspec.yaml` (e.g. `1.0.1+2`), commit, push.
+2. Tag and push the tag:
+   ```bash
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+3. The workflow checks that the tag matches pubspec's version (otherwise
+   it stops), then on GitHub's Windows, macOS and Linux machines runs
+   `flutter analyze`, `flutter test` and each system's build script above.
+4. It creates a **draft** GitHub Release with the `.exe`, `.dmg` and
+   `.tar.gz`. Check it, then publish it on GitHub by hand.
+
+- The macOS `.dmg` is unsigned, as on the owner's Mac (see "Free or
+  signed" below).
+- The Windows build is obfuscated; its symbols are the workflow artifact
+  `symbols-windows-<version>`, kept 90 days and never part of the
+  release. Download them from the run and keep them with the version.
+- Flutter's version is pinned in the workflow (`FLUTTER_VERSION`); keep
+  it in step with the version the project uses.
 
 ## Windows
 
@@ -107,8 +133,10 @@ new version as a different app.
 
 ## macOS
 
-Mac builds are made on the owner's Mac (macOS 15 Sequoia). Never on
-GitHub Actions or another remote machine without asking first.
+Mac builds are made on the owner's Mac (macOS 15 Sequoia), or, for a
+release, by the release workflow on GitHub's macOS 15 machines (unsigned;
+owner's decision, 2026-11-28). Nothing else runs on a remote machine
+without asking first.
 
 ### Tools, once
 

@@ -1,0 +1,163 @@
+# Builds the installers for a release and attaches them to a draft
+# GitHub Release, which the owner checks and publishes by hand.
+#
+# Runs only when a version tag is pushed:
+#   1. set `version:` in pubspec.yaml (e.g. 1.0.1+2) and commit;
+#   2. git tag v1.0.1 && git push origin v1.0.1
+# The tag must match pubspec's version, or nothing is built.
+#
+# Windows: obfuscated (installer/build.ps1); its symbols are a separate
+# workflow artifact, never part of the release. macOS: unsigned .dmg
+# (installer/build_macos.sh without MACOS_SIGN_IDENTITY). Linux: tarball
+# with install.sh (installer/build_linux.sh). See documents/setup.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # The version the project is developed with (keep in step).
+  FLUTTER_VERSION: 3.50.0
+
+jobs:
+  version:
+    name: Check the tag against pubspec
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pub="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+          if [ "$tag" != "$pub" ]; then
+            echo "::error::Tag v$tag doesn't match pubspec.yaml version $pub"
+            exit 1
+          fi
+          echo "version=$pub" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    # Pinned: windows-latest moves to new images by itself.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Rust (media controls, smtc_windows)
+        run: rustup default stable
+      - name: Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Analyze and test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build the installer
+        run: powershell -ExecutionPolicy Bypass -File installer\build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows
+          path: installer/Output/*.exe
+          if-no-files-found: error
+      # Needed to read stack traces from this build; kept private.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: symbols-windows-${{ needs.version.outputs.version }}
+          path: installer/Output/symbols-*/
+          if-no-files-found: error
+          retention-days: 90
+
+  macos:
+    needs: version
+    # Pinned: macos-latest moves to new macOS and Xcode versions by itself.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Analyze and test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build the .dmg (unsigned)
+        run: |
+          bash installer/build_macos.sh
+          # Both architectures, and what the frameworks were built for.
+          lipo -archs build/macos/Build/Products/Release/Tilawa.app/Contents/MacOS/Tilawa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-macos
+          path: installer/Output/*.dmg
+          if-no-files-found: error
+
+  linux:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev libmpv-dev libayatana-appindicator3-dev \
+            libkeybinder-3.0-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Analyze and test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build the tarball
+        run: bash installer/build_linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-linux
+          path: installer/Output/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Draft the GitHub Release
+    needs: [version, windows, macos, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: dist
+          merge-multiple: true
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --title "Tilawa ${{ needs.version.outputs.version }}" \
+            --generate-notes
