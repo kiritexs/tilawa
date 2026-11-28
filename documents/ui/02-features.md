@@ -143,6 +143,32 @@ default).
   the tray, floating lyrics, the setting off and on, and quit, and print
   PASS or FAIL for each.
 
+## Updates
+
+Tilawa offers a new release; it never installs one by itself.
+- **Checking:** GitHub's latest published release of `kiritexs/tilawa`
+  (drafts and pre-releases never count). About 10 s after start and then
+  hourly it checks whether a day has passed since the last check
+  (`lastUpdateCheck`); Settings → Updates → **Check now** checks at once.
+  The daily check can be turned off (**Check for updates automatically**,
+  on by default) and stays silent when GitHub can't be reached.
+- **The notice:** a banner between the verse and the controls (full view
+  only, never the mini view or the floating lyrics), "Update to …" in the
+  tray menu, and a dot on the Settings button, whose tooltip says so.
+  **Update**, **Later** (hidden until the next check) or **Skip this
+  version** (`skippedUpdate`; a newer one is still offered, and Check now
+  shows it anyway). **What's new** opens the release page.
+- **Update:** Windows downloads `Tilawa-Setup-<v>.exe`, checks its SHA-256
+  against the release's `SHA256SUMS.txt`, and runs it (the installer
+  closes Tilawa and upgrades it, per user, no admin). macOS does the same
+  with the `.dmg` and opens it. Linux opens the release page. A missing
+  or wrong checksum deletes the file and runs nothing.
+- **Code:** rules in `domain/rules/updates.dart`; GitHub in
+  `data/datasources/remote/github_releases_data_source.dart`; download,
+  checksum and launch in `core/platform/update_installer.dart`; state in
+  `presentation/updates/update_controller.dart`; the daily check and the
+  tray item in `DesktopWiring`.
+
 ## Installer
 
 `installer\build.ps1` builds `installer\Output\Tilawa-Setup-<version>.exe`.

@@ -18,6 +18,7 @@ import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
 import 'package:tilawa/presentation/settings/widgets/shortcut_field.dart';
 import 'package:tilawa/presentation/widgets/common/frosted_panel.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
+import 'package:tilawa/presentation/updates/widgets/update_status_row.dart';
 
 class SettingsPanel extends ConsumerWidget {
   const SettingsPanel({super.key, required this.onClose});
@@ -263,6 +264,15 @@ class SettingsPanel extends ConsumerWidget {
             onChanged: (v) =>
                 settings.update((x) => x.copyWith(unlockOnHover: v)),
           ),
+
+          _Section(l.settingsSectionUpdates),
+          _SwitchRow(
+            label: l.settingsAutoCheckUpdates,
+            value: s.autoCheckUpdates,
+            onChanged: (v) =>
+                settings.update((x) => x.copyWith(autoCheckUpdates: v)),
+          ),
+          const UpdateStatusRow(),
           const SizedBox(height: AppSpace.xl),
           Center(
             child: Text(

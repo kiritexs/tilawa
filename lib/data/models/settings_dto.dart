@@ -32,6 +32,9 @@ class SettingsDto {
   String? get language => _get<String>('language');
   bool? get launchAtStartup => _get<bool>('launchAtStartup');
   bool? get keepScreenOn => _get<bool>('keepScreenOn');
+  bool? get autoCheckUpdates => _get<bool>('autoCheckUpdates');
+  String? get skippedUpdate => _get<String>('skippedUpdate');
+  int? get lastUpdateCheck => _get<int>('lastUpdateCheck');
   int? get hifzVerseRepeats => _get<int>('hifzVerseRepeats');
   int? get hifzRangeRepeats => _get<int>('hifzRangeRepeats');
   String? get hifzGap => _get<String>('hifzGap');

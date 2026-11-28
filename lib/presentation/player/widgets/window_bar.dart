@@ -12,6 +12,7 @@ import 'package:tilawa/presentation/settings/providers/settings_controller.dart'
 import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
+import 'package:tilawa/presentation/updates/update_controller.dart';
 
 /// Drag handle + where you are (tap to pick a surah) + window buttons.
 class WindowBar extends ConsumerWidget {
@@ -157,11 +158,8 @@ class WindowBar extends ConsumerWidget {
                 onTap: settings.toggleAlwaysOnTop,
               ),
               if (!compact)
-                GlassIconButton(
-                  icon: Icons.tune_rounded,
-                  iconSize: 16,
-                  size: 30,
-                  tooltip: l.windowSettings,
+                _SettingsButton(
+                  update: ref.watch(updateProvider.select((u) => u.notice)),
                   onTap: () => ref
                       .read(panelProvider.notifier)
                       .open(PlayerPanel.settings),
@@ -197,6 +195,46 @@ class WindowBar extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Settings, with a dot while an update is on offer (and a tooltip that
+/// says so, so the dot isn't the only sign).
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton({required this.update, required this.onTap});
+  final bool update;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        GlassIconButton(
+          icon: Icons.tune_rounded,
+          iconSize: 16,
+          size: 30,
+          tooltip: update ? l.windowSettingsUpdate : l.windowSettings,
+          onTap: onTap,
+        ),
+        if (update)
+          PositionedDirectional(
+            top: 4,
+            end: 4,
+            child: IgnorePointer(
+              child: Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: context.colors.accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

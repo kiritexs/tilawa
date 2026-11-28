@@ -1124,6 +1124,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes} min'**
   String sleepChipMinutes(int minutes);
+
+  /// Update notice (banner under the verse, and tray). A newer release is on GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Tilawa {version} is available'**
+  String updateAvailable(String version);
+
+  /// Update notice button: download and install the new version (Windows, macOS) or open its download page (Linux).
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateNow;
+
+  /// Update notice button: hide the notice until the next check.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// Update notice button: never offer this version again; newer ones are still offered.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this version'**
+  String get updateSkip;
+
+  /// Update notice link: opens the release's page with its notes.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get updateWhatsNew;
+
+  /// Update notice while the installer downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String updateDownloading(int percent);
+
+  /// Update notice or Settings, after a failed check or download.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach GitHub. Check the connection and try again.'**
+  String get updateProblemOffline;
+
+  /// Update notice: the installer's SHA-256 wasn't the one the release lists; it was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The download didn\'t match its checksum, so nothing was installed.'**
+  String get updateProblemUnverified;
+
+  /// Update notice or Settings, after any other failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again, or download it from the release page.'**
+  String get updateProblemOther;
+
+  /// Settings section title.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get settingsSectionUpdates;
+
+  /// Settings switch: look for a new release on GitHub once a day.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates automatically'**
+  String get settingsAutoCheckUpdates;
+
+  /// Settings button: look for a new release right away.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get settingsCheckNow;
+
+  /// Settings, while looking for a new release.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get updateChecking;
+
+  /// Settings, after a check found nothing newer.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get updateUpToDate;
+
+  /// Settings, Updates section: the running app's version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
+
+  /// Tray menu item when a newer release is available: brings up the window with the update notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to {version}…'**
+  String trayUpdate(String version);
+
+  /// Tooltip of the Settings button while an update is on offer (the button shows a dot).
+  ///
+  /// In en, this message translates to:
+  /// **'Settings · an update is available'**
+  String get windowSettingsUpdate;
 }
 
 class _AppLocalizationsDelegate

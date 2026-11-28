@@ -615,4 +615,66 @@ class AppLocalizationsAr extends AppLocalizations {
   String sleepChipMinutes(int minutes) {
     return '$minutes دقيقة';
   }
+
+  @override
+  String updateAvailable(String version) {
+    return 'تتوفر تلاوة $version';
+  }
+
+  @override
+  String get updateNow => 'تحديث';
+
+  @override
+  String get updateLater => 'لاحقًا';
+
+  @override
+  String get updateSkip => 'تخطي هذا الإصدار';
+
+  @override
+  String get updateWhatsNew => 'ما الجديد';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'جارٍ التنزيل… $percent٪';
+  }
+
+  @override
+  String get updateProblemOffline =>
+      'تعذّر الوصول إلى GitHub. تحقّق من الاتصال وحاول مجددًا.';
+
+  @override
+  String get updateProblemUnverified =>
+      'لم يطابق الملف المنزَّل بصمته، فلم يُثبَّت شيء.';
+
+  @override
+  String get updateProblemOther =>
+      'حدث خطأ. حاول مجددًا، أو نزّله من صفحة الإصدار.';
+
+  @override
+  String get settingsSectionUpdates => 'التحديثات';
+
+  @override
+  String get settingsAutoCheckUpdates => 'التحقق من التحديثات تلقائيًا';
+
+  @override
+  String get settingsCheckNow => 'تحقّق الآن';
+
+  @override
+  String get updateChecking => 'جارٍ التحقق…';
+
+  @override
+  String get updateUpToDate => 'محدَّث';
+
+  @override
+  String settingsVersion(String version) {
+    return 'الإصدار $version';
+  }
+
+  @override
+  String trayUpdate(String version) {
+    return 'التحديث إلى $version…';
+  }
+
+  @override
+  String get windowSettingsUpdate => 'الإعدادات · يتوفر تحديث';
 }

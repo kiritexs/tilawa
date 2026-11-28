@@ -18,6 +18,9 @@ import 'package:tilawa/data/datasources/remote/quran_remote_data_source.dart';
 import 'package:tilawa/data/repositories/quran_repository_impl.dart';
 import 'package:tilawa/data/repositories/settings_repository_impl.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
+import 'package:tilawa/core/platform/update_installer.dart';
+import 'package:tilawa/data/datasources/remote/github_releases_data_source.dart';
+import 'package:tilawa/data/repositories/update_repository_impl.dart';
 
 /// The composition root: builds every long-lived object once, in order,
 /// and binds the provider seams. Nothing else constructs services.
@@ -67,6 +70,14 @@ class Bootstrap {
         audioEngineProvider.overrideWithValue(engine),
         windowServiceProvider.overrideWithValue(window),
         hotkeyServiceProvider.overrideWithValue(hotkeys),
+        updateRepositoryProvider.overrideWithValue(
+          UpdateRepositoryImpl(
+            GithubReleasesDataSource(
+              ApiClient(baseUrl: 'https://api.github.com'),
+            ),
+          ),
+        ),
+        updateInstallerProvider.overrideWithValue(UpdateInstaller()),
       ],
     );
 

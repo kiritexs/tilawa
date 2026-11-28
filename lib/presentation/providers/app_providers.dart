@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
 import 'package:tilawa/core/platform/hotkey_service.dart';
+import 'package:tilawa/core/platform/update_installer.dart';
 import 'package:tilawa/core/platform/window_service.dart';
 import 'package:tilawa/domain/repositories/repositories.dart';
 
@@ -27,4 +28,12 @@ final windowServiceProvider = Provider<WindowService>(
 
 final hotkeyServiceProvider = Provider<HotkeyService>(
   (ref) => _unbound('hotkeyServiceProvider'),
+);
+
+final updateRepositoryProvider = Provider<UpdateRepository>(
+  (ref) => _unbound('updateRepositoryProvider'),
+);
+
+final updateInstallerProvider = Provider<UpdateInstaller>(
+  (ref) => _unbound('updateInstallerProvider'),
 );

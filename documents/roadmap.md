@@ -99,5 +99,3 @@
 - More audio-only reciters through the STT tool (same steps as Fatih).
 - Montreal Forced Aligner Hafs model as a word-edge refinement, if needed.
 - Offline caching of surah audio.
-- An in-app updater (the installer is per-user, so it can update without
-  admin rights).

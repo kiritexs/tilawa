@@ -604,4 +604,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String sleepChipMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String updateAvailable(String version) {
+    return 'Tilawa $version is available';
+  }
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateSkip => 'Skip this version';
+
+  @override
+  String get updateWhatsNew => 'What\'s new';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get updateProblemOffline =>
+      'Couldn\'t reach GitHub. Check the connection and try again.';
+
+  @override
+  String get updateProblemUnverified =>
+      'The download didn\'t match its checksum, so nothing was installed.';
+
+  @override
+  String get updateProblemOther =>
+      'Something went wrong. Try again, or download it from the release page.';
+
+  @override
+  String get settingsSectionUpdates => 'Updates';
+
+  @override
+  String get settingsAutoCheckUpdates => 'Check for updates automatically';
+
+  @override
+  String get settingsCheckNow => 'Check now';
+
+  @override
+  String get updateChecking => 'Checking…';
+
+  @override
+  String get updateUpToDate => 'Up to date';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String trayUpdate(String version) {
+    return 'Update to $version…';
+  }
+
+  @override
+  String get windowSettingsUpdate => 'Settings · an update is available';
 }

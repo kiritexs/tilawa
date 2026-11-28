@@ -33,6 +33,9 @@ class AppSettings {
     this.language = '',
     this.launchAtStartup = false,
     this.keepScreenOn = true,
+    this.autoCheckUpdates = true,
+    this.skippedUpdate = '',
+    this.lastUpdateCheck = 0,
     this.hifzVerseRepeats = 3,
     this.hifzRangeRepeats = 1,
     this.hifzGap = HifzGap.none,
@@ -108,6 +111,15 @@ class AppSettings {
   /// Keep the screen from sleeping while reciting with the window showing.
   final bool keepScreenOn;
 
+  /// Look for a new release on GitHub once a day, by itself.
+  final bool autoCheckUpdates;
+
+  /// A release version the user chose to skip ("1.0.1"); empty for none.
+  final String skippedUpdate;
+
+  /// When Tilawa last looked for a release (ms since the epoch; 0 = never).
+  final int lastUpdateCheck;
+
   /// Last used memorisation options, offered again next time.
   final int hifzVerseRepeats;
   final int hifzRangeRepeats;
@@ -143,6 +155,9 @@ class AppSettings {
     String? language,
     bool? launchAtStartup,
     bool? keepScreenOn,
+    bool? autoCheckUpdates,
+    String? skippedUpdate,
+    int? lastUpdateCheck,
     int? hifzVerseRepeats,
     int? hifzRangeRepeats,
     HifzGap? hifzGap,
@@ -174,6 +189,9 @@ class AppSettings {
     language: language ?? this.language,
     launchAtStartup: launchAtStartup ?? this.launchAtStartup,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+    autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
+    skippedUpdate: skippedUpdate ?? this.skippedUpdate,
+    lastUpdateCheck: lastUpdateCheck ?? this.lastUpdateCheck,
     hifzVerseRepeats: hifzVerseRepeats ?? this.hifzVerseRepeats,
     hifzRangeRepeats: hifzRangeRepeats ?? this.hifzRangeRepeats,
     hifzGap: hifzGap ?? this.hifzGap,

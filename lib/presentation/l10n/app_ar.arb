@@ -170,5 +170,22 @@
   "surahMakki": "مكية",
   "surahMadani": "مدنية",
   "overlayLockInPlace": "تثبيت في مكانها",
-  "sleepChipMinutes": "{minutes} دقيقة"
+  "sleepChipMinutes": "{minutes} دقيقة",
+  "updateAvailable": "تتوفر تلاوة {version}",
+  "updateNow": "تحديث",
+  "updateLater": "لاحقًا",
+  "updateSkip": "تخطي هذا الإصدار",
+  "updateWhatsNew": "ما الجديد",
+  "updateDownloading": "جارٍ التنزيل… {percent}٪",
+  "updateProblemOffline": "تعذّر الوصول إلى GitHub. تحقّق من الاتصال وحاول مجددًا.",
+  "updateProblemUnverified": "لم يطابق الملف المنزَّل بصمته، فلم يُثبَّت شيء.",
+  "updateProblemOther": "حدث خطأ. حاول مجددًا، أو نزّله من صفحة الإصدار.",
+  "settingsSectionUpdates": "التحديثات",
+  "settingsAutoCheckUpdates": "التحقق من التحديثات تلقائيًا",
+  "settingsCheckNow": "تحقّق الآن",
+  "updateChecking": "جارٍ التحقق…",
+  "updateUpToDate": "محدَّث",
+  "settingsVersion": "الإصدار {version}",
+  "trayUpdate": "التحديث إلى {version}…",
+  "windowSettingsUpdate": "الإعدادات · يتوفر تحديث"
 }

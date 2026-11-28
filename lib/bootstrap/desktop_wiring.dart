@@ -26,6 +26,8 @@ import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
 import 'package:tilawa/presentation/player/widgets/sleep_button.dart';
 import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
+import 'package:tilawa/domain/rules/updates.dart';
+import 'package:tilawa/presentation/updates/update_controller.dart';
 
 /// Connects the OS surfaces (tray, global hotkeys, window) to app state.
 /// Flow is one way: state changes → these surfaces update; surface events
@@ -76,6 +78,19 @@ class DesktopWiring {
   bool _quitting = false;
   AppLifecycleListener? _exitListener;
   final _awake = ScreenAwake();
+
+  /// Looks for a new release when one is due (once a day): soon after
+  /// start, then hourly while Tilawa runs. Only ever offers it.
+  Timer? _updateStart;
+  Timer? _updateEvery;
+
+  void _autoCheckUpdate() {
+    final s = container.read(settingsProvider);
+    if (s.autoCheckUpdates &&
+        updateCheckDue(DateTime.now(), s.lastUpdateCheck)) {
+      container.read(updateProvider.notifier).check();
+    }
+  }
 
   void _syncAwake() => _awake.set(
     ScreenAwake.wanted(
@@ -149,6 +164,19 @@ class DesktopWiring {
     );
     window.visible.addListener(_syncAwake);
     _syncAwake();
+    _updateStart = Timer(const Duration(seconds: 10), _autoCheckUpdate);
+    _updateEvery = Timer.periodic(
+      const Duration(hours: 1),
+      (_) => _autoCheckUpdate(),
+    );
+    container.listen(
+      settingsProvider.select((s) => s.autoCheckUpdates),
+      (_, on) => on ? _autoCheckUpdate() : null,
+    );
+    container.listen(
+      updateProvider.select((u) => (u.notice, u.release?.version)),
+      (_, _) => _refreshTray(),
+    );
     // While the floating lyrics are up they own the window's size and
     // layering; exitOverlay restores both from the current settings.
     container.listen(settingsProvider.select((s) => s.mini), (_, mini) {
@@ -347,6 +375,7 @@ class DesktopWiring {
     final p = container.read(playerProvider);
     final overlay = container.read(overlayProvider);
     final sleep = container.read(sleepProvider);
+    final update = container.read(updateProvider);
     final screens = await window.screens();
     TrayEntry act(PlayerAction a, [String? label]) =>
         TrayEntry(label ?? actionLabel(l, a), onClick: () => _actions.run(a));
@@ -357,6 +386,14 @@ class DesktopWiring {
             : '${p.surahInfo!.nameSimple} · ${p.surahInfo!.nameArabic}',
       ),
       const TrayEntry.separator(),
+      if (update.notice) ...[
+        // Brings up the window with the notice; the user chooses there.
+        TrayEntry(
+          l.trayUpdate(update.release!.version),
+          onClick: _overlayOn ? _overlay.close : window.show,
+        ),
+        const TrayEntry.separator(),
+      ],
       act(PlayerAction.playPause, p.playing ? l.trayPause : l.trayPlay),
       act(PlayerAction.nextVerse),
       act(PlayerAction.prevVerse),
@@ -441,6 +478,8 @@ class DesktopWiring {
   Future<void> _quit() async {
     _quitting = true;
     _exitListener?.dispose();
+    _updateStart?.cancel();
+    _updateEvery?.cancel();
     if (_overlayOn) await _bounded(_saveOverlayPlacement);
     await _bounded(engine.pause);
     window.visible.removeListener(_syncAwake);

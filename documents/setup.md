@@ -57,8 +57,11 @@ tag is pushed, and nothing else starts it.
 3. The workflow checks that the tag matches pubspec's version (otherwise
    it stops), then on GitHub's Windows, macOS and Linux machines runs
    `flutter analyze`, `flutter test` and each system's build script above.
-4. It creates a **draft** GitHub Release with the `.exe`, `.dmg` and
-   `.tar.gz`. Check it, then publish it on GitHub by hand.
+4. It creates a **draft** GitHub Release with the `.exe`, `.dmg`,
+   `.tar.gz` and `SHA256SUMS.txt`. Check it, then publish it on GitHub by
+   hand. Once published, the app's updater offers it
+   ([ui/02-features.md](ui/02-features.md#updates)); it runs an installer
+   only if its SHA-256 matches `SHA256SUMS.txt`.
 
 - The macOS `.dmg` is unsigned, as on the owner's Mac (see "Free or
   signed" below).

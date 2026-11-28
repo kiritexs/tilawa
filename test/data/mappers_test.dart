@@ -106,6 +106,9 @@ void main() {
             overlayLocked: true,
             unlockOnHover: false,
             keepScreenOn: false,
+            autoCheckUpdates: false,
+            skippedUpdate: '1.0.1',
+            lastUpdateCheck: 1795000000000,
             overlayTextColor: 0xFFFFD68C,
             overlayPlateOpacity: 0.3,
           ).copyWith(
@@ -123,6 +126,9 @@ void main() {
       expect(back.overlayLocked, isTrue);
       expect(back.unlockOnHover, isFalse);
       expect(back.keepScreenOn, isFalse);
+      expect(back.autoCheckUpdates, isFalse);
+      expect(back.skippedUpdate, '1.0.1');
+      expect(back.lastUpdateCheck, 1795000000000);
       expect(back.overlayTextColor, 0xFFFFD68C);
       expect(back.overlayPlateOpacity, 0.3);
       expect(

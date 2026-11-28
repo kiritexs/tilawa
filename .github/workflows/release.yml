@@ -151,6 +151,13 @@ jobs:
           pattern: installer-*
           path: dist
           merge-multiple: true
+      # The in-app updater only runs an installer whose SHA-256 matches
+      # this list (sha256sum format: "<hex>  <file name>").
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}

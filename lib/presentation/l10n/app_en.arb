@@ -832,5 +832,93 @@
         "type": "int"
       }
     }
+  },
+  "updateAvailable": "Tilawa {version} is available",
+  "@updateAvailable": {
+    "description": "Update notice (banner under the verse, and tray). A newer release is on GitHub.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNow": "Update",
+  "@updateNow": {
+    "description": "Update notice button: download and install the new version (Windows, macOS) or open its download page (Linux)."
+  },
+  "updateLater": "Later",
+  "@updateLater": {
+    "description": "Update notice button: hide the notice until the next check."
+  },
+  "updateSkip": "Skip this version",
+  "@updateSkip": {
+    "description": "Update notice button: never offer this version again; newer ones are still offered."
+  },
+  "updateWhatsNew": "What's new",
+  "@updateWhatsNew": {
+    "description": "Update notice link: opens the release's page with its notes."
+  },
+  "updateDownloading": "Downloading… {percent}%",
+  "@updateDownloading": {
+    "description": "Update notice while the installer downloads.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateProblemOffline": "Couldn't reach GitHub. Check the connection and try again.",
+  "@updateProblemOffline": {
+    "description": "Update notice or Settings, after a failed check or download."
+  },
+  "updateProblemUnverified": "The download didn't match its checksum, so nothing was installed.",
+  "@updateProblemUnverified": {
+    "description": "Update notice: the installer's SHA-256 wasn't the one the release lists; it was deleted."
+  },
+  "updateProblemOther": "Something went wrong. Try again, or download it from the release page.",
+  "@updateProblemOther": {
+    "description": "Update notice or Settings, after any other failure."
+  },
+  "settingsSectionUpdates": "Updates",
+  "@settingsSectionUpdates": {
+    "description": "Settings section title."
+  },
+  "settingsAutoCheckUpdates": "Check for updates automatically",
+  "@settingsAutoCheckUpdates": {
+    "description": "Settings switch: look for a new release on GitHub once a day."
+  },
+  "settingsCheckNow": "Check now",
+  "@settingsCheckNow": {
+    "description": "Settings button: look for a new release right away."
+  },
+  "updateChecking": "Checking…",
+  "@updateChecking": {
+    "description": "Settings, while looking for a new release."
+  },
+  "updateUpToDate": "Up to date",
+  "@updateUpToDate": {
+    "description": "Settings, after a check found nothing newer."
+  },
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "description": "Settings, Updates section: the running app's version.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "trayUpdate": "Update to {version}…",
+  "@trayUpdate": {
+    "description": "Tray menu item when a newer release is available: brings up the window with the update notice.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "windowSettingsUpdate": "Settings · an update is available",
+  "@windowSettingsUpdate": {
+    "description": "Tooltip of the Settings button while an update is on offer (the button shows a dot)."
   }
 }

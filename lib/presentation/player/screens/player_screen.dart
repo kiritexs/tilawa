@@ -29,6 +29,7 @@ import 'package:tilawa/presentation/settings/providers/settings_controller.dart'
 import 'package:tilawa/presentation/settings/widgets/settings_panel.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 import 'package:tilawa/presentation/widgets/common/resize_grips.dart';
+import 'package:tilawa/presentation/updates/widgets/update_banner.dart';
 
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key});
@@ -206,6 +207,8 @@ class _FullLayout extends ConsumerWidget {
                 ),
               ),
             ),
+            // Only when a newer release is on offer; the user chooses.
+            const UpdateBanner(),
             const Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpace.sm,

@@ -1,3 +1,4 @@
+import 'package:tilawa/domain/entities/app_release.dart';
 import 'package:tilawa/domain/entities/app_settings.dart';
 import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
@@ -23,4 +24,17 @@ abstract interface class SettingsRepository {
   /// frame already has the user's settings.
   AppSettings load();
   Future<void> save(AppSettings settings);
+}
+
+/// Tilawa's own releases, published on GitHub.
+abstract interface class UpdateRepository {
+  /// The latest published release; null when none is published yet.
+  Future<AppRelease?> latest();
+
+  /// A small text file attached to a release (the checksums).
+  Future<String> text(String url);
+
+  /// A release file as it downloads; [onTotal] receives its size when the
+  /// server says.
+  Stream<List<int>> download(String url, {void Function(int total)? onTotal});
 }
