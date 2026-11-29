@@ -22,11 +22,12 @@ The mini view, a slim window that shows just the verse:
 
 ![The mini view in the Night theme on Ya-Sin 36:1](documents/screenshots/mini-view.png)
 
-The floating lyrics' settings, as the website's preview draws them (a
-web copy of the app's settings preview, not the app itself). Try it in
-the browser on [kiritex.com/work/tilawa](https://kiritex.com/work/tilawa):
+The floating lyrics, as the website's preview draws them (a web copy of
+the app's settings preview, not the app itself). Change its text size,
+colour and background in the browser on
+[kiritex.com/work/tilawa](https://kiritex.com/work/tilawa):
 
-[![The website's floating lyrics preview: a verse over a changing backdrop, with text size, text colour, background and background opacity controls](documents/screenshots/floating-lyrics-web.jpg)](https://kiritex.com/work/tilawa)
+[![The website's floating lyrics preview: Al-Fatihah 1:2 on a dark, see-through bar over a changing backdrop, the spoken word bright, the recited words dim](documents/screenshots/floating-lyrics-web.jpg)](https://kiritex.com/work/tilawa)
 
 Not shown yet: the floating lyrics over another app, memorise (hifz) and
 the settings panel.
