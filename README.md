@@ -14,14 +14,15 @@ light right to left, in step with the recording.
 
 ## Screenshots
 
-<!-- Add images under documents/screenshots/ and link them here. -->
+| Night, mid-verse | Arabic interface, Mushaf | Light, with translation |
+|---|---|---|
+| ![The Night theme on As-Sajdah 32:10, the spoken word lit and the rest of the verse in soft ink](documents/screenshots/player-night.png) | ![The Mushaf theme with the Arabic interface, mirrored right to left, and Tafsir al-Muyassar under Al-Fatihah 1:2](documents/screenshots/arabic-mushaf.png) | ![The Light theme on Ayat al-Kursi, 2:255, with the Saheeh International translation under the verse](documents/screenshots/light-translation.png) |
 
-Coming soon:
-- the full player, mid-verse, with the word sweep and the surah's aurora;
-- the floating lyrics over another app;
-- the mini view;
-- memorise (hifz) and the settings panel;
-- the Arabic interface.
+The mini view, a slim window that shows just the verse:
+
+![The mini view in the Night theme on Ya-Sin 36:1](documents/screenshots/mini-view.png)
+
+Not shown yet: the floating lyrics, memorise (hifz) and the settings panel.
 
 ## Features
 
