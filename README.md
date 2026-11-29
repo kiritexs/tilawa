@@ -22,7 +22,12 @@ The mini view, a slim window that shows just the verse:
 
 ![The mini view in the Night theme on Ya-Sin 36:1](documents/screenshots/mini-view.png)
 
-Not shown yet: the floating lyrics, memorise (hifz) and the settings panel.
+The floating lyrics' settings (text size, colour, background and its
+opacity) can be tried in the browser on
+[kiritex.com/work/tilawa](https://kiritex.com/work/tilawa).
+
+Not shown yet: the floating lyrics over another app, memorise (hifz) and
+the settings panel.
 
 ## Features
 
