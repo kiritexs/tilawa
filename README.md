@@ -4,8 +4,9 @@ A desktop Qur'an player that lights up each word the moment the reciter
 voices it.
 
 > **Source-available, not open source. See [LICENSE](LICENSE).** You're
-> welcome to read the code, build it, and use it yourself; republishing
-> the code or builds is not allowed.
+> welcome to read the code, build it, and use it yourself, and to fork it
+> publicly on GitHub. Republishing the code or builds anywhere else is
+> not allowed.
 
 Tilawa lives in the tray on Windows, macOS and Linux. Pick a reciter, and
 the verse being recited appears on its own, the spoken word filling with
