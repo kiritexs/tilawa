@@ -138,7 +138,9 @@ same day. Packages to build and to run, per distro, and installing:
     window a FocusOut with mode Grab when a key grab activates; GTK 3
     then sets the window unfocused ("We pretend that the focus moves to
     the grab window", `gdkdevicemanager-core-x11.c`); window_manager's
-    `isFocused` is `gtk_window_is_active`.
+    `isFocused` is `gtk_window_is_active`. Tested with the v1.0.0 Linux
+    tarball (2026-11-29): the hotkey hides a window in front and shows
+    it again.
 - **The tray** needs AppIndicator support. KDE, Cinnamon, XFCE and
   Ubuntu's GNOME have it. Stock GNOME needs the "AppIndicator and
   KStatusNotifierItem Support" extension, or the icon won't show.
