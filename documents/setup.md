@@ -62,14 +62,65 @@ starts nothing.
    runs `flutter analyze`, `flutter test` and each system's build script
    above.
 5. It creates a **draft** GitHub Release with the installers built and
-   `SHA256SUMS.txt`. Check it, then publish it on GitHub by hand. Once
-   published, the app's updater offers it
-   ([ui/02-features.md](ui/02-features.md#updates)) only on the systems
-   it has an installer for, and runs an installer only if its SHA-256
-   matches `SHA256SUMS.txt`.
+   `SHA256SUMS.txt`. Check it.
+6. Sign the draft on the owner's computer (the private key never goes to
+   CI). In this repo, with the GitHub CLI signed in, for the files the
+   draft has:
+   ```powershell
+   dart run app_self_update:sign sign-github --key <path to main.key> `
+     --app tilawa --repo kiritexs/tilawa --tag v1.0.1 `
+     --file windows-x64=Tilawa-Setup-1.0.1.2.exe `
+     --file macos-universal=Tilawa-1.0.1.dmg `
+     --file linux-x64=tilawa-1.0.1-linux-x64.tar.gz
+   ```
+   It asks for the key's passphrase, signs each file and uploads
+   `release.json` to the draft; it refuses a release already published.
+   (Not yet run against GitHub: the 2026-11-30 trial signed with `sign`
+   and served the release locally.)
+7. Publish the draft on GitHub by hand. The app's updater
+   ([ui/02-features.md](ui/02-features.md#updates)) offers a release only
+   on the systems its `release.json` has a signed file for; a release
+   without `release.json` is offered nowhere.
 
 A fix for one system can be released for that system alone: Windows and
 macOS users are not offered a Linux-only release.
+
+### Signing keys
+
+- Tilawa trusts the public keys (base64) listed in
+  `lib/core/platform/release_keys.dart`: a main key and a backup. The
+  list is empty until the owner makes them; with no key, no update is
+  offered.
+- Making one: `dart run app_self_update:sign new-key --key <file>` (asks
+  for a passphrase, twice; writes the key encrypted with it), then
+  `dart run app_self_update:sign public-key --key <file>` prints the
+  public key for `release_keys.dart`. A key file is useless without its
+  passphrase; neither belongs in this repository or in CI.
+- Where there's no terminal, the passphrase is read from
+  `APP_SELF_UPDATE_KEY_PASSPHRASE`.
+
+### Testing an update
+
+A test build points the updater at a local server instead of GitHub and
+trusts an extra key, so a real install can update without publishing
+anything (as on 2026-11-30, [ui/02-features.md](ui/02-features.md#updates)):
+
+- Build with `flutter build windows --release --build-name=<v>
+  --build-number=<n> --dart-define=TILAWA_UPDATE_TEST_SERVER=http://127.0.0.1:<port>
+  --dart-define=TILAWA_UPDATE_TEST_KEYS=<public key>`, then the installer
+  as in "Build the installer". Every updater request then goes to the
+  server with the host as the first path segment:
+  `/api.github.com/repos/kiritexs/tilawa/releases` (GitHub's release list
+  JSON) and `/github.com/kiritexs/tilawa/releases/download/<tag>/<file>`
+  (the installer and `release.json`, made with
+  `dart run app_self_update:sign sign`). Downloads resume only if the
+  server answers HTTP Range requests.
+- Such a build writes `update-test-log.txt` to `%APPDATA%\Kiritex\Tilawa`,
+  and started with `--update-test-now` it checks and updates at once, with
+  no clicks. A release build has neither: both depend on the server
+  define.
+- The trial install replaces the installed Tilawa and uses its settings
+  folder: back both up first and put them back after.
 
 - The macOS `.dmg` is unsigned, as on the owner's Mac (see "Free or
   signed" below).

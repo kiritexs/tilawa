@@ -145,32 +145,60 @@ default).
 
 ## Updates
 
-Tilawa offers a new release; it never installs one by itself.
+Tilawa offers a new release; it never installs one by itself. The work is
+done by the `app_self_update` package; Tilawa keeps its own notice.
 - **Checking:** among the 30 most recent published releases of
   `kiritexs/tilawa` (drafts and pre-releases never count), the newest one
-  that carries this system's installer. A Linux-only release isn't
-  offered on Windows or macOS; after a Windows-only 1.0.1 and a
-  Linux-only 1.0.2, Windows is still offered 1.0.1. About 10 s after start and then
-  hourly it checks whether a day has passed since the last check
+  whose signed `release.json` has a file for this computer (`windows-x64`,
+  `macos-universal` / `macos-arm64` / `macos-x64`, `linux-x64`). A release
+  without `release.json`, or for other systems only, isn't offered; an
+  older one that has this system's file still is. About 10 s after start
+  and then hourly it checks whether a day has passed since the last check
   (`lastUpdateCheck`); Settings → Updates → **Check now** checks at once.
   The daily check can be turned off (**Check for updates automatically**,
-  on by default) and stays silent when GitHub can't be reached.
+  on by default). When GitHub can't be read, a check finds nothing: Check
+  now then says **Up to date** (the package doesn't tell the two apart).
 - **The notice:** a banner between the verse and the controls (full view
   only, never the mini view or the floating lyrics), "Update to …" in the
   tray menu, and a dot on the Settings button, whose tooltip says so.
   **Update**, **Later** (hidden until the next check) or **Skip this
   version** (`skippedUpdate`; a newer one is still offered, and Check now
   shows it anyway). **What's new** opens the release page.
-- **Update:** Windows downloads `Tilawa-Setup-<v>.exe`, checks its SHA-256
-  against the release's `SHA256SUMS.txt`, and runs it (the installer
-  closes Tilawa and upgrades it, per user, no admin). macOS does the same
-  with the `.dmg` and opens it. Linux opens the release page. A missing
-  or wrong checksum deletes the file and runs nothing.
-- **Code:** rules in `domain/rules/updates.dart`; GitHub in
-  `data/datasources/remote/github_releases_data_source.dart`; download,
-  checksum and launch in `core/platform/update_installer.dart`; state in
-  `presentation/updates/update_controller.dart`; the daily check and the
-  tray item in `DesktopWiring`.
+- **Trust:** each file's Ed25519 signature (over the app id `tilawa`, its
+  target, version, SHA-256 and size) must verify with one of the public
+  keys in `core/platform/release_keys.dart` before anything is
+  downloaded; then the file's size and SHA-256 must match. Anything else
+  installs nothing ("The download didn't pass its signature check"). With
+  no key there, nothing is offered.
+- **Update, Windows** (installed by Tilawa's setup, for this user): the
+  setup downloads to `%APPDATA%\Kiritex\Tilawa\updates` (resuming after an
+  interruption), runs silently with `/UPDATE`, Tilawa quits through the
+  tray's Quit, and the setup waits for it (its single-instance mutex),
+  installs and reopens it. The reopened version notes that the update
+  landed and removes the download. A copy the setup didn't install (a
+  build folder) opens the checked setup with its wizard instead (from the
+  code; not tried on a device). If an
+  update started but the old version still runs at the next start (Windows
+  blocked the setup, say), the notice says "The last update didn't
+  install"; after two such tries, Update opens the checked setup for the
+  person.
+- **Update, macOS:** downloads and checks the `.dmg`, then opens it.
+  **Linux:** opens the release page; nothing is downloaded.
+- **Code:** `core/platform/self_updater.dart` (on `app_self_update`) and
+  `core/platform/release_keys.dart`; state in
+  `presentation/updates/update_controller.dart`; the start check, the daily
+  check, the tray item and keeping a download's bytes on quit in
+  `DesktopWiring`; the when-to-check rule in `domain/rules/updates.dart`.
+- **Tested** (Windows 11, trial builds against a local server, 2026-11-30;
+  documents/setup.md, "Testing an update"):
+  - a silent update from 1.1.0 reopened on 1.1.1 in about 11 s;
+  - a different file under the installer's name was refused at its size;
+  - a same-size file with one byte changed was refused at its SHA-256;
+  - a release signed by another key was refused before any download;
+  - a download killed at 3,080,192 bytes resumed from there (HTTP Range),
+    and the update landed.
+
+  macOS and Linux: not tested.
 
 ## Installer
 

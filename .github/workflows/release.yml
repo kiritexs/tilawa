@@ -194,8 +194,9 @@ jobs:
           pattern: installer-*
           path: dist
           merge-multiple: true
-      # The in-app updater only runs an installer whose SHA-256 matches
-      # this list (sha256sum format: "<hex>  <file name>").
+      # For people checking a download by hand (sha256sum format:
+      # "<hex>  <file name>"). The in-app updater trusts only release.json,
+      # signed on the owner's computer after this draft (documents/setup.md).
       - name: Checksums
         working-directory: dist
         run: |
