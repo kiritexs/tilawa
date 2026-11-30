@@ -1167,11 +1167,17 @@ abstract class AppLocalizations {
   /// **'Couldn\'t reach GitHub. Check the connection and try again.'**
   String get updateProblemOffline;
 
-  /// Update notice: the installer's SHA-256 wasn't the one the release lists; it was deleted.
+  /// Update notice: the release isn't signed by Tilawa's key, or the file's size or SHA-256 isn't the signed one; nothing ran.
   ///
   /// In en, this message translates to:
-  /// **'The download didn\'t match its checksum, so nothing was installed.'**
+  /// **'The download didn\'t pass its signature check, so nothing was installed.'**
   String get updateProblemUnverified;
+
+  /// Update notice: the setup started last time, but Tilawa still runs the old version (Windows may have blocked it).
+  ///
+  /// In en, this message translates to:
+  /// **'The last update didn\'t install. Try again, or download it from the release page.'**
+  String get updateProblemNotInstalled;
 
   /// Update notice or Settings, after any other failure.
   ///

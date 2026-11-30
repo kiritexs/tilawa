@@ -31,6 +31,7 @@ class UpdateStatusRow extends ConsumerWidget {
       UpdateStage.failed => switch (u.problem) {
         UpdateProblem.offline => l.updateProblemOffline,
         UpdateProblem.unverified => l.updateProblemUnverified,
+        UpdateProblem.notInstalled => l.updateProblemNotInstalled,
         _ => l.updateProblemOther,
       },
       _ when u.release != null => l.updateAvailable(u.release!.version),

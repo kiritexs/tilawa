@@ -1,12 +1,9 @@
-import 'dart:io';
-
+import 'package:app_self_update/app_self_update.dart' as su;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tilawa/core/errors/failure.dart';
-import 'package:tilawa/core/platform/update_installer.dart';
-import 'package:tilawa/domain/entities/app_release.dart';
+import 'package:tilawa/core/platform/self_updater.dart';
 import 'package:tilawa/domain/entities/app_settings.dart';
 import 'package:tilawa/domain/repositories/repositories.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
@@ -15,66 +12,62 @@ import 'package:tilawa/presentation/settings/providers/settings_controller.dart'
 import 'package:tilawa/presentation/updates/update_controller.dart';
 import 'package:tilawa/presentation/updates/widgets/update_banner.dart';
 
-/// The updater only ever offers: the user picks Update, Later or Skip, and
-/// an installer runs only after its SHA-256 matched the release's list.
+/// The updater only ever offers: the user picks Update, Later or Skip.
+/// Which release, its signature and its file are app_self_update's; here,
+/// what Tilawa shows and asks for.
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  final exeSum = 'e' * 64;
-  AppRelease release({String version = '1.0.1', bool sums = true}) =>
-      AppRelease(
+  su.UpdateChoice choice([String version = '1.0.1']) {
+    final file = su.UpdateFile(
+      target: 'windows-x64',
+      name: 'Tilawa-Setup-$version.exe',
+      url: Uri.parse('https://x/Tilawa-Setup-$version.exe'),
+      sha256: 'e' * 64,
+      size: 10,
+    );
+    return su.UpdateChoice(
+      su.UpdateRelease(
         version: version,
-        pageUrl: 'https://github.com/kiritexs/tilawa/releases/tag/v$version',
-        notes: '',
-        assets: [
-          ReleaseAsset(
-            name: 'Tilawa-Setup-$version.exe',
-            url: 'https://x/Tilawa-Setup-$version.exe',
-            size: 10,
-          ),
-          if (sums)
-            const ReleaseAsset(
-              name: 'SHA256SUMS.txt',
-              url: 'https://x/SHA256SUMS.txt',
-              size: 1,
-            ),
-        ],
-      );
+        files: {'windows-x64': file},
+        page: Uri.parse(
+          'https://github.com/kiritexs/tilawa/releases/tag/v$version',
+        ),
+        notes: 'Notes',
+      ),
+      file,
+    );
+  }
 
-  late _Repo repo;
-  late _Installer installer;
+  late _Updater updater;
   late _MemSettings settings;
 
-  ProviderContainer make({UpdatePlatform platform = UpdatePlatform.windows}) =>
-      ProviderContainer.test(
-        overrides: [
-          settingsRepositoryProvider.overrideWithValue(settings),
-          updateRepositoryProvider.overrideWithValue(repo),
-          updateInstallerProvider.overrideWithValue(installer),
-          updatePlatformProvider.overrideWithValue(platform),
-        ],
-      );
+  ProviderContainer make() => ProviderContainer.test(
+    overrides: [
+      settingsRepositoryProvider.overrideWithValue(settings),
+      selfUpdaterProvider.overrideWithValue(updater),
+    ],
+  );
 
   setUp(() {
-    repo = _Repo()..sums = '$exeSum  Tilawa-Setup-1.0.1.exe\n';
-    installer = _Installer();
+    updater = _Updater();
     settings = _MemSettings(const AppSettings());
   });
 
   test('a newer release is offered, and the check remembered', () async {
     final c = make();
-    repo.release = release();
+    updater.offer = choice();
     await c.read(updateProvider.notifier).check();
     final u = c.read(updateProvider);
     expect(u.stage, UpdateStage.available);
     expect(u.notice, isTrue);
     expect(u.release!.version, '1.0.1');
+    expect(u.release!.pageUrl, endsWith('/v1.0.1'));
     expect(c.read(settingsProvider).lastUpdateCheck, isPositive);
   });
 
-  test('the same version is up to date, with no notice', () async {
+  test('nothing newer is up to date, with no notice', () async {
     final c = make();
-    repo.release = release(version: '1.0.0');
     await c.read(updateProvider.notifier).check();
     expect(c.read(updateProvider).stage, UpdateStage.upToDate);
     expect(c.read(updateProvider).notice, isFalse);
@@ -82,7 +75,7 @@ void main() {
 
   test('Later hides the notice until the next check', () async {
     final c = make();
-    repo.release = release();
+    updater.offer = choice();
     final updates = c.read(updateProvider.notifier);
     await updates.check();
     updates.later();
@@ -91,95 +84,106 @@ void main() {
     expect(c.read(updateProvider).notice, isTrue);
   });
 
-  test('Skip is remembered; a manual check still shows it', () async {
+  test('Skip is remembered; only a manual check asks for it again', () async {
     final c = make();
-    repo.release = release();
+    updater.offer = choice();
     final updates = c.read(updateProvider.notifier);
     await updates.check();
     updates.skip();
     expect(c.read(settingsProvider).skippedUpdate, '1.0.1');
     expect(c.read(updateProvider).notice, isFalse);
     await updates.check();
-    expect(c.read(updateProvider).notice, isFalse, reason: 'daily check');
+    expect(updater.skipped, '1.0.1', reason: 'the daily check skips it');
     await updates.check(manual: true);
-    expect(c.read(updateProvider).notice, isTrue, reason: 'asked for it');
+    expect(updater.skipped, isNull, reason: 'asked for it');
   });
 
-  test('offline: the daily check stays silent, a manual one says so', () async {
+  test('Update hands the release over and shows the download', () async {
     final c = make();
-    repo.error = const UnreachableFailure();
+    updater.offer = choice();
     final updates = c.read(updateProvider.notifier);
     await updates.check();
-    expect(c.read(updateProvider).stage, UpdateStage.idle);
-    expect(c.read(updateProvider).problem, isNull);
-    await updates.check(manual: true);
-    expect(c.read(updateProvider).stage, UpdateStage.failed);
-    expect(c.read(updateProvider).problem, UpdateProblem.offline);
-  });
-
-  test('Update on Windows checks the SHA-256, then runs the setup', () async {
-    final c = make();
-    repo.release = release();
-    final updates = c.read(updateProvider.notifier);
-    await updates.check();
+    final progress = <double?>[];
+    c.listen(updateProvider, (_, u) => progress.add(u.progress));
     await updates.update();
-    expect(installer.expected, exeSum);
-    expect(installer.ran, ['Tilawa-Setup-1.0.1.exe']);
+    expect(updater.updated, ['1.0.1']);
+    expect(updater.byHand, [false]);
+    expect(progress, containsAll([0.5, 1.0]));
     expect(c.read(updateProvider).problem, isNull);
   });
 
-  test('without a checksum list, nothing runs', () async {
+  test('a release not signed by Tilawa installs nothing', () async {
     final c = make();
-    repo.release = release(sums: false);
+    updater
+      ..offer = choice()
+      ..failure = const su.UpdateFailure(su.UpdateStage.signature, 'x');
     final updates = c.read(updateProvider.notifier);
     await updates.check();
     await updates.update();
-    expect(installer.ran, isEmpty);
+    expect(c.read(updateProvider).stage, UpdateStage.failed);
     expect(c.read(updateProvider).problem, UpdateProblem.unverified);
   });
 
-  test('a download that doesn\'t match its checksum never runs', () async {
-    final c = make();
-    repo.release = release();
-    installer.mismatch = true;
-    final updates = c.read(updateProvider.notifier);
-    await updates.check();
-    await updates.update();
-    expect(installer.ran, isEmpty);
-    expect(c.read(updateProvider).stage, UpdateStage.failed);
-    expect(c.read(updateProvider).problem, UpdateProblem.unverified);
+  test('a file of another size or hash is reported the same way', () async {
+    for (final stage in [su.UpdateStage.size, su.UpdateStage.sha256]) {
+      final c = make();
+      updater
+        ..offer = choice()
+        ..failure = su.UpdateFailure(stage, 'x');
+      final updates = c.read(updateProvider.notifier);
+      await updates.check();
+      await updates.update();
+      expect(c.read(updateProvider).problem, UpdateProblem.unverified);
+    }
   });
 
   test(
-    "a release with only another system's installer isn't offered",
+    'a download that never arrives says so; quitting says nothing',
     () async {
-      final c = make(platform: UpdatePlatform.macos);
-      repo.release = release(); // Windows setup only
-      await c.read(updateProvider.notifier).check(manual: true);
-      expect(c.read(updateProvider).stage, UpdateStage.upToDate);
-      expect(c.read(updateProvider).notice, isFalse);
+      final c = make();
+      updater
+        ..offer = choice()
+        ..failure = const su.UpdateFailure(su.UpdateStage.download, 'x');
+      final updates = c.read(updateProvider.notifier);
+      await updates.check();
+      await updates.update();
+      expect(c.read(updateProvider).problem, UpdateProblem.offline);
+
+      updater.failure = const su.UpdateFailure(su.UpdateStage.cancelled, 'x');
+      await updates.update();
+      expect(c.read(updateProvider).stage, UpdateStage.available);
+      expect(c.read(updateProvider).problem, isNull);
     },
   );
 
-  test('on Linux, Update opens the release page', () async {
-    final c = make(platform: UpdatePlatform.linux);
-    repo.release = AppRelease(
-      version: '1.0.1',
-      pageUrl: release().pageUrl,
-      notes: '',
-      assets: const [
-        ReleaseAsset(
-          name: 'tilawa-1.0.1-linux-x64.tar.gz',
-          url: 'https://x/tilawa-1.0.1-linux-x64.tar.gz',
-          size: 10,
-        ),
-      ],
-    );
+  test('an update that didn\'t land is said, then handed over', () async {
+    final c = make();
+    updater
+      ..offer = choice()
+      ..start = _failedStart('1.0.1', attempts: 1);
+    final updates = c.read(updateProvider.notifier);
+    await updates.confirmStart();
+    await updates.check();
+    expect(c.read(updateProvider).problem, UpdateProblem.notInstalled);
+    await updates.update();
+    expect(updater.byHand, [false], reason: 'one more try');
+
+    final again = make();
+    updater.start = _failedStart('1.0.1', attempts: 2);
+    final updates2 = again.read(updateProvider.notifier);
+    await updates2.confirmStart();
+    await updates2.check();
+    await updates2.update();
+    expect(updater.byHand.last, isTrue, reason: 'the file, to the person');
+  });
+
+  test('What\'s new opens the release page', () async {
+    final c = make();
+    updater.offer = choice();
     final updates = c.read(updateProvider.notifier);
     await updates.check();
-    await updates.update();
-    expect(installer.ran, isEmpty);
-    expect(installer.opened, [release().pageUrl]);
+    await updates.openReleasePage();
+    expect(updater.opened, [endsWith('/releases/tag/v1.0.1')]);
   });
 
   testWidgets('the banner shows only while an update is on offer', (
@@ -199,7 +203,7 @@ void main() {
     );
     expect(find.text('Update'), findsNothing);
 
-    repo.release = release();
+    updater.offer = choice();
     await tester.runAsync(() => c.read(updateProvider.notifier).check());
     await tester.pumpAndSettle();
     expect(find.text('Tilawa 1.0.1 is available'), findsOneWidget);
@@ -211,51 +215,54 @@ void main() {
   });
 }
 
-class _Repo implements UpdateRepository {
-  AppRelease? release;
-  Object? error;
-  String sums = '';
+/// A [su.StartFailed] for [version], tried [attempts] times.
+su.StartFailed _failedStart(String version, {required int attempts}) =>
+    su.StartFailed(
+      su.PendingInstall(
+        version: version,
+        target: 'windows-x64',
+        attempts: attempts,
+        at: DateTime(2026, 11, 30),
+      ),
+    );
 
-  @override
-  Future<List<AppRelease>> releases() async {
-    if (error case final e?) throw e;
-    return [?release];
-  }
+/// Finds [offer], records what it was asked, installs nothing.
+class _Updater extends SelfUpdater {
+  _Updater() : super(quit: () async {});
 
-  @override
-  Future<String> text(String url) async => sums;
-
-  @override
-  Stream<List<int>> download(String url, {void Function(int total)? onTotal}) =>
-      Stream.value(const [1, 2, 3]);
-}
-
-/// Saves nothing and runs nothing: records what it was asked.
-class _Installer extends UpdateInstaller {
-  final ran = <String>[];
+  su.UpdateChoice? offer;
+  su.StartCheck start = const su.StartNothing();
+  su.UpdateFailure? failure;
+  String? skipped;
+  final updated = <String>[];
+  final byHand = <bool>[];
   final opened = <String>[];
-  String? expected;
-  bool mismatch = false;
 
   @override
   Future<String> appVersion() async => '1.0.0';
 
   @override
-  Future<File> save(
-    Stream<List<int>> bytes,
-    String fileName, {
-    required String expectedSha256,
-    void Function(int received)? onReceived,
-  }) async {
-    await bytes.drain<void>();
-    expected = expectedSha256;
-    if (mismatch) throw ChecksumMismatch(fileName);
-    onReceived?.call(10);
-    return File(fileName);
+  Future<su.StartCheck?> confirmStart() async => start;
+
+  @override
+  Future<su.UpdateChoice?> check({String? skipped}) async {
+    this.skipped = skipped;
+    return offer;
   }
 
   @override
-  Future<void> run(File installer) async => ran.add(installer.path);
+  Future<su.InstallStart> update(
+    su.UpdateChoice choice, {
+    bool byHand = false,
+    void Function(int got, int total)? onProgress,
+  }) async {
+    this.byHand.add(byHand);
+    if (failure case final f?) throw f;
+    onProgress?.call(5, 10);
+    onProgress?.call(10, 10);
+    updated.add(choice.release.version);
+    return su.InstallStart.quitting;
+  }
 
   @override
   Future<void> openPage(String url) async => opened.add(url);

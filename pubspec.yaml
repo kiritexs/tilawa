@@ -52,9 +52,15 @@ dependencies:
   # launch_at_startup, which holds it below 6.
   win32: ^5.15.0
   # The updater: the app's own version (9.x: 10.x needs win32 6, which
-  # launch_at_startup doesn't allow), and checking downloads' SHA-256.
+  # launch_at_startup doesn't allow).
   package_info_plus: ^9.0.1
-  crypto: ^3.0.6
+  # Signed updates: finds the release, checks its Ed25519 signature,
+  # downloads with resume, installs silently on Windows.
+  # Trial on a local branch: a path until 0.1.0 is on pub.dev.
+  app_self_update:
+    path: ../app_self_update
+  # Its downloader, given the test server's client in test builds.
+  steadfast_downloader: ^0.1.1
   material_ui: ^1.11.0
 
 # smtc_windows 1.1.0 (the latest) builds its Rust side against
@@ -64,6 +70,9 @@ dependencies:
 # Drop this once smtc_windows ships a release built on a newer bridge.
 dependency_overrides:
   flutter_rust_bridge: 2.11.1
+  # Trial: app_self_update needs 0.1.1, not on pub.dev yet.
+  steadfast_downloader:
+    path: ../Spanime/packages/steadfast_downloader
 
 dev_dependencies:
   flutter_test:

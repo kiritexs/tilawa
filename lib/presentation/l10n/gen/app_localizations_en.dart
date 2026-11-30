@@ -633,7 +633,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateProblemUnverified =>
-      'The download didn\'t match its checksum, so nothing was installed.';
+      'The download didn\'t pass its signature check, so nothing was installed.';
+
+  @override
+  String get updateProblemNotInstalled =>
+      'The last update didn\'t install. Try again, or download it from the release page.';
 
   @override
   String get updateProblemOther =>

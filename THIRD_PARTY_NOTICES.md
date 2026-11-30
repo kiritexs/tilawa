@@ -48,3 +48,6 @@ Each keeps its own licence; see `pubspec.yaml` and each package's page on
 | `smtc_windows`, `flutter_rust_bridge` (Windows media controls) | MIT |
 | `dbus` (Linux media controls, MPRIS; keeping the screen on) | MPL-2.0 |
 | `win32` (Windows: keeping the screen on) | BSD-3-Clause |
+| `app_self_update`, `steadfast_downloader` (updates: signature, download, install) | MPL-2.0 |
+| `cryptography` (updates: Ed25519 signatures) | Apache-2.0 |
+| `crypto` (updates: SHA-256) | BSD-3-Clause |
