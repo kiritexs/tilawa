@@ -184,14 +184,26 @@ by enum value names, which obfuscation keeps (checked in a 1.0.0+1
 build).
 
 The installer:
-- installs per user, with no admin prompt, to
-  `%LOCALAPPDATA%\Programs\Tilawa`;
+- installs per user only, with no admin prompt, to
+  `%LOCALAPPDATA%\Programs\Tilawa` (the updater updates only such an
+  install);
 - has an English or Arabic wizard, with the licence page;
 - adds a Start-menu entry; a desktop icon and "Start with Windows" are
   optional;
-- closes a running Tilawa before upgrading, and stops it before
-  uninstalling;
-- removes the startup entry on uninstall.
+- before upgrading a running Tilawa:
+  - with its wizard, asks the person to quit Tilawa from its tray icon,
+    with OK (asked again while Tilawa still runs) or Cancel (the setup
+    ends, nothing changed). Tilawa's close button only hides it to the
+    tray, so Windows can't close it;
+  - silent (`/VERYSILENT`), Windows closes it: tested 2026-11-30 with
+    Tilawa in the tray, the setup took 35 s (its wait, then Tilawa was
+    ended) and finished;
+  - with `/UPDATE` (the updater), waits up to 30 s for Tilawa to quit by
+    itself, then reopens it when done, unless `/NORELAUNCH` is given;
+- stops Tilawa before uninstalling, and removes the startup entry.
+
+The installer script is saved as UTF-8 with a byte-order mark, for its
+Arabic message (tested: it shows correctly).
 
 The `AppId` GUID in `tilawa.iss` must never change, or Windows treats a
 new version as a different app.

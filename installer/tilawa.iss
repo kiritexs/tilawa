@@ -1,4 +1,4 @@
-; Tilawa installer (Inno Setup 6, https://jrsoftware.org/isinfo.php).
+﻿; Tilawa installer (Inno Setup 6, https://jrsoftware.org/isinfo.php).
 ;
 ; Build the app first, then compile this script:
 ;   flutter build windows --release
@@ -53,6 +53,11 @@ RestartApplications=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
+[CustomMessages]
+; The script is saved as UTF-8 with a byte-order mark for this Arabic line.
+english.QuitTilawa=Tilawa is still running. Quit it from its tray icon (Quit), then click OK.
+arabic.QuitTilawa=ما زالت تلاوة تعمل. أغلقها من أيقونتها في شريط المهام («إنهاء»)، ثم انقر «موافق».
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "autostart"; Description: "Start Tilawa with Windows (in the tray)"; GroupDescription: "Startup:"; Flags: unchecked
@@ -103,15 +108,27 @@ begin
 end;
 
 // An update waits (up to 30 seconds) for Tilawa to finish quitting, so it
-// saves its settings itself; a setup run by hand closes it instead
-// (CloseApplications above).
+// saves its settings itself. A setup run by hand asks the person to quit
+// Tilawa: its close button only hides it to the tray, so Windows can't
+// close it and CloseApplications would wait about 30 s, then kill it. A
+// silent setup run by hand still relies on CloseApplications.
 function InitializeSetup: Boolean;
 var
   Waited: Integer;
 begin
   Result := True;
   if not HasSwitch('/UPDATE') then
+  begin
+    if WizardSilent then
+      Exit;
+    while CheckForMutexes('{#AppMutex}') do
+      if MsgBox(CustomMessage('QuitTilawa'), mbInformation, MB_OKCANCEL) = IDCANCEL then
+      begin
+        Result := False;
+        Exit;
+      end;
     Exit;
+  end;
   Waited := 0;
   while CheckForMutexes('{#AppMutex}') do
   begin
