@@ -59,8 +59,6 @@ dependencies:
   # Trial on a local branch: a path until 0.1.0 is on pub.dev.
   app_self_update:
     path: ../app_self_update
-  # Its downloader, given the test server's client in test builds.
-  steadfast_downloader: ^0.1.1
   material_ui: ^1.11.0
 
 # smtc_windows 1.1.0 (the latest) builds its Rust side against

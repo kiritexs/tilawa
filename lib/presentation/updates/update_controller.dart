@@ -99,6 +99,7 @@ class UpdateController extends Notifier<UpdateState> {
       return;
     }
     final updater = ref.read(selfUpdaterProvider);
+    final before = state;
     state = UpdateState(stage: UpdateStage.checking, current: state.current);
     try {
       final current = state.current.isNotEmpty
@@ -134,11 +135,15 @@ class UpdateController extends Notifier<UpdateState> {
       );
     } on Object catch (e) {
       if (!ref.mounted) return;
-      state = UpdateState(
-        stage: manual ? UpdateStage.failed : UpdateStage.idle,
-        current: state.current,
-        problem: manual ? _problemOf(e) : null,
-      );
+      // The daily check fails silently: whatever showed before (an offer,
+      // the message of a Check now) stays as it was.
+      state = manual
+          ? UpdateState(
+              stage: UpdateStage.failed,
+              current: state.current,
+              problem: _problemOf(e),
+            )
+          : before;
     }
   }
 
@@ -205,6 +210,15 @@ class UpdateController extends Notifier<UpdateState> {
   }
 
   static UpdateProblem _problemOf(Object e) => switch (e) {
+    // No answer from GitHub (offline, a timeout, a page that isn't
+    // GitHub's). A rate limit or an error answer reached GitHub: the
+    // general message.
+    su.UpdateFailure(
+      stage: su.UpdateStage.check,
+      httpStatus: null,
+      retryAt: null,
+    ) =>
+      UpdateProblem.offline,
     su.UpdateFailure(
       stage: su.UpdateStage.signature ||
           su.UpdateStage.size ||

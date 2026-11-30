@@ -73,6 +73,70 @@ void main() {
     expect(c.read(updateProvider).notice, isFalse);
   });
 
+  test('offline: the daily check stays silent, a manual one says so', () async {
+    final c = make();
+    updater.checkFailure = const su.UpdateFailure(
+      su.UpdateStage.check,
+      'could not be reached',
+      host: 'api.github.com',
+    );
+    final updates = c.read(updateProvider.notifier);
+    await updates.check();
+    expect(c.read(updateProvider).stage, UpdateStage.idle);
+    expect(c.read(updateProvider).problem, isNull);
+    expect(
+      c.read(settingsProvider).lastUpdateCheck,
+      0,
+      reason: 'not a check that happened: the next hourly tick tries again',
+    );
+    await updates.check(manual: true);
+    expect(c.read(updateProvider).stage, UpdateStage.failed);
+    expect(c.read(updateProvider).problem, UpdateProblem.offline);
+  });
+
+  test('a silent check that fails changes nothing shown', () async {
+    final c = make();
+    final updates = c.read(updateProvider.notifier);
+    const offline = su.UpdateFailure(su.UpdateStage.check, 'unreachable');
+    updater.checkFailure = offline;
+    await updates.check(manual: true);
+    await updates.check();
+    expect(
+      c.read(updateProvider).problem,
+      UpdateProblem.offline,
+      reason: 'the Check now message stays',
+    );
+
+    updater
+      ..checkFailure = null
+      ..offer = choice();
+    await updates.check();
+    updater.checkFailure = offline;
+    await updates.check();
+    expect(c.read(updateProvider).notice, isTrue, reason: 'the offer stays');
+    expect(c.read(updateProvider).stage, UpdateStage.available);
+  });
+
+  test('rate limited or an error answer is not "offline"', () async {
+    for (final failure in [
+      su.UpdateFailure(
+        su.UpdateStage.check,
+        'rate limited',
+        retryAt: DateTime(2026, 11, 30, 4),
+      ),
+      const su.UpdateFailure(
+        su.UpdateStage.check,
+        'GitHub answered 502',
+        httpStatus: 502,
+      ),
+    ]) {
+      final c = make();
+      updater.checkFailure = failure;
+      await c.read(updateProvider.notifier).check(manual: true);
+      expect(c.read(updateProvider).problem, UpdateProblem.other);
+    }
+  });
+
   test('Later hides the notice until the next check', () async {
     final c = make();
     updater.offer = choice();
@@ -233,6 +297,7 @@ class _Updater extends SelfUpdater {
   su.UpdateChoice? offer;
   su.StartCheck start = const su.StartNothing();
   su.UpdateFailure? failure;
+  su.UpdateFailure? checkFailure;
   String? skipped;
   final updated = <String>[];
   final byHand = <bool>[];
@@ -247,6 +312,7 @@ class _Updater extends SelfUpdater {
   @override
   Future<su.UpdateChoice?> check({String? skipped}) async {
     this.skipped = skipped;
+    if (checkFailure case final f?) throw f;
     return offer;
   }
 

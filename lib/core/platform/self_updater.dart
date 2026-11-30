@@ -4,7 +4,6 @@ import 'package:app_self_update/app_self_update.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:steadfast_downloader/steadfast_downloader.dart';
 import 'package:tilawa/core/network/update_test_server.dart';
 import 'package:tilawa/core/platform/release_keys.dart';
 
@@ -55,12 +54,8 @@ class SelfUpdater {
         publicKeys: _keys,
         currentVersion: version,
         quit: _quit,
+        // The release list and the downloads alike (a test build's server).
         clientFactory: factory,
-        downloader: factory == null
-            ? null
-            : SteadfastReleaseDownloader(
-                downloader: StreamingDownloader(clientFactory: factory),
-              ),
         // installer/tilawa.iss: /UPDATE reopens Tilawa after a silent
         // install, unless /NORELAUNCH says not to.
         windowsSwitches: const ['/UPDATE'],
@@ -89,10 +84,18 @@ class SelfUpdater {
     return check;
   }
 
-  /// The newest release to offer, or null: up to date, GitHub unreadable,
-  /// or nothing signed for this computer. [skipped] is never offered.
-  Future<UpdateChoice?> check({String? skipped}) async =>
-      (await _get())?.check(skipped: skipped);
+  /// The newest release to offer, or null: up to date, or nothing signed
+  /// for this computer. [skipped] is never offered. Throws [UpdateFailure]
+  /// at [UpdateStage.check] when GitHub can't be read (offline, rate
+  /// limited, an error answer).
+  Future<UpdateChoice?> check({String? skipped}) async {
+    try {
+      return await (await _get())?.check(skipped: skipped);
+    } on UpdateFailure catch (e) {
+      _log('check failed: $e');
+      rethrow;
+    }
+  }
 
   /// Updates to [choice], once the person chose it. [byHand] hands the
   /// checked file to the person instead of installing it (after an install

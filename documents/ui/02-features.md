@@ -156,8 +156,10 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
   and then hourly it checks whether a day has passed since the last check
   (`lastUpdateCheck`); Settings → Updates → **Check now** checks at once.
   The daily check can be turned off (**Check for updates automatically**,
-  on by default). When GitHub can't be read, a check finds nothing: Check
-  now then says **Up to date** (the package doesn't tell the two apart).
+  on by default). When GitHub can't be read, the daily check stays silent
+  and leaves what shows as it was (an offer, a Check now message); Check
+  now says "Couldn't reach GitHub" (offline, a timeout, a page that isn't
+  GitHub's), or "Something went wrong" (rate limited, an error answer).
 - **The notice:** a banner between the verse and the controls (full view
   only, never the mini view or the floating lyrics), "Update to …" in the
   tray menu, and a dot on the Settings button, whose tooltip says so.
@@ -196,7 +198,9 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
   - a same-size file with one byte changed was refused at its SHA-256;
   - a release signed by another key was refused before any download;
   - a download killed at 3,080,192 bytes resumed from there (HTTP Range),
-    and the update landed.
+    and the update landed;
+  - offline, Check now showed "Couldn't reach GitHub" in Settings, and
+    the daily check failing 10 s later left it there.
 
   macOS and Linux: not tested.
 

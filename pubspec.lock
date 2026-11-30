@@ -754,7 +754,7 @@ packages:
     source: hosted
     version: "1.0.0"
   steadfast_downloader:
-    dependency: "direct main"
+    dependency: "direct overridden"
     description:
       path: "../Spanime/packages/steadfast_downloader"
       relative: true
