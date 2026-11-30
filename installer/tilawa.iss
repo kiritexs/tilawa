@@ -6,8 +6,10 @@
 ; or simply run installer\build.ps1, which does both.
 ; Output: installer\Output\Tilawa-Setup-<version>.exe
 ;
-; Installs per user (no admin prompt) under %LOCALAPPDATA%\Programs\Tilawa,
-; so Tilawa can update itself in place later without elevation.
+; Installs per user only (no admin prompt) under
+; %LOCALAPPDATA%\Programs\Tilawa, so Tilawa can update itself in place
+; without elevation: the updater (app_self_update) runs this setup silently
+; with /UPDATE, and only for an install it recognises as this per-user one.
 
 #define AppName "Tilawa"
 #define AppVersion GetVersionNumbersString("..\build\windows\x64\runner\Release\tilawa.exe")
@@ -15,6 +17,8 @@
 #define Publisher "Kiritex"
 ; Windows app identity; must match kAppUserModelId in windows/runner/main.cpp.
 #define AppUserModelId "Kiritex.Tilawa"
+; Held while Tilawa runs; must match CreateMutexW in windows/runner/main.cpp.
+#define AppMutex "Kiritex.Tilawa.SingleInstance"
 
 [Setup]
 ; Never change AppId: Windows uses it to recognise upgrades.
@@ -29,7 +33,6 @@ DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -74,7 +77,50 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; After a silent update the updater started: reopen Tilawa.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: ShouldRelaunch
 
 [UninstallRun]
 ; Stop the tray app so its files can be removed.
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im {#AppExe}"; Flags: runhidden; RunOnceId: "StopTilawa"
+
+[Code]
+function HasSwitch(const Name: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Name) = 0 then
+      Result := True;
+end;
+
+// /UPDATE: started by Tilawa's updater, which quits Tilawa; /NORELAUNCH:
+// the update runs while Tilawa quits for good, so don't reopen it.
+function ShouldRelaunch: Boolean;
+begin
+  Result := HasSwitch('/UPDATE') and not HasSwitch('/NORELAUNCH');
+end;
+
+// An update waits (up to 30 seconds) for Tilawa to finish quitting, so it
+// saves its settings itself; a setup run by hand closes it instead
+// (CloseApplications above).
+function InitializeSetup: Boolean;
+var
+  Waited: Integer;
+begin
+  Result := True;
+  if not HasSwitch('/UPDATE') then
+    Exit;
+  Waited := 0;
+  while CheckForMutexes('{#AppMutex}') do
+  begin
+    if Waited >= 60 then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Sleep(500);
+    Waited := Waited + 1;
+  end;
+end;
