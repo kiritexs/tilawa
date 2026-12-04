@@ -9,25 +9,34 @@ import 'package:tilawa/core/platform/release_keys.dart';
 
 /// Tilawa's updater on `app_self_update`: finds a newer release on GitHub
 /// with a file signed for this computer, downloads it with resume, checks
-/// its signature, size and SHA-256, and hands it over:
+/// its signature, size and SHA-256, and installs it, Tilawa quitting
+/// through its own Quit and reopening on the new version:
 /// - Windows (installed by Tilawa's setup, for this user): the setup runs
-///   silently, Tilawa quits, and the setup reopens it;
-/// - macOS, or a Windows copy the setup didn't install: the checked file
-///   opens for the person (the .dmg, or the setup with its wizard);
-/// - Linux: the release page opens, with nothing downloaded.
+///   silently;
+/// - Linux (installed by install.sh, `~/.local/share/tilawa/app`): the
+///   tarball is unpacked beside the folder and swapped in after the quit;
+/// - macOS (`Tilawa.app` the person can write, not translocated): the app
+///   in the .dmg is copied beside it and swapped in after the quit.
 ///
-/// Never installs by itself: [update] runs only when the person chose it.
+/// An install that can't replace itself opens the release page instead,
+/// with nothing downloaded. A Windows copy the setup didn't install (a build
+/// folder) gets the checked setup with its wizard.
+///
+/// Never installs by itself: [update] runs only when the person chose it,
+/// and never as the session ends.
 class SelfUpdater {
   SelfUpdater({
     required this._quit,
     List<String>? publicKeys,
     HttpClientFactory? clientFactory,
+    @visibleForTesting this._create,
   }) : _keys = publicKeys ?? trustedReleaseKeys(),
        _clientFactory = clientFactory ?? updateTestClientFactory();
 
   final Future<void> Function() _quit;
   final List<String> _keys;
   final HttpClientFactory? _clientFactory;
+  final AppSelfUpdate Function(String version)? _create;
 
   static const owner = 'kiritexs';
   static const repo = 'tilawa';
@@ -46,6 +55,7 @@ class SelfUpdater {
   Future<AppSelfUpdate?> _build() async {
     final version = await appVersion();
     final factory = _clientFactory;
+    if (_create case final create?) return create(version);
     try {
       return AppSelfUpdate.github(
         owner: owner,
@@ -110,11 +120,15 @@ class SelfUpdater {
       throw const UpdateFailure(UpdateStage.signature, 'no trusted key');
     }
     try {
-      if (Platform.isLinux) return await updater.openManually(choice);
-      final file = await updater.download(choice, onProgress: onProgress);
-      if (byHand || !(await updater.readiness()).isReady) {
-        return await updater.openManually(choice, file);
+      // An install this copy can't replace (a package manager's, a store's,
+      // an app macOS runs from a read-only copy): the release page, with
+      // nothing downloaded.
+      if (await updater.readiness() case InstallUnsupported(:final reason)) {
+        _log('install unsupported ($reason): opening the release page');
+        return await updater.openManually(choice);
       }
+      final file = await updater.download(choice, onProgress: onProgress);
+      if (byHand) return await updater.openManually(choice, file);
       return await updater.install(choice, file);
     } on UpdateFailure catch (e) {
       _log('failed at ${e.stage.name}: ${e.reason}');
