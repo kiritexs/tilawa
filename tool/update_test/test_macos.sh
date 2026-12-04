@@ -31,7 +31,7 @@ installed_version() {
   /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist" 2>/dev/null
 }
 
-old_copy_left() { ls -A /Applications 2>/dev/null | grep -q '^\.Tilawa\.app\.\(old\|new\)'; }
+old_copy_left() { ls -A /Applications 2>/dev/null | grep -Eq '^\.Tilawa\.app\.(old|new)'; }
 
 launch_app() {
   if [ $# -gt 0 ]; then open "$APP" --args "$@"; else open "$APP"; fi
@@ -44,6 +44,8 @@ attach_dmg() {
 
 install_old() {
   stop_app
+  # What an earlier case's update may have left beside the app.
+  rm -rf /Applications/.Tilawa.app.old /Applications/.Tilawa.app.new /Applications/.Tilawa.app.swap-lock
   local vol
   vol="$(attach_dmg "$(release_file 1.1.0)")"
   [ -d "$vol/Tilawa.app" ] || die "Tilawa.app isn't in the 1.1.0 dmg."
@@ -66,7 +68,12 @@ backup_real() {
   rm -f "$WORK/.restored"
   if [ -d "$APP" ]; then ditto "$APP" "$BACKUP/Tilawa.app" || die "backing up the app failed."; else touch "$BACKUP/no-app"; fi
   if [ -d "$SUPPORT" ]; then cp -a "$SUPPORT" "$BACKUP/support" || die "backing up the support folder failed."; else touch "$BACKUP/no-support"; fi
-  if [ -f "$PREFS" ]; then cp -a "$PREFS" "$BACKUP/prefs.plist"; else touch "$BACKUP/no-prefs"; fi
+  # Through defaults, not the file: macOS caches preferences (cfprefsd).
+  if defaults read com.kiritex.tilawa >/dev/null 2>&1; then
+    defaults export com.kiritex.tilawa "$BACKUP/prefs.plist" || die "backing up the preferences failed."
+  else
+    touch "$BACKUP/no-prefs"
+  fi
   if [ -f "$AGENT" ]; then cp -a "$AGENT" "$BACKUP/agent.plist"; else touch "$BACKUP/no-agent"; fi
   BACKED_UP=1
   note "backed up: $(ls "$BACKUP" | tr '\n' ' ')"
@@ -80,11 +87,11 @@ restore_real() {
   [ -d "$BACKUP/Tilawa.app" ] && ditto "$BACKUP/Tilawa.app" "$APP"
   rm -rf "$SUPPORT"
   [ -d "$BACKUP/support" ] && cp -a "$BACKUP/support" "$SUPPORT"
-  rm -f "$PREFS" "$AGENT"
-  [ -f "$BACKUP/prefs.plist" ] && cp -a "$BACKUP/prefs.plist" "$PREFS"
+  # Through defaults, so macOS's preferences cache (cfprefsd) agrees.
+  defaults delete com.kiritex.tilawa 2>/dev/null
+  [ -f "$BACKUP/prefs.plist" ] && defaults import com.kiritex.tilawa "$BACKUP/prefs.plist"
+  rm -f "$AGENT"
   [ -f "$BACKUP/agent.plist" ] && cp -a "$BACKUP/agent.plist" "$AGENT"
-  # Settings live in macOS's preferences cache too.
-  killall cfprefsd 2>/dev/null
   true
 }
 

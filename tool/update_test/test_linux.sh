@@ -34,7 +34,7 @@ installed_version() {
     sed 's/.*"\([^"]*\)"$/\1/'
 }
 
-old_copy_left() { ls -A "$DATA/tilawa" 2>/dev/null | grep -q '^\.app\.\(old\|new\)'; }
+old_copy_left() { ls -A "$DATA/tilawa" 2>/dev/null | grep -Eq '^\.app\.(old|new)'; }
 
 launch_app() {
   setsid "$APP_DIR/tilawa" "$@" >/dev/null 2>&1 </dev/null &
@@ -43,6 +43,8 @@ launch_app() {
 
 install_old() {
   stop_app
+  # What an earlier case's update may have left beside the app.
+  rm -rf "$DATA/tilawa/.app.old" "$DATA/tilawa/.app.new" "$DATA/tilawa/.app.new.unpack" "$DATA/tilawa/.app.swap-lock"
   rm -rf "$WORK/unpacked"
   mkdir -p "$WORK/unpacked"
   tar -xzf "$(release_file 1.1.0)" -C "$WORK/unpacked"
@@ -124,6 +126,7 @@ crash_reports() {
     return
   fi
   local list
+  [ -n "$STARTED" ] || return 0
   list="$(coredumpctl list --no-pager --since "$STARTED" 2>/dev/null | grep -i tilawa)"
   if [ -z "$list" ]; then
     note "crash dumps of Tilawa during the test: none"

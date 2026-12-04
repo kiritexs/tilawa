@@ -14,6 +14,7 @@ BACKED_UP=0
 FAILS=0
 SKIPS=0
 COMPLETED=0
+STARTED=""
 # UPDATE_TEST_UNATTENDED=1 (GitHub's machines): no one to ask, so the
 # cases that need a person are skipped and said so.
 UNATTENDED="${UPDATE_TEST_UNATTENDED:-0}"
@@ -114,8 +115,9 @@ start_server() {
   mkdir -p "$ROOT"
   (cd "$REPO/tool/update_test" && dart pub get >/dev/null && exec dart run bin/server.dart root "$PORT") \
     >"$WORK/server.out" 2>&1 &
+  # Up to a minute: the first start compiles the server.
   local i
-  for ((i = 0; i < 60; i++)); do
+  for ((i = 0; i < 120; i++)); do
     curl -s -o /dev/null "$SERVER/api.github.com/repos/kiritexs/tilawa/releases" && return 0
     sleep 0.5
   done
@@ -158,8 +160,9 @@ stop_app() {
   wait_gone 15 && return 0
   note "  a Tilawa was still running 15 s after SIGTERM: $(ps_tilawa)"
   kill_app_hard
-  wait_gone 60 && return 0
-  note "  and 60 s after SIGKILL: $(ps_tilawa)"
+  # A process the system is still writing a crash dump of ends only then.
+  wait_gone 180 && return 0
+  note "  and 3 minutes after SIGKILL: $(ps_tilawa)"
   die "a Tilawa process won't end, so the next case can't start cleanly."
 }
 
