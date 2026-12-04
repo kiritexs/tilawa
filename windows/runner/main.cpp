@@ -66,6 +66,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
+  // Quit ends the loop with the window still up (window_manager's destroy()
+  // is PostQuitMessage), so the window is destroyed here, while it's whole,
+  // the way closing it does it. Left to the destructors, every quit crashed
+  // in flutter_windows.dll (an access violation in a window callback) and
+  // Windows Error Reporting kept the process alive about 12 s more; tested
+  // 2026-12-04, also with COM uninitialized after the window. From the
+  // code: ~FlutterWindow destroys the engine through its unique_ptr, which
+  // isn't null while it deletes, so the parent's messages during that are
+  // forwarded to the half-destroyed engine. Destroy() goes through
+  // OnDestroy(), which sets the pointer to null first.
+  window.Destroy();
+
   ::CoUninitialize();
   return EXIT_SUCCESS;
 }

@@ -31,6 +31,24 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 
 `TILAWA_TIMINGS_DIR` overrides it everywhere, but only for apps started where the variable is set: on macOS an app opened from Finder or the Dock doesn't see variables set in a terminal (use `launchctl setenv`).
 
+## Windows notes
+
+- **Quitting** (the tray's Quit) ends the process about 0.1–0.3 s after
+  the window goes (tested 2026-12-04: 7 quits, profile and release builds,
+  3 to 15 s after start).
+  - Before that day's fix in `windows/runner/main.cpp`, every quit
+    crashed in `flutter_windows.dll` as the window was torn down (an
+    access violation in a window callback, Application log event 1000),
+    and Windows Error Reporting kept the process alive about 11–12 s
+    more. The window was already hidden, so it looked closed; an update's
+    setup, which waits for Tilawa to end, waited too.
+  - The owner's PC has those crash records from 2026-11-14, the day of
+    the move to Flutter 3.50, on (1.0.0 included), and none in the month
+    before.
+  - The fix destroys the window explicitly when the message loop ends, the
+    way closing it does, instead of leaving it to the destructors (with
+    them, quits still crashed, also with COM uninitialized afterwards).
+
 ## macOS notes
 
 Reviewed in code on 2026-10-25, run since 2026-10-26. How to build and
