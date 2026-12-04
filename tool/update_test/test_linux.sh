@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Tests Tilawa's self-update on this Linux PC, end to end, against a local
+# stand-in for GitHub (nothing is published). From the tilawa repo, on
+# branch trial-app-self-update:
+#   bash tool/update_test/test_linux.sh
+# It backs up your installed Tilawa and its settings first, and puts them
+# back at the end, even if stopped with Ctrl+C. It asks a few yes/no
+# questions only where a script can't see (the tray). The report it writes
+# in ~/tilawa-update-test is what to send back.
+set -uo pipefail
+source "$(dirname "$0")/common.sh"
+
+APP_PROC=tilawa
+TARGET=linux-x64
+case "$(uname -m)" in aarch64 | arm64) ARCH=arm64; TARGET=linux-arm64 ;; *) ARCH=x64 ;; esac
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+APP_DIR="$DATA/tilawa/app"
+BACKUP="$WORK/backup"
+
+release_file() { echo "$REPO/installer/Output/tilawa-$1-linux-$ARCH.tar.gz"; }
+
+log_file() { find "$DATA" -maxdepth 3 -name update-test-log.txt -path '*tilawa*' 2>/dev/null | head -1; }
+
+updates_dir() {
+  find "$DATA" -maxdepth 2 -type d -name updates \( -path '*tilawa*' \) 2>/dev/null | head -1
+}
+
+# Flutter's version.json beside the app (what package_info_plus reads).
+installed_version() {
+  grep -o '"version": *"[^"]*"' "$APP_DIR/data/flutter_assets/version.json" 2>/dev/null |
+    sed 's/.*"\([^"]*\)"$/\1/'
+}
+
+old_copy_left() { ls -A "$DATA/tilawa" 2>/dev/null | grep -q '^\.app\.\(old\|new\)'; }
+
+launch_app() {
+  setsid "$APP_DIR/tilawa" "$@" >/dev/null 2>&1 </dev/null &
+  disown 2>/dev/null || true
+}
+
+install_old() {
+  kill_app
+  wait_gone 10 || true
+  rm -rf "$WORK/unpacked"
+  mkdir -p "$WORK/unpacked"
+  tar -xzf "$(release_file 1.1.0)" -C "$WORK/unpacked"
+  bash "$WORK/unpacked/tilawa-1.1.0-linux-$ARCH/install.sh" >/dev/null ||
+    die "installing 1.1.0 failed."
+  [ "$(installed_version)" = "1.1.0" ] || die "1.1.0 didn't install (found $(installed_version))."
+}
+
+backup_real() {
+  say "Backing up your installed Tilawa and its settings"
+  if app_running; then
+    pause_for "Tilawa is running: quit it from its tray icon."
+    wait_gone 15 || die "Tilawa is still running."
+  fi
+  rm -rf "$BACKUP"
+  mkdir -p "$BACKUP"
+  for d in tilawa com.kiritex.tilawa; do
+    if [ -e "$DATA/$d" ]; then cp -a "$DATA/$d" "$BACKUP/$d" || die "backing up $DATA/$d failed."; else touch "$BACKUP/no-$d"; fi
+  done
+  if [ -e "$CONFIG/autostart/Tilawa.desktop" ]; then cp -a "$CONFIG/autostart/Tilawa.desktop" "$BACKUP/"; else touch "$BACKUP/no-autostart"; fi
+  if [ -e "$DATA/applications/com.kiritex.tilawa.desktop" ]; then cp -a "$DATA/applications/com.kiritex.tilawa.desktop" "$BACKUP/"; else touch "$BACKUP/no-menu-entry"; fi
+  BACKED_UP=1
+  note "backed up: $(ls "$BACKUP" | tr '\n' ' ')"
+}
+
+restore_real() {
+  kill_app
+  wait_gone 10 || kill_app_hard
+  for d in tilawa com.kiritex.tilawa; do
+    rm -rf "${DATA:?}/$d"
+    [ -e "$BACKUP/$d" ] && cp -a "$BACKUP/$d" "$DATA/$d"
+  done
+  rm -f "$CONFIG/autostart/Tilawa.desktop" "$DATA/applications/com.kiritex.tilawa.desktop"
+  [ -e "$BACKUP/Tilawa.desktop" ] && mkdir -p "$CONFIG/autostart" && cp -a "$BACKUP/Tilawa.desktop" "$CONFIG/autostart/"
+  [ -e "$BACKUP/com.kiritex.tilawa.desktop" ] && cp -a "$BACKUP/com.kiritex.tilawa.desktop" "$DATA/applications/"
+  command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" 2>/dev/null
+  true
+}
+
+build_versions() {
+  say "Building the test versions (several minutes)"
+  if command -v pkg-config >/dev/null; then
+    for lib in gtk+-3.0 mpv ayatana-appindicator3-0.1 keybinder-3.0; do
+      pkg-config --exists "$lib" || die "missing $lib: sudo pacman -S gtk3 mpv libayatana-appindicator libkeybinder3 clang cmake ninja pkgconf"
+    done
+  fi
+  # 1.1.0 last, so the build folder holds 1.1.0 for the "build folder" case.
+  for v in 1.1.1:3 1.1.0:2; do
+    bash "$REPO/installer/build_linux.sh" "--build-name=${v%%:*}" "--build-number=${v##*:}" "${DEFINES[@]}" \
+      >"$WORK/build-${v%%:*}.log" 2>&1 || die "building ${v%%:*} failed (see $WORK/build-${v%%:*}.log)."
+    [ -f "$(release_file "${v%%:*}")" ] || die "no tarball for ${v%%:*}."
+  done
+  note "built 1.1.0 and 1.1.1 ($TARGET)"
+}
+
+linux_cases() {
+  say "8. A copy run from the build folder can't update itself"
+  fresh_case
+  kill_app
+  publish 1.1.1
+  setsid "$REPO/build/linux/$ARCH/release/bundle/tilawa" --update-test-now >/dev/null 2>&1 </dev/null &
+  if wait_log "install unsupported" 90; then
+    pass "the build folder copy was refused (it opens the release page instead)"
+  else
+    fail "the build folder copy wasn't refused"
+  fi
+  echo "  (a browser tab may have opened a GitHub page that doesn't exist: close it)"
+  keep_logs "build folder"
+  kill_app
+
+  say "9. Start at sign-in after an update"
+  fresh_case
+  install_old
+  publish 1.1.1
+  launch_app
+  pause_for "In Tilawa 1.1.0: Settings > turn on 'Start at sign-in'."
+  kill_app
+  wait_gone 10 || true
+  launch_app --update-test-now
+  wait_log "start: 1.1.1 installed" 180 || fail "the update didn't land"
+  local exec_line
+  exec_line="$(sed -n 's/^Exec=//p' "$CONFIG/autostart/Tilawa.desktop" 2>/dev/null)"
+  if [ -n "$exec_line" ] && grep -q "$APP_DIR/tilawa" <<<"$exec_line" && [ -x "$APP_DIR/tilawa" ]; then
+    pass "the autostart entry still points at the updated Tilawa"
+  else
+    fail "the autostart entry doesn't point at $APP_DIR/tilawa: $exec_line"
+  fi
+  keep_logs "autostart"
+}
+
+trap finish EXIT
+check_prerequisites
+backup_real
+make_keys
+build_versions
+start_server
+run_common_cases
+linux_cases

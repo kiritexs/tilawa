@@ -1,0 +1,283 @@
+# Shared by test_linux.sh and test_macos.sh (sourced, not run).
+# Each system script defines: backup_real, restore_real, install_old,
+# launch_app [args...], app_running, kill_app, installed_version,
+# old_copy_left, log_file, updates_dir, and the release file for a version
+# (release_file <version>) with its target (TARGET).
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+WORK="$HOME/tilawa-update-test"
+ROOT="$REPO/tool/update_test/root"
+PORT=8765
+SERVER="http://127.0.0.1:$PORT"
+REPORT="$WORK/report-$(uname -s | tr '[:upper:]' '[:lower:]')-$(date +%Y%m%d-%H%M).txt"
+BACKED_UP=0
+FAILS=0
+
+say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
+note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
+pass() { note "PASS  $*"; }
+fail() { note "FAIL  $*"; FAILS=$((FAILS + 1)); }
+die() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
+
+# Asks a yes/no question; the answer goes to the report.
+ask() {
+  local answer
+  while true; do
+    read -r -p "$1 [y/n] " answer </dev/tty
+    case "$answer" in
+      y | Y) pass "$1 (yes)"; return 0 ;;
+      n | N) fail "$1 (no)"; return 1 ;;
+    esac
+  done
+}
+
+pause_for() { read -r -p "$1 Then press Enter. " _ </dev/tty; }
+
+# Waits up to $2 seconds for the update log to contain $1.
+wait_log() {
+  local pattern="$1" seconds="$2" i f
+  for ((i = 0; i < seconds * 2; i++)); do
+    f="$(log_file)"
+    if [ -n "$f" ] && grep -q -- "$pattern" "$f" 2>/dev/null; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+
+# Waits up to $1 seconds for Tilawa to have ended.
+wait_gone() {
+  local i
+  for ((i = 0; i < $1 * 2; i++)); do
+    app_running || return 0
+    sleep 0.5
+  done
+  return 1
+}
+
+check_prerequisites() {
+  say "Checking what's needed"
+  command -v flutter >/dev/null || die "flutter isn't on PATH (documents/setup.md)."
+  command -v dart >/dev/null || die "dart isn't on PATH (it comes with Flutter)."
+  command -v curl >/dev/null || die "curl is needed."
+  cd "$REPO"
+  # The trial code (branch trial-app-self-update); a copy without git works.
+  [ -f "$REPO/lib/core/platform/self_updater.dart" ] ||
+    die "this tilawa folder hasn't the trial code: use branch trial-app-self-update."
+  [ -f "$REPO/../app_self_update/pubspec.yaml" ] ||
+    die "app_self_update must sit beside the tilawa folder ($REPO/../app_self_update)."
+  [ -f "$REPO/../Spanime/packages/steadfast_downloader/pubspec.yaml" ] ||
+    die "steadfast_downloader must be at $REPO/../Spanime/packages/steadfast_downloader."
+  mkdir -p "$WORK"
+  : >"$REPORT"
+  note "Tilawa update test on $(uname -sr), $(date)"
+  note "tilawa $(git rev-parse --short HEAD 2>/dev/null || echo '(no git)'), app_self_update $(git -C ../app_self_update rev-parse --short HEAD 2>/dev/null || echo '(no git)')"
+  flutter pub get >/dev/null || die "flutter pub get failed."
+}
+
+make_keys() {
+  say "Making throwaway test keys"
+  # A random passphrase for these test keys only, never asked for.
+  APP_SELF_UPDATE_KEY_PASSPHRASE="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24)"
+  export APP_SELF_UPDATE_KEY_PASSPHRASE
+  rm -f "$WORK/main.key" "$WORK/other.key"
+  dart run app_self_update:sign new-key --key "$WORK/main.key" </dev/null >/dev/null ||
+    die "making the test key failed."
+  dart run app_self_update:sign new-key --key "$WORK/other.key" </dev/null >/dev/null ||
+    die "making the second test key failed."
+  KEY="$(dart run app_self_update:sign public-key --key "$WORK/main.key" </dev/null | tail -1)"
+  [ -n "$KEY" ] || die "reading the test public key failed."
+  DEFINES=(--dart-define=TILAWA_UPDATE_TEST_SERVER="$SERVER" --dart-define=TILAWA_UPDATE_TEST_KEYS="$KEY")
+}
+
+start_server() {
+  stop_server
+  mkdir -p "$ROOT"
+  (cd "$REPO/tool/update_test" && dart pub get >/dev/null && exec dart run bin/server.dart root "$PORT") \
+    >"$WORK/server.out" 2>&1 &
+  local i
+  for ((i = 0; i < 60; i++)); do
+    curl -s -o /dev/null "$SERVER/api.github.com/repos/kiritexs/tilawa/releases" && return 0
+    sleep 0.5
+  done
+  die "the local server didn't start (see $WORK/server.out)."
+}
+
+stop_server() {
+  pkill -f "bin/server.dart root $PORT" 2>/dev/null || true
+  sleep 0.5
+  # Whatever still holds the port (dart run may start the script in a
+  # process of its own).
+  if curl -s -m 2 -o /dev/null "$SERVER/api.github.com/repos/kiritexs/tilawa/releases"; then
+    if command -v lsof >/dev/null; then
+      lsof -ti "tcp:$PORT" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null
+    elif command -v fuser >/dev/null; then
+      fuser -k "$PORT/tcp" >/dev/null 2>&1
+    fi
+    sleep 0.5
+  fi
+  if curl -s -m 2 -o /dev/null "$SERVER/api.github.com/repos/kiritexs/tilawa/releases"; then
+    echo "warning: something still answers on port $PORT" >&2
+  fi
+  true
+}
+
+# publish <version> [key name] [file to serve instead]
+publish() {
+  local version="$1" key="${2:-main}" instead="${3:-}"
+  (cd "$REPO" && TEST_KEY="$WORK/$key.key" SERVE_INSTEAD="$instead" \
+    bash tool/update_test/publish.sh "$version" "$TARGET=$(release_file "$version")") \
+    >>"$WORK/publish.out" 2>&1 || die "publishing $version failed (see $WORK/publish.out)."
+}
+
+# Before a case: no Tilawa running, an empty log, no leftover download.
+fresh_case() {
+  kill_app
+  wait_gone 10 || true
+  local f
+  f="$(log_file)"
+  [ -n "$f" ] && rm -f "$f"
+  rm -f "$ROOT/server.log" "$ROOT/throttle.txt"
+  local u
+  u="$(updates_dir)"
+  [ -n "$u" ] && rm -rf "$u"
+}
+
+# Keeps the evidence of a case in the report.
+keep_logs() {
+  local f
+  f="$(log_file)"
+  {
+    echo "  --- Tilawa's update log ($1)"
+    [ -n "$f" ] && sed 's/^/  /' "$f"
+    echo "  --- server log"
+    [ -f "$ROOT/server.log" ] && sed 's/^/  /' "$ROOT/server.log"
+  } >>"$REPORT"
+}
+
+finish() {
+  local status=$?
+  set +e
+  kill_app 2>/dev/null
+  stop_server
+  if [ "$BACKED_UP" = 1 ]; then
+    say "Putting your real Tilawa back"
+    restore_real && note "restored the real Tilawa" || note "RESTORE PROBLEM: see above"
+  fi
+  rm -f "$WORK/main.key" "$WORK/other.key"
+  rm -rf "$ROOT"
+  echo
+  if [ "$status" = 0 ]; then
+    note "Done: $FAILS failed."
+  else
+    note "The test stopped early."
+  fi
+  echo "Report: $REPORT (send it back)"
+}
+
+app_running() { pgrep -x "$APP_PROC" >/dev/null 2>&1; }
+kill_app() { pkill -x "$APP_PROC" 2>/dev/null || true; }
+kill_app_hard() { pkill -9 -x "$APP_PROC" 2>/dev/null || true; }
+
+# The size of the download in progress (its .part), 0 when there's none.
+part_size() {
+  local u f
+  u="$(updates_dir)"
+  [ -n "$u" ] || { echo 0; return; }
+  f="$(find "$u" -name '*.part' 2>/dev/null | head -1)"
+  [ -n "$f" ] && wc -c <"$f" | tr -d ' ' || echo 0
+}
+
+run_common_cases() {
+  say "1. A silent update, 1.1.0 to 1.1.1, with no clicks"
+  fresh_case
+  install_old
+  publish 1.1.1
+  launch_app --update-test-now
+  if wait_log "start: 1.1.1 installed" 180; then
+    pass "1.1.0 updated itself to 1.1.1 and reopened"
+  else
+    fail "the update didn't land within 3 minutes"
+  fi
+  [ "$(installed_version)" = "1.1.1" ] && pass "the installed version is 1.1.1" ||
+    fail "the installed version is $(installed_version), not 1.1.1"
+  sleep 6
+  if old_copy_left; then fail "the old copy is still there after the new one started"; else pass "the old copy is gone"; fi
+  app_running && pass "Tilawa is running again" || fail "Tilawa isn't running after the update"
+  keep_logs "silent update"
+
+  say "2. Quit really ends Tilawa"
+  pause_for "Tilawa 1.1.1 is open. Open its tray icon (menu bar on a Mac), check the menu works, and choose Quit."
+  if wait_gone 15; then pass "Quit ended the process"; else fail "Tilawa was still running 15 s after Quit"; kill_app; fi
+  ask "Did the tray (menu bar) icon and its menu work after the update?"
+
+  say "3. An update through Tilawa's own screens"
+  fresh_case
+  install_old
+  publish 1.1.1
+  launch_app
+  pause_for "In Tilawa 1.1.0: Settings > Updates > Check now, then press Update on the notice."
+  if wait_log "start: 1.1.1 installed" 240; then
+    pass "updating from the notice landed on 1.1.1"
+  else
+    fail "updating from the notice didn't land within 4 minutes"
+  fi
+  ask "Did Tilawa close and come back by itself on 1.1.1 (Settings > Updates shows 1.1.1)?"
+  ask "Do the global shortcuts still work (Ctrl+Alt+Q, on a Mac Control+Option+Q, hides and shows the window)?"
+  keep_logs "update from the notice"
+
+  say "4. A release signed by a key Tilawa doesn't trust"
+  fresh_case
+  install_old
+  publish 1.1.1 other
+  launch_app --update-test-now
+  wait_log "failed at signature" 90 && pass "refused at its signature" || fail "not refused at its signature"
+  [ "$(installed_version)" = "1.1.0" ] && pass "still 1.1.0" || fail "the version changed to $(installed_version)"
+  keep_logs "untrusted key"
+
+  say "5. A different file under the release's file name"
+  fresh_case
+  install_old
+  publish 1.1.1 main "$(release_file 1.1.0)"
+  launch_app --update-test-now
+  if wait_log "failed at size" 90 || wait_log "failed at sha256" 1; then
+    pass "the swapped file was refused"
+  else
+    fail "the swapped file wasn't refused"
+  fi
+  [ "$(installed_version)" = "1.1.0" ] && pass "still 1.1.0" || fail "the version changed to $(installed_version)"
+  keep_logs "swapped file"
+
+  say "6. A download killed halfway resumes"
+  fresh_case
+  install_old
+  publish 1.1.1
+  echo 400000 >"$ROOT/throttle.txt"
+  launch_app --update-test-now
+  local i got=0
+  for ((i = 0; i < 120; i++)); do
+    got="$(part_size)"
+    [ "${got:-0}" -gt 1500000 ] && break
+    sleep 0.5
+  done
+  kill_app_hard
+  wait_gone 10 || true
+  rm -f "$ROOT/throttle.txt"
+  note "  killed with ${got:-0} bytes downloaded"
+  launch_app --update-test-now
+  if wait_log "start: 1.1.1 installed" 180; then pass "the update landed after the kill"; else fail "the update didn't land after the kill"; fi
+  grep -q 'range=bytes=[1-9]' "$ROOT/server.log" 2>/dev/null &&
+    pass "the download continued where it stopped (HTTP Range)" ||
+    fail "the download started over instead of resuming"
+  keep_logs "resume after a kill"
+
+  say "7. Check now with the server down"
+  fresh_case
+  install_old
+  stop_server
+  launch_app --update-test-now
+  wait_log "check failed" 60 && pass "an unreachable server is reported, not 'up to date'" ||
+    fail "the failed check wasn't reported"
+  kill_app
+  start_server
+  keep_logs "offline"
+}
