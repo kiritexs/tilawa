@@ -160,35 +160,38 @@ mac_cases() {
   keep_logs "disk image"
 
   say "10. Opened from Downloads without moving it (translocated)"
-  fresh_case
-  publish 1.1.1
-  rm -rf "$TRANSLOCATE_DIR"
-  mkdir -p "$TRANSLOCATE_DIR"
-  vol="$(attach_dmg "$(release_file 1.1.0)")"
-  ditto "$vol/Tilawa.app" "$TRANSLOCATE_DIR/Tilawa.app"
-  hdiutil detach "$vol" -quiet || true
-  # Marked as a browser download, as Safari would.
-  xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$TRANSLOCATE_DIR/Tilawa.app"
-  open "$TRANSLOCATE_DIR/Tilawa.app" --args --update-test-now
-  sleep 6
-  if ! app_running; then
-    pause_for "macOS blocked it, as expected for a download. Open System Settings > Privacy & Security, click 'Open Anyway' for Tilawa and confirm."
-    sleep 3
-    stop_app
-    rm -f "$(log_file)" 2>/dev/null
+  if person_for "a translocated copy (Open Anyway)"; then
+    fresh_case
+    publish 1.1.1
+    rm -rf "$TRANSLOCATE_DIR"
+    mkdir -p "$TRANSLOCATE_DIR"
+    vol="$(attach_dmg "$(release_file 1.1.0)")"
+    ditto "$vol/Tilawa.app" "$TRANSLOCATE_DIR/Tilawa.app"
+    hdiutil detach "$vol" -quiet || true
+    # Marked as a browser download, as Safari would.
+    xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$TRANSLOCATE_DIR/Tilawa.app"
     open "$TRANSLOCATE_DIR/Tilawa.app" --args --update-test-now
+    sleep 6
+    if ! app_running; then
+      pause_for "macOS blocked it, as expected for a download. Open System Settings > Privacy & Security, click 'Open Anyway' for Tilawa and confirm."
+      sleep 3
+      stop_app
+      rm -f "$(log_file)" 2>/dev/null
+      open "$TRANSLOCATE_DIR/Tilawa.app" --args --update-test-now
+    fi
+    if ps -axo comm= | grep -q '/AppTranslocation/.*Tilawa'; then
+      pass "macOS ran it translocated"
+    else
+      note "  note: it didn't run from an AppTranslocation path"
+    fi
+    if wait_log "install unsupported" 90; then pass "the translocated copy was refused"; else fail "the translocated copy wasn't refused"; fi
+    stop_app
+    rm -rf "$TRANSLOCATE_DIR"
+    keep_logs "translocated"
   fi
-  if ps -axo comm= | grep -q '/AppTranslocation/.*Tilawa'; then
-    pass "macOS ran it translocated"
-  else
-    note "  note: it didn't run from an AppTranslocation path"
-  fi
-  if wait_log "install unsupported" 90; then pass "the translocated copy was refused"; else fail "the translocated copy wasn't refused"; fi
-  stop_app
-  rm -rf "$TRANSLOCATE_DIR"
-  keep_logs "translocated"
 
   say "11. Start at sign-in after an update"
+  person_for "Start at sign-in" || return 0
   fresh_case
   install_old
   publish 1.1.1
@@ -221,3 +224,4 @@ build_versions
 start_server
 run_common_cases
 mac_cases
+COMPLETED=1

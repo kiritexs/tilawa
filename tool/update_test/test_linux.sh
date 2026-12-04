@@ -100,6 +100,21 @@ build_versions() {
 # Crash dumps of Tilawa since the run started (systemd-coredump), with the
 # newest one's details: they explain an old Tilawa that lingers after Quit.
 crash_reports() {
+  # GitHub's machines: core files in UPDATE_TEST_CORE_DIR, read with gdb.
+  local dir="${UPDATE_TEST_CORE_DIR:-}"
+  if [ -n "$dir" ]; then
+    local cores
+    cores="$(find "$dir" -maxdepth 1 -name 'core*tilawa*' 2>/dev/null)"
+    note "core dumps of Tilawa during the test: $(echo "$cores" | grep -c . )"
+    local c
+    for c in $cores; do
+      echo "  --- $c" >>"$REPORT"
+      command -v gdb >/dev/null &&
+        gdb -batch -ex 'thread apply all bt 12' "$REPO/build/linux/$ARCH/release/bundle/tilawa" "$c" 2>/dev/null |
+        sed -n '1,120p' | sed 's/^/  /' >>"$REPORT"
+    done
+    return
+  fi
   if ! command -v coredumpctl >/dev/null; then
     note "crash dumps: coredumpctl isn't installed"
     return
@@ -132,6 +147,7 @@ linux_cases() {
   stop_app
 
   say "9. Start at sign-in after an update"
+  person_for "Start at sign-in" || return 0
   fresh_case
   install_old
   publish 1.1.1
@@ -157,6 +173,8 @@ linux_cases() {
 }
 
 trap finish EXIT
+# Crash dumps where the system allows them (GitHub's machines).
+[ "$UNATTENDED" = 1 ] && ulimit -c unlimited 2>/dev/null
 check_prerequisites
 backup_real
 make_keys
@@ -164,3 +182,4 @@ build_versions
 start_server
 run_common_cases
 linux_cases
+COMPLETED=1

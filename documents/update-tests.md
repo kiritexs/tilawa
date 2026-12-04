@@ -121,6 +121,15 @@ what's missing.
    as PASS or FAIL, with Tilawa's update log and the server's log for
    each case. That report is what to send back.
 
+**On GitHub's machines:** `.github/workflows/update-test.yml` runs both
+scripts with `UPDATE_TEST_UNATTENDED=1` on Ubuntu 24.04 (under Xvfb, with
+a session bus) and macOS 15, checking out `kiritexs/app_self_update` and
+`kiritexs/steadfast_downloader` beside Tilawa. With no one to ask, the cases
+that need a person are reported as SKIP; on Linux, crash dumps are kept and
+read with `gdb`. It runs on a push to `trial-app-self-update` whose commit
+message holds `[update-test]`, or by hand once it's on the default branch;
+each system's report is an artifact of the run.
+
 The steps underneath, by hand: build with `--build-name`, `--build-number`
 and the two defines (the build scripts pass extra arguments to
 `flutter build`), install the older version for real, `dart run

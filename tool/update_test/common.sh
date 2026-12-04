@@ -12,6 +12,11 @@ SERVER="http://127.0.0.1:$PORT"
 REPORT="$WORK/report-$(uname -s | tr '[:upper:]' '[:lower:]')-$(date +%Y%m%d-%H%M).txt"
 BACKED_UP=0
 FAILS=0
+SKIPS=0
+COMPLETED=0
+# UPDATE_TEST_UNATTENDED=1 (GitHub's machines): no one to ask, so the
+# cases that need a person are skipped and said so.
+UNATTENDED="${UPDATE_TEST_UNATTENDED:-0}"
 
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
@@ -19,8 +24,18 @@ pass() { note "PASS  $*"; }
 fail() { note "FAIL  $*"; FAILS=$((FAILS + 1)); }
 die() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
 
+skip() { note "SKIP  $*"; SKIPS=$((SKIPS + 1)); }
+
+# Whether a person is there for a case that needs one; skipped if not.
+person_for() {
+  [ "$UNATTENDED" = 1 ] || return 0
+  skip "$1: needs a person"
+  return 1
+}
+
 # Asks a yes/no question; the answer goes to the report.
 ask() {
+  if [ "$UNATTENDED" = 1 ]; then skip "$1 (no one to ask)"; return 0; fi
   local answer
   while true; do
     read -r -p "$1 [y/n] " answer </dev/tty
@@ -31,7 +46,10 @@ ask() {
   done
 }
 
-pause_for() { read -r -p "$1 Then press Enter. " _ </dev/tty; }
+pause_for() {
+  [ "$UNATTENDED" = 1 ] && return 0
+  read -r -p "$1 Then press Enter. " _ </dev/tty
+}
 
 # Waits up to $2 seconds for the update log to contain $1.
 wait_log() {
@@ -213,12 +231,15 @@ finish() {
   rm -f "$WORK/main.key" "$WORK/other.key"
   rm -rf "$ROOT"
   echo
-  if [ "$status" = 0 ]; then
-    note "Done: $FAILS failed."
+  if [ "$COMPLETED" = 1 ]; then
+    note "Done: $FAILS failed, $SKIPS skipped."
   else
     note "The test stopped early."
   fi
   echo "Report: $REPORT (send it back)"
+  # A failed check or an early stop fails the run.
+  [ "$COMPLETED" = 1 ] && [ "$FAILS" = 0 ] && exit 0
+  exit 1
 }
 
 app_running() { pgrep -x "$APP_PROC" >/dev/null 2>&1; }
@@ -254,31 +275,35 @@ run_common_cases() {
   keep_logs "silent update"
 
   say "2. Quit really ends Tilawa"
-  pause_for "Tilawa 1.1.1 is open. Open its tray icon (menu bar on a Mac), check the menu works, and choose Quit."
-  local quit_at=$SECONDS
-  if wait_gone 15; then
-    pass "Quit ended the process ($((SECONDS - quit_at)) s after you pressed Enter)"
-  else
-    fail "Tilawa was still running 15 s after Quit: $(ps_tilawa)"
-    stop_app
+  if person_for "Quit from the tray"; then
+    pause_for "Tilawa 1.1.1 is open. Open its tray icon (menu bar on a Mac), check the menu works, and choose Quit."
+    local quit_at=$SECONDS
+    if wait_gone 15; then
+      pass "Quit ended the process ($((SECONDS - quit_at)) s after you pressed Enter)"
+    else
+      fail "Tilawa was still running 15 s after Quit: $(ps_tilawa)"
+      stop_app
+    fi
+    ask "Did the tray (menu bar) icon and its menu work after the update?"
   fi
-  ask "Did the tray (menu bar) icon and its menu work after the update?"
 
   say "3. An update through Tilawa's own screens"
-  fresh_case
-  install_old
-  publish 1.1.1
-  launch_app
-  pause_for "In Tilawa 1.1.0: Settings > Updates > Check now, then press Update on the notice."
-  time_old_quit
-  if wait_log "start: 1.1.1 installed" 240; then
-    pass "updating from the notice landed on 1.1.1"
-  else
-    fail "updating from the notice didn't land within 4 minutes"
+  if person_for "an update from the notice"; then
+    fresh_case
+    install_old
+    publish 1.1.1
+    launch_app
+    pause_for "In Tilawa 1.1.0: Settings > Updates > Check now, then press Update on the notice."
+    time_old_quit
+    if wait_log "start: 1.1.1 installed" 240; then
+      pass "updating from the notice landed on 1.1.1"
+    else
+      fail "updating from the notice didn't land within 4 minutes"
+    fi
+    ask "Did Tilawa close and come back by itself on 1.1.1 (Settings > Updates shows 1.1.1)?"
+    ask "Do the global shortcuts still work (Ctrl+Alt+Q, on a Mac Control+Option+Q, hides and shows the window)?"
+    keep_logs "update from the notice"
   fi
-  ask "Did Tilawa close and come back by itself on 1.1.1 (Settings > Updates shows 1.1.1)?"
-  ask "Do the global shortcuts still work (Ctrl+Alt+Q, on a Mac Control+Option+Q, hides and shows the window)?"
-  keep_logs "update from the notice"
 
   say "4. A release signed by a key Tilawa doesn't trust"
   fresh_case
