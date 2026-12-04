@@ -41,8 +41,7 @@ attach_dmg() {
 }
 
 install_old() {
-  kill_app
-  wait_gone 10 || kill_app_hard
+  stop_app
   local vol
   vol="$(attach_dmg "$(release_file 1.1.0)")"
   [ -d "$vol/Tilawa.app" ] || die "Tilawa.app isn't in the 1.1.0 dmg."
@@ -71,7 +70,8 @@ backup_real() {
 
 restore_real() {
   kill_app
-  wait_gone 10 || kill_app_hard
+  wait_gone 15 || kill_app_hard
+  wait_gone 60 || true
   rm -rf "$APP" /Applications/.Tilawa.app.old /Applications/.Tilawa.app.new "$TRANSLOCATE_DIR"
   [ -d "$BACKUP/Tilawa.app" ] && ditto "$BACKUP/Tilawa.app" "$APP"
   rm -rf "$SUPPORT"
@@ -94,6 +94,21 @@ build_versions() {
     [ -f "$(release_file "${v%%:*}")" ] || die "no dmg for ${v%%:*}."
   done
   note "built 1.1.0 and 1.1.1 ($TARGET)"
+}
+
+# Tilawa's crash reports since the run started, with the newest one's
+# start: they explain an old Tilawa that lingers after Quit.
+crash_reports() {
+  local reports
+  reports="$(find "$HOME/Library/Logs/DiagnosticReports" -name 'Tilawa*' -newer "$WORK/.started" 2>/dev/null)"
+  if [ -z "$reports" ]; then
+    note "crash reports of Tilawa during the test: none"
+    return
+  fi
+  note "crash reports of Tilawa during the test: $(echo "$reports" | wc -l | tr -d ' ')"
+  echo "$reports" | sed 's/^/  /' >>"$REPORT"
+  echo "  --- the newest one" >>"$REPORT"
+  sed -n '1,90p' "$(ls -t $reports | head -1)" | sed 's/^/  /' >>"$REPORT"
 }
 
 mac_cases() {
@@ -119,6 +134,7 @@ mac_cases() {
     fail "couldn't see the download in progress"
   fi
   rm -f "$ROOT/throttle.txt"
+  time_old_quit
   wait_log "start: 1.1.1 installed" 240 && pass "updated to 1.1.1" || fail "the update didn't land"
   if xattr -lr "$APP" 2>/dev/null | grep -q com.apple.quarantine; then
     fail "the swapped app carries com.apple.quarantine"
@@ -133,21 +149,18 @@ mac_cases() {
 
   say "9. Run from the disk image: can't update itself"
   fresh_case
-  kill_app
   publish 1.1.1
   local vol
   vol="$(attach_dmg "$(release_file 1.1.0)")"
   open "$vol/Tilawa.app" --args --update-test-now
   if wait_log "install unsupported" 90; then pass "the disk image copy was refused"; else fail "the disk image copy wasn't refused"; fi
   echo "  (a browser tab may have opened a GitHub page that doesn't exist: close it)"
-  kill_app
-  wait_gone 10 || kill_app_hard
+  stop_app
   hdiutil detach "$vol" -quiet || true
   keep_logs "disk image"
 
   say "10. Opened from Downloads without moving it (translocated)"
   fresh_case
-  kill_app
   publish 1.1.1
   rm -rf "$TRANSLOCATE_DIR"
   mkdir -p "$TRANSLOCATE_DIR"
@@ -161,8 +174,7 @@ mac_cases() {
   if ! app_running; then
     pause_for "macOS blocked it, as expected for a download. Open System Settings > Privacy & Security, click 'Open Anyway' for Tilawa and confirm."
     sleep 3
-    kill_app
-    wait_gone 10 || true
+    stop_app
     rm -f "$(log_file)" 2>/dev/null
     open "$TRANSLOCATE_DIR/Tilawa.app" --args --update-test-now
   fi
@@ -172,8 +184,7 @@ mac_cases() {
     note "  note: it didn't run from an AppTranslocation path"
   fi
   if wait_log "install unsupported" 90; then pass "the translocated copy was refused"; else fail "the translocated copy wasn't refused"; fi
-  kill_app
-  wait_gone 10 || kill_app_hard
+  stop_app
   rm -rf "$TRANSLOCATE_DIR"
   keep_logs "translocated"
 
@@ -183,9 +194,14 @@ mac_cases() {
   publish 1.1.1
   launch_app
   pause_for "In Tilawa 1.1.0: Settings > turn on 'Start at sign-in'."
-  kill_app
-  wait_gone 10 || true
+  if [ -f "$AGENT" ]; then
+    pass "turning on Start at sign-in wrote the LaunchAgent"
+  else
+    fail "turning on Start at sign-in wrote no $AGENT"
+  fi
+  stop_app
   launch_app --update-test-now
+  time_old_quit
   wait_log "start: 1.1.1 installed" 240 || fail "the update didn't land"
   local bundle
   bundle="$(plutil -extract ProgramArguments.2 raw -o - "$AGENT" 2>/dev/null)"

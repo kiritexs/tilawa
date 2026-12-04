@@ -69,6 +69,8 @@ check_prerequisites() {
     die "steadfast_downloader must be at $REPO/../Spanime/packages/steadfast_downloader."
   mkdir -p "$WORK"
   : >"$REPORT"
+  touch "$WORK/.started"
+  STARTED="$(date '+%Y-%m-%d %H:%M:%S')"
   note "Tilawa update test on $(uname -sr), $(date)"
   note "tilawa $(git rev-parse --short HEAD 2>/dev/null || echo '(no git)'), app_self_update $(git -C ../app_self_update rev-parse --short HEAD 2>/dev/null || echo '(no git)')"
   flutter pub get >/dev/null || die "flutter pub get failed."
@@ -129,10 +131,53 @@ publish() {
     >>"$WORK/publish.out" 2>&1 || die "publishing $version failed (see $WORK/publish.out)."
 }
 
+# Ends every Tilawa before a launch: one still running would take the
+# launch over (single instance) and the new copy would quit at once. A
+# Tilawa that won't end is noted, with what state it's in.
+stop_app() {
+  app_running || return 0
+  kill_app
+  wait_gone 15 && return 0
+  note "  a Tilawa was still running 15 s after SIGTERM: $(ps_tilawa)"
+  kill_app_hard
+  wait_gone 60 && return 0
+  note "  and 60 s after SIGKILL: $(ps_tilawa)"
+  die "a Tilawa process won't end, so the next case can't start cleanly."
+}
+
+# Tilawa's processes: pid, state, age, command (for the report).
+ps_tilawa() {
+  local pids
+  pids="$(pgrep -x "$APP_PROC" | paste -sd, -)"
+  [ -n "$pids" ] && ps -o pid=,stat=,etime=,command= -p "$pids" 2>/dev/null | tr -s ' ' | paste -sd ';' -
+}
+
+# Once the update has started, how long the old Tilawa takes to end (the
+# helper reopens Tilawa only after that). Its state is noted if it lingers.
+time_old_quit() {
+  wait_log "installing" 180 || return 0
+  local pids start=$SECONDS i p alive noted=0
+  pids="$(pgrep -x "$APP_PROC" | tr '\n' ' ')"
+  for ((i = 0; i < 400; i++)); do
+    alive=0
+    for p in $pids; do kill -0 "$p" 2>/dev/null && alive=1; done
+    [ "$alive" = 0 ] && break
+    if [ "$noted" = 0 ] && [ $((SECONDS - start)) -ge 5 ]; then
+      note "  the old Tilawa, 5 s after the install started: $(ps_tilawa)"
+      noted=1
+    fi
+    sleep 0.5
+  done
+  if [ "$alive" = 0 ]; then
+    note "  the old Tilawa ended $((SECONDS - start)) s after the install started"
+  else
+    note "  the old Tilawa was still running $((SECONDS - start)) s after the install started"
+  fi
+}
+
 # Before a case: no Tilawa running, an empty log, no leftover download.
 fresh_case() {
-  kill_app
-  wait_gone 10 || true
+  stop_app
   local f
   f="$(log_file)"
   [ -n "$f" ] && rm -f "$f"
@@ -159,6 +204,8 @@ finish() {
   set +e
   kill_app 2>/dev/null
   stop_server
+  say "Looking for Tilawa crash reports from this run"
+  crash_reports
   if [ "$BACKED_UP" = 1 ]; then
     say "Putting your real Tilawa back"
     restore_real && note "restored the real Tilawa" || note "RESTORE PROBLEM: see above"
@@ -193,6 +240,7 @@ run_common_cases() {
   install_old
   publish 1.1.1
   launch_app --update-test-now
+  time_old_quit
   if wait_log "start: 1.1.1 installed" 180; then
     pass "1.1.0 updated itself to 1.1.1 and reopened"
   else
@@ -207,7 +255,13 @@ run_common_cases() {
 
   say "2. Quit really ends Tilawa"
   pause_for "Tilawa 1.1.1 is open. Open its tray icon (menu bar on a Mac), check the menu works, and choose Quit."
-  if wait_gone 15; then pass "Quit ended the process"; else fail "Tilawa was still running 15 s after Quit"; kill_app; fi
+  local quit_at=$SECONDS
+  if wait_gone 15; then
+    pass "Quit ended the process ($((SECONDS - quit_at)) s after you pressed Enter)"
+  else
+    fail "Tilawa was still running 15 s after Quit: $(ps_tilawa)"
+    stop_app
+  fi
   ask "Did the tray (menu bar) icon and its menu work after the update?"
 
   say "3. An update through Tilawa's own screens"
@@ -216,6 +270,7 @@ run_common_cases() {
   publish 1.1.1
   launch_app
   pause_for "In Tilawa 1.1.0: Settings > Updates > Check now, then press Update on the notice."
+  time_old_quit
   if wait_log "start: 1.1.1 installed" 240; then
     pass "updating from the notice landed on 1.1.1"
   else
@@ -260,10 +315,11 @@ run_common_cases() {
     sleep 0.5
   done
   kill_app_hard
-  wait_gone 10 || true
+  stop_app
   rm -f "$ROOT/throttle.txt"
   note "  killed with ${got:-0} bytes downloaded"
   launch_app --update-test-now
+  time_old_quit
   if wait_log "start: 1.1.1 installed" 180; then pass "the update landed after the kill"; else fail "the update didn't land after the kill"; fi
   grep -q 'range=bytes=[1-9]' "$ROOT/server.log" 2>/dev/null &&
     pass "the download continued where it stopped (HTTP Range)" ||
@@ -277,7 +333,7 @@ run_common_cases() {
   launch_app --update-test-now
   wait_log "check failed" 60 && pass "an unreachable server is reported, not 'up to date'" ||
     fail "the failed check wasn't reported"
-  kill_app
+  stop_app
   start_server
   keep_logs "offline"
 }

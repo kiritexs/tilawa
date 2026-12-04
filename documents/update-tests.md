@@ -49,7 +49,30 @@ installed Tilawa backed up first and restored after, file by file:
 | Setup run by hand, Tilawa in the tray | asks to quit Tilawa (OK asks again while it runs; Cancel ends the setup); silent: closed after about 30 s |
 | `publish.sh` (Git Bash) and the server from `tool/update_test` | worked (2026-12-04) |
 
-## Linux and macOS: the owner's scripts (not yet run)
+## Linux (first run)
+
+CachyOS (kernel 7.3.7), 2026-12-04, `test_linux.sh` at 7151622: 1.1.0 and
+1.1.1 built, installed with `install.sh`, the real install put back after.
+
+| Case | Result |
+|---|---|
+| Silent update | landed; the new version started 1.4 s after the install began; the old folder gone |
+| Quit from the tray, the tray menu, Ctrl+Alt+Q after an update | worked |
+| Update from the notice | landed, but the new version started 96 s after the install began |
+| Swapped file | refused at its size, still 1.1.0 |
+| Download killed at 1,678,400 bytes | resumed from there (`Range`), landed 26 s after the install began |
+| Server down | "could not be reached" |
+| Start at sign-in | the update landed (28 s); no autostart file existed after it |
+| Untrusted key, build-folder copy | no result: that copy of Tilawa wrote nothing to its log, so its check never ran |
+
+Open, cause not yet known: why the new version sometimes starts tens of
+seconds after the install begins (the helper waits for the old Tilawa to
+end), and why two copies didn't run their check. The script now records
+how long the old Tilawa lives after an update starts and in what state,
+stops any Tilawa before each launch (one still running takes a launch
+over), and adds Tilawa's crash dumps from the run to the report.
+
+## Linux and macOS: the owner's scripts
 
 One script per system runs every check, from the `tilawa` folder:
 

@@ -40,8 +40,7 @@ launch_app() {
 }
 
 install_old() {
-  kill_app
-  wait_gone 10 || true
+  stop_app
   rm -rf "$WORK/unpacked"
   mkdir -p "$WORK/unpacked"
   tar -xzf "$(release_file 1.1.0)" -C "$WORK/unpacked"
@@ -69,7 +68,8 @@ backup_real() {
 
 restore_real() {
   kill_app
-  wait_gone 10 || kill_app_hard
+  wait_gone 15 || kill_app_hard
+  wait_gone 60 || true
   for d in tilawa com.kiritex.tilawa; do
     rm -rf "${DATA:?}/$d"
     [ -e "$BACKUP/$d" ] && cp -a "$BACKUP/$d" "$DATA/$d"
@@ -97,10 +97,29 @@ build_versions() {
   note "built 1.1.0 and 1.1.1 ($TARGET)"
 }
 
+# Crash dumps of Tilawa since the run started (systemd-coredump), with the
+# newest one's details: they explain an old Tilawa that lingers after Quit.
+crash_reports() {
+  if ! command -v coredumpctl >/dev/null; then
+    note "crash dumps: coredumpctl isn't installed"
+    return
+  fi
+  local list
+  list="$(coredumpctl list --no-pager --since "$STARTED" 2>/dev/null | grep -i tilawa)"
+  if [ -z "$list" ]; then
+    note "crash dumps of Tilawa during the test: none"
+    return
+  fi
+  note "crash dumps of Tilawa during the test: $(echo "$list" | wc -l)"
+  echo "$list" | sed 's/^/  /' >>"$REPORT"
+  echo "  --- the newest one" >>"$REPORT"
+  coredumpctl info --no-pager "$(echo "$list" | tail -1 | awk '{print $5}')" 2>/dev/null |
+    sed -n '1,90p' | sed 's/^/  /' >>"$REPORT"
+}
+
 linux_cases() {
   say "8. A copy run from the build folder can't update itself"
   fresh_case
-  kill_app
   publish 1.1.1
   setsid "$REPO/build/linux/$ARCH/release/bundle/tilawa" --update-test-now >/dev/null 2>&1 </dev/null &
   if wait_log "install unsupported" 90; then
@@ -110,7 +129,7 @@ linux_cases() {
   fi
   echo "  (a browser tab may have opened a GitHub page that doesn't exist: close it)"
   keep_logs "build folder"
-  kill_app
+  stop_app
 
   say "9. Start at sign-in after an update"
   fresh_case
@@ -118,9 +137,14 @@ linux_cases() {
   publish 1.1.1
   launch_app
   pause_for "In Tilawa 1.1.0: Settings > turn on 'Start at sign-in'."
-  kill_app
-  wait_gone 10 || true
+  if [ -f "$CONFIG/autostart/Tilawa.desktop" ]; then
+    pass "turning on Start at sign-in wrote the autostart entry"
+  else
+    fail "turning on Start at sign-in wrote no $CONFIG/autostart/Tilawa.desktop"
+  fi
+  stop_app
   launch_app --update-test-now
+  time_old_quit
   wait_log "start: 1.1.1 installed" 180 || fail "the update didn't land"
   local exec_line
   exec_line="$(sed -n 's/^Exec=//p' "$CONFIG/autostart/Tilawa.desktop" 2>/dev/null)"
