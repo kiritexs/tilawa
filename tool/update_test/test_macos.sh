@@ -3,6 +3,8 @@
 # stand-in for GitHub (nothing is published). From the tilawa repo, on
 # branch trial-app-self-update:
 #   bash tool/update_test/test_macos.sh
+#   bash tool/update_test/test_macos.sh --restore   (after a run that
+#     didn't finish: puts your real Tilawa back from its backup)
 # It backs up your installed Tilawa and its settings first, and puts them
 # back at the end, even if stopped with Ctrl+C. It asks a few yes/no
 # questions only where a script can't see (the menu bar, macOS prompts).
@@ -58,8 +60,10 @@ backup_real() {
     pause_for "Tilawa is running: quit it from its menu bar icon."
     wait_gone 15 || die "Tilawa is still running."
   fi
+  guard_backup
   rm -rf "$BACKUP"
   mkdir -p "$BACKUP"
+  rm -f "$WORK/.restored"
   if [ -d "$APP" ]; then ditto "$APP" "$BACKUP/Tilawa.app" || die "backing up the app failed."; else touch "$BACKUP/no-app"; fi
   if [ -d "$SUPPORT" ]; then cp -a "$SUPPORT" "$BACKUP/support" || die "backing up the support folder failed."; else touch "$BACKUP/no-support"; fi
   if [ -f "$PREFS" ]; then cp -a "$PREFS" "$BACKUP/prefs.plist"; else touch "$BACKUP/no-prefs"; fi
@@ -216,6 +220,10 @@ mac_cases() {
   keep_logs "LaunchAgent"
 }
 
+if [ "${1:-}" = "--restore" ]; then
+  restore_only
+  exit
+fi
 trap finish EXIT
 check_prerequisites
 backup_real

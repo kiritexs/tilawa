@@ -3,6 +3,8 @@
 # stand-in for GitHub (nothing is published). From the tilawa repo, on
 # branch trial-app-self-update:
 #   bash tool/update_test/test_linux.sh
+#   bash tool/update_test/test_linux.sh --restore   (after a run that
+#     didn't finish: puts your real Tilawa back from its backup)
 # It backs up your installed Tilawa and its settings first, and puts them
 # back at the end, even if stopped with Ctrl+C. It asks a few yes/no
 # questions only where a script can't see (the tray). The report it writes
@@ -55,8 +57,10 @@ backup_real() {
     pause_for "Tilawa is running: quit it from its tray icon."
     wait_gone 15 || die "Tilawa is still running."
   fi
+  guard_backup
   rm -rf "$BACKUP"
   mkdir -p "$BACKUP"
+  rm -f "$WORK/.restored"
   for d in tilawa com.kiritex.tilawa; do
     if [ -e "$DATA/$d" ]; then cp -a "$DATA/$d" "$BACKUP/$d" || die "backing up $DATA/$d failed."; else touch "$BACKUP/no-$d"; fi
   done
@@ -172,6 +176,10 @@ linux_cases() {
   keep_logs "autostart"
 }
 
+if [ "${1:-}" = "--restore" ]; then
+  restore_only
+  exit
+fi
 trap finish EXIT
 # Crash dumps where the system allows them (GitHub's machines).
 [ "$UNATTENDED" = 1 ] && ulimit -c unlimited 2>/dev/null

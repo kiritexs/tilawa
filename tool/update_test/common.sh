@@ -205,16 +205,39 @@ fresh_case() {
   [ -n "$u" ] && rm -rf "$u"
 }
 
-# Keeps the evidence of a case in the report.
+# Keeps the evidence of a case in the report: Tilawa's update log, the
+# swap helper's log (Linux, macOS) and the server's log.
 keep_logs() {
-  local f
+  local f u
   f="$(log_file)"
+  u="$(updates_dir)"
   {
     echo "  --- Tilawa's update log ($1)"
     [ -n "$f" ] && sed 's/^/  /' "$f"
+    if [ -n "$u" ] && [ -f "$u/swap-update.log" ]; then
+      echo "  --- the swap helper's log"
+      sed 's/^/  /' "$u/swap-update.log"
+    fi
     echo "  --- server log"
     [ -f "$ROOT/server.log" ] && sed 's/^/  /' "$ROOT/server.log"
   } >>"$REPORT"
+}
+
+# A backup from a run that never put it back (the machine stopped, say)
+# holds the real Tilawa: a new run would back up the test version over it.
+guard_backup() {
+  if [ -d "$BACKUP" ] && [ ! -f "$WORK/.restored" ]; then
+    die "a backup of your real Tilawa from an earlier run is still in $BACKUP.
+  If that run's report ends with 'restored the real Tilawa', it's already back: remove $BACKUP and run again.
+  If not (the run stopped halfway), put it back first: bash $0 --restore"
+  fi
+}
+
+# Puts the backup back without running anything (bash <script> --restore).
+restore_only() {
+  [ -d "$BACKUP" ] || die "there's no backup in $BACKUP."
+  say "Putting your real Tilawa back from $BACKUP"
+  restore_real && touch "$WORK/.restored" && echo "Done: your real Tilawa is back."
 }
 
 finish() {
@@ -226,7 +249,12 @@ finish() {
   crash_reports
   if [ "$BACKED_UP" = 1 ]; then
     say "Putting your real Tilawa back"
-    restore_real && note "restored the real Tilawa" || note "RESTORE PROBLEM: see above"
+    if restore_real; then
+      touch "$WORK/.restored"
+      note "restored the real Tilawa"
+    else
+      note "RESTORE PROBLEM: see above; the backup stays in $BACKUP"
+    fi
   fi
   rm -f "$WORK/main.key" "$WORK/other.key"
   rm -rf "$ROOT"

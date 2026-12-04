@@ -74,52 +74,122 @@ over), and adds Tilawa's crash dumps from the run to the report.
 
 ## Linux and macOS: the owner's scripts
 
-One script per system runs every check, from the `tilawa` folder:
+One script per system runs every check. Nothing is published, no real
+signing key is involved, and your installed Tilawa is put back at the end.
+
+### 1. Get the code onto the machine
+
+Three folders, side by side in one parent folder:
+
+```
+<parent>/tilawa                                  branch trial-app-self-update
+<parent>/app_self_update                         branch platform-installers
+<parent>/Spanime/packages/steadfast_downloader   0.1.1
+```
+
+All three are on GitHub (public), so clone them:
+
+```bash
+mkdir -p ~/tilawa-trial && cd ~/tilawa-trial
+git clone -b trial-app-self-update https://github.com/kiritexs/tilawa.git
+git clone -b platform-installers https://github.com/kiritexs/app_self_update.git
+git clone https://github.com/kiritexs/steadfast_downloader.git Spanime/packages/steadfast_downloader
+cd tilawa && flutter pub get
+```
+
+Copying the same three folders by hand works too (the script needs no git).
+A folder shared by Windows and Linux needs `flutter pub get` again on each
+system before building there.
+
+Needed besides: Flutter 3.50 on `PATH`; on Linux the build packages in
+[setup.md](setup.md#linux); on the Mac Xcode and CocoaPods
+([setup.md](setup.md#macos)). The script checks these first and says what's
+missing.
+
+### 2. Run it
+
+From the `tilawa` folder, with Tilawa quit (the script asks if it's
+running):
 
 ```bash
 bash tool/update_test/test_linux.sh    # on the CachyOS PC
 bash tool/update_test/test_macos.sh    # on the Mac
 ```
 
-**Before:** the trial code isn't on GitHub. Copy three folders from the
-Windows PC, keeping their layout: `tilawa` (on branch
-`trial-app-self-update`), `app_self_update` beside it, and
-`Spanime/packages/steadfast_downloader` (in a `Spanime` folder beside them).
-Flutter on `PATH`; on Linux the build packages in
-[setup.md](setup.md#linux), on the Mac Xcode and CocoaPods
-([setup.md](setup.md#macos)). The script checks all of this first and says
-what's missing.
+The first Linux run took 11 minutes, most of it building. It asks a few yes/no
+questions and twice asks you to click something in Tilawa (Quit from the
+tray; Check now, then Update), plus on the Mac "Open Anyway" once, and
+turning on Start at sign-in once.
 
-**What it does:**
-1. Backs up the installed Tilawa and its settings (Linux:
-   `~/.local/share/tilawa`, `~/.local/share/com.kiritex.tilawa`, the
-   autostart and menu entries; Mac: `/Applications/Tilawa.app`, its support
-   folder, preferences and LaunchAgent). It puts them back at the end, also
-   after Ctrl+C or a failure.
-2. Makes two throwaway test keys (a random passphrase, never asked for),
-   builds 1.1.1 and 1.1.0 as test builds (several minutes each), and
-   starts the local server.
-3. Runs the cases, each from a fresh 1.1.0 installed for real; most run
-   without clicks (`--update-test-now`):
-   1. a silent update to 1.1.1: reopens, the old copy gone;
-   2. the tray's Quit ends the process (you click Quit);
-   3. an update from the notice (you click Check now, then Update);
-   4. a release signed by another key: refused, still 1.1.0;
-   5. a swapped file: refused, still 1.1.0;
-   6. a download killed halfway: resumes (HTTP Range) and lands;
-   7. the server down: reported, not "up to date";
-   8. Linux: the build folder's copy is refused (the release page opens
-      instead). Mac: no quarantine on the download or the swapped app,
-      what `codesign` and Gatekeeper say, any permission prompt;
-   9. Mac: a copy run from the disk image, and one opened from Downloads
-      without being moved (translocated; you click Open Anyway once), are
-      refused;
-   10. start at sign-in still points at the app after an update (you turn
-       it on in Settings).
-4. Asks yes/no where a script can't see (the tray, macOS prompts).
-5. Writes `~/tilawa-update-test/report-<system>-<date>.txt`: each check
-   as PASS or FAIL, with Tilawa's update log and the server's log for
-   each case. That report is what to send back.
+**What it does by itself:**
+- **Backup and restore:** first copies your installed Tilawa and its
+  settings to `~/tilawa-update-test/backup` (Linux:
+  `~/.local/share/tilawa`, `~/.local/share/com.kiritex.tilawa`, the
+  autostart and menu entries; Mac: `/Applications/Tilawa.app`,
+  `~/Library/Application Support/com.kiritex.tilawa`, its preferences and
+  LaunchAgent). At the end, also after Ctrl+C or a failure, it puts them
+  back. The backup stays in that folder.
+- **Test keys:** makes two throwaway Ed25519 keys in `~/tilawa-update-test`
+  (a random passphrase it never shows or asks for) and deletes them at the
+  end. The test builds trust only the first one; `release_keys.dart` holds
+  no key, so no real key exists or is needed.
+- **Test builds:** builds 1.1.1, then 1.1.0, with the test server and the
+  test key compiled in (`--dart-define`s); the build folder keeps 1.1.0.
+- **The local server:** starts `tool/update_test/bin/server.dart` on
+  `127.0.0.1:8765`, where those builds look instead of GitHub, and stops it
+  at the end. Every release in the cases is put there by
+  `tool/update_test/publish.sh`.
+- **The cases**, each from 1.1.0 installed for real:
+  1. a silent update to 1.1.1: it reopens, and the old copy is gone
+     (Linux `~/.local/share/tilawa/.app.old`, Mac
+     `/Applications/.Tilawa.app.old`), and how long the old Tilawa took to
+     end;
+  2. the tray's Quit ends the process;
+  3. an update from the notice;
+  4. a release signed by another key: refused, still 1.1.0;
+  5. a swapped file: refused, still 1.1.0;
+  6. a download killed halfway: resumes (HTTP Range) and lands;
+  7. the server down: reported, not "up to date";
+  8. Linux: the build folder's copy is refused (the release page opens).
+     Mac: no quarantine on the download or the swapped app, what
+     `codesign` and Gatekeeper say, any permission prompt;
+  9. Mac: a copy run from the disk image, and one opened from Downloads
+     without moving it (translocated), are refused;
+  10. start at sign-in still points at the app after an update.
+- **The report:** `~/tilawa-update-test/report-<system>-<date>.txt`, each
+  check PASS, FAIL or SKIP, with Tilawa's update log, the swap helper's
+  log (`swap-update.log` in Tilawa's updates folder) and the server's log
+  for each case, and any crash dumps of Tilawa from the run. Send it back.
+
+### 3. When something fails
+
+- **Don't run it again to see if it passes.** Send the report and the whole
+  `~/tilawa-update-test` folder (its `build-*.log`, `publish.out` and
+  `server.out` too). A failed check doesn't stop the run: the script
+  finishes the other cases. A broken step (a build that fails, say) stops
+  it with a message saying which; either way it puts your Tilawa back.
+- **If the script stopped halfway** (the machine shut down, say), your
+  real Tilawa may still be the test version. Put it back:
+  `bash tool/update_test/test_linux.sh --restore` (or `test_macos.sh`).
+  A new run refuses to start until then, so the backup is never
+  overwritten. If the earlier run's report ends with "restored the real
+  Tilawa", it's already back: remove `~/tilawa-update-test/backup` instead.
+
+### 4. What passing doesn't prove
+
+- **The real release path:** GitHub's API and its download redirects, its
+  rate limit, a published release, and `sign-github` on a real draft are
+  stood in for by the local server.
+- **Real keys:** the owner's main and backup keys don't exist yet.
+- **A first install from a browser download** (Gatekeeper's first-open
+  warning on the Mac); only updates are tested.
+- **Other machines:** other distributions and desktops (GNOME, a
+  Wayland-only session), other Macs (the other processor, older macOS),
+  and other users' setups.
+- **Rare moments:** a sign-out or shutdown in the middle of a swap, a full
+  disk, a crash right after the swap, an update skipping many versions.
+- **Test builds aren't release builds** in two ways: the test server and
+  the test key compiled in.
 
 **On GitHub's machines:** `.github/workflows/update-test.yml` runs both
 scripts with `UPDATE_TEST_UNATTENDED=1` on Ubuntu 24.04 (under Xvfb, with

@@ -16,11 +16,11 @@ on:
       app_self_update_ref:
         description: Branch, tag or commit of kiritexs/app_self_update
         type: string
-        default: feat/platform-installers
+        default: platform-installers
       steadfast_ref:
         description: Branch, tag or commit of kiritexs/steadfast_downloader
         type: string
-        default: release/0.1.1
+        default: main
   push:
     branches: [trial-app-self-update]
 
@@ -33,8 +33,8 @@ permissions:
 
 env:
   FLUTTER_VERSION: 3.50.0
-  APP_SELF_UPDATE_REF: ${{ inputs.app_self_update_ref || 'feat/platform-installers' }}
-  STEADFAST_REF: ${{ inputs.steadfast_ref || 'release/0.1.1' }}
+  APP_SELF_UPDATE_REF: ${{ inputs.app_self_update_ref || 'platform-installers' }}
+  STEADFAST_REF: ${{ inputs.steadfast_ref || 'main' }}
 
 jobs:
   linux:
