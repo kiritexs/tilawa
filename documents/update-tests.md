@@ -40,7 +40,7 @@ installed Tilawa backed up first and restored after, file by file:
 
 | Case | Result |
 |---|---|
-| Silent update, 1.1.0 → 1.1.1 | reopened on 1.1.1 in about 11 s; the start check confirmed it; the download removed (2026-11-30). On 2026-12-04 the same took 25–35 s: Tilawa's quit spent about 13 s closing the audio engine before the process ended |
+| Silent update, 1.1.0 → 1.1.1 | reopened on 1.1.1 in about 11 s; the start check confirmed it; the download removed (2026-11-30). On 2026-12-04 the same took 25–35 s: Tilawa crashed on quit and Windows Error Reporting kept it alive about 12 s (fixed that day, [platforms.md](platforms.md#windows-notes)) |
 | A different file under the installer's name | refused at its size, nothing ran |
 | Same size, one byte changed | refused at its SHA-256 |
 | Signed by an untrusted key | refused before any download |

@@ -215,8 +215,9 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
     and the update landed;
   - offline, Check now showed "Couldn't reach GitHub" in Settings, and
     the daily check failing 10 s later left it there;
-  - on 2026-12-04 the silent update took 25–35 s: Tilawa's quit spent
-    about 13 s closing the audio engine before the process ended.
+  - on 2026-12-04 the silent update took 25–35 s, because Tilawa crashed
+    on quit and Windows Error Reporting kept it alive about 12 s; fixed
+    that day ([../platforms.md](../platforms.md#windows-notes)).
 
   macOS and Linux: not tested yet; the checks to run are in
   [../update-tests.md](../update-tests.md).
