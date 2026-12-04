@@ -12,7 +12,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-flutter build linux --release
+# Extra arguments go to flutter build (a test build's --build-name and
+# --dart-define, documents/setup.md, "Testing an update").
+flutter build linux --release "$@"
 
 # Flutter's name for this machine's architecture (its build folder).
 case "$(uname -m)" in
@@ -20,6 +22,9 @@ case "$(uname -m)" in
   *) arch=x64 ;;
 esac
 version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+for arg in "$@"; do
+  case "$arg" in --build-name=*) version="${arg#--build-name=}" ;; esac
+done
 name="tilawa-$version-linux-$arch"
 stage="$(mktemp -d)/$name"
 mkdir -p "$stage"

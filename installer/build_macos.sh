@@ -24,10 +24,15 @@ cd "$(dirname "$0")/.."
 
 identity="${MACOS_SIGN_IDENTITY:-}"
 
-flutter build macos --release
+# Extra arguments go to flutter build (a test build's --build-name and
+# --dart-define, documents/setup.md, "Testing an update").
+flutter build macos --release "$@"
 
 app="build/macos/Build/Products/Release/Tilawa.app"
 version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+for arg in "$@"; do
+  case "$arg" in --build-name=*) version="${arg#--build-name=}" ;; esac
+done
 
 if [ -n "$identity" ]; then
   # Inside out, never --deep (Apple's advice): loose libraries first, then

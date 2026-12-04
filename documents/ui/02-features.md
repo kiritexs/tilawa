@@ -184,15 +184,29 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
   blocked the setup, say), the notice says "The last update didn't
   install"; after two such tries, Update opens the checked setup for the
   person.
-- **Update, macOS:** downloads and checks the `.dmg`, then opens it.
-  **Linux:** opens the release page; nothing is downloaded.
+- **Update, Linux** (installed by `install.sh`, `~/.local/share/tilawa/app`;
+  not yet tried on a device): the release's `.tar.gz` (target `linux-x64`)
+  is downloaded and unpacked beside that folder while Tilawa runs; Tilawa
+  quits, a helper swaps the folders (putting the old one back if that
+  fails) and reopens it. The path stays the same, so the menu entry and
+  autostart keep working; the old folder goes once the new version has
+  started.
+- **Update, macOS** (`Tilawa.app` this user can write, run from where it
+  was moved to; not yet tried on a device): the app in the release's
+  `.dmg` (target `macos-universal`, the same bundle id) is copied beside
+  the running one without quarantine and its signature checked; Tilawa
+  quits, the copy is swapped in and reopened.
+- **An install that can't update itself** (a package manager's, run from
+  the disk image or from Downloads without being moved, a build folder on
+  Linux): Update opens the release page, with nothing downloaded. Updates
+  start only from **Update**, never as the system signs out or shuts down.
 - **Code:** `core/platform/self_updater.dart` (on `app_self_update`) and
   `core/platform/release_keys.dart`; state in
   `presentation/updates/update_controller.dart`; the start check, the daily
   check, the tray item and keeping a download's bytes on quit in
   `DesktopWiring`; the when-to-check rule in `domain/rules/updates.dart`.
-- **Tested** (Windows 11, trial builds against a local server, 2026-11-30;
-  documents/setup.md, "Testing an update"):
+- **Tested** (Windows 11, trial builds against a local server, 2026-11-30
+  to 2026-12-04; [../update-tests.md](../update-tests.md)):
   - a silent update from 1.1.0 reopened on 1.1.1 in about 11 s;
   - a different file under the installer's name was refused at its size;
   - a same-size file with one byte changed was refused at its SHA-256;
@@ -200,9 +214,12 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
   - a download killed at 3,080,192 bytes resumed from there (HTTP Range),
     and the update landed;
   - offline, Check now showed "Couldn't reach GitHub" in Settings, and
-    the daily check failing 10 s later left it there.
+    the daily check failing 10 s later left it there;
+  - on 2026-12-04 the silent update took 25–35 s: Tilawa's quit spent
+    about 13 s closing the audio engine before the process ended.
 
-  macOS and Linux: not tested.
+  macOS and Linux: not tested yet; the checks to run are in
+  [../update-tests.md](../update-tests.md).
 
 ## Installer
 

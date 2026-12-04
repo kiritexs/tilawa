@@ -83,7 +83,23 @@ starts nothing.
    without `release.json` is offered nowhere.
 
 A fix for one system can be released for that system alone: Windows and
-macOS users are not offered a Linux-only release.
+macOS users are not offered a Linux-only release. Each system the draft
+has needs its own `--file` in step 6; a file left out isn't offered to
+that system, even though it's on the release page. The updater installs
+on each system from these files: Windows the setup `.exe`, Linux the
+`.tar.gz` (into the folder `install.sh` made), macOS the `.dmg` (its
+`Tilawa.app`, bundle id `com.kiritex.tilawa`).
+
+- The macOS `.dmg` is unsigned, as on the owner's Mac (see "Free or
+  signed" below).
+- The Windows build is obfuscated; its symbols are the workflow artifact
+  `symbols-windows-<version>`, kept 90 days and never part of the
+  release. Download them from the run and keep them with the version:
+  in this repo, `release-symbols/v<version>/` (git-ignored). Then delete
+  the artifact from the run: the repository is public, so anyone signed
+  in to GitHub can download a run's artifacts.
+- Flutter's version is pinned in the workflow (`FLUTTER_VERSION`); keep
+  it in step with the version the project uses.
 
 ### Signing keys
 
@@ -101,37 +117,9 @@ macOS users are not offered a Linux-only release.
 
 ### Testing an update
 
-A test build points the updater at a local server instead of GitHub and
-trusts an extra key, so a real install can update without publishing
-anything (as on 2026-11-30, [ui/02-features.md](ui/02-features.md#updates)):
-
-- Build with `flutter build windows --release --build-name=<v>
-  --build-number=<n> --dart-define=TILAWA_UPDATE_TEST_SERVER=http://127.0.0.1:<port>
-  --dart-define=TILAWA_UPDATE_TEST_KEYS=<public key>`, then the installer
-  as in "Build the installer". Every updater request then goes to the
-  server with the host as the first path segment:
-  `/api.github.com/repos/kiritexs/tilawa/releases` (GitHub's release list
-  JSON) and `/github.com/kiritexs/tilawa/releases/download/<tag>/<file>`
-  (the installer and `release.json`, made with
-  `dart run app_self_update:sign sign`). Downloads resume only if the
-  server answers HTTP Range requests.
-- Such a build writes `update-test-log.txt` to `%APPDATA%\Kiritex\Tilawa`,
-  and started with `--update-test-now` it checks and updates at once, with
-  no clicks. A release build has neither: both depend on the server
-  define.
-- The trial install replaces the installed Tilawa and uses its settings
-  folder: back both up first and put them back after.
-
-- The macOS `.dmg` is unsigned, as on the owner's Mac (see "Free or
-  signed" below).
-- The Windows build is obfuscated; its symbols are the workflow artifact
-  `symbols-windows-<version>`, kept 90 days and never part of the
-  release. Download them from the run and keep them with the version:
-  in this repo, `release-symbols/v<version>/` (git-ignored). Then delete
-  the artifact from the run: the repository is public, so anyone signed
-  in to GitHub can download a run's artifacts.
-- Flutter's version is pinned in the workflow (`FLUTTER_VERSION`); keep
-  it in step with the version the project uses.
+A real install can be updated to a test build without publishing
+anything: [update-tests.md](update-tests.md) (the test builds, the local
+server in `tool/update_test`, and the checks on each system).
 
 ## Windows
 

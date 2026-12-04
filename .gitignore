@@ -69,6 +69,10 @@ __pycache__/
 /test/font_lab/out/
 /tool/font_lab/build/
 
+# Update test server (tool/update_test): its served files and log
+/tool/update_test/root/
+/tool/update_test/pubspec.lock
+
 # Private notes kept on disk, never published
 /_archive/
 # Widget Preview related
