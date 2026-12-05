@@ -5,9 +5,9 @@
 #   1. set `version:` in pubspec.yaml (e.g. 1.0.1+2), commit, push;
 #   2. git tag v1.0.1 && git push origin v1.0.1 (pushing builds nothing);
 #   3. Run workflow with that tag, ticking Windows, macOS and/or Linux.
-# The tag must exist and match pubspec's version, or nothing is built. A
-# release made for some systems only is offered by the in-app updater on
-# those systems only (it needs that system's installer).
+# The tag must exist and match pubspec's version, or nothing is built. The
+# in-app updater offers a release only on the systems its release.json
+# (signed on the owner's computer, documents/setup.md) has a file for.
 #
 # Windows: obfuscated (installer/build.ps1); its symbols are a separate
 # workflow artifact, never part of the release. macOS: unsigned .dmg
@@ -194,9 +194,11 @@ jobs:
           pattern: installer-*
           path: dist
           merge-multiple: true
-      # For people checking a download by hand (sha256sum format:
-      # "<hex>  <file name>"). The in-app updater trusts only release.json,
-      # signed on the owner's computer after this draft (documents/setup.md).
+      # sha256sum format ("<hex>  <file name>"), for people checking a
+      # download by hand, and what Tilawa 1.0.0's updater checks its
+      # download against: without it, 1.0.0 offers no update. From 1.1.0
+      # the updater trusts only release.json, signed on the owner's
+      # computer after this draft (documents/setup.md).
       - name: Checksums
         working-directory: dist
         run: |

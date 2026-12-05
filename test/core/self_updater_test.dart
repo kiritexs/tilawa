@@ -120,6 +120,11 @@ void main() {
     expect(downloader.calls, 0);
     expect(installer.installed, isEmpty);
   });
+
+  test('with no trusted key a check fails, never "up to date"', () async {
+    final updater = SelfUpdater(quit: () async {}, publicKeys: const []);
+    await expectLater(updater.check(), throwsA(isA<UpdatesOff>()));
+  });
 }
 
 class _NoReleases implements ReleaseSource {

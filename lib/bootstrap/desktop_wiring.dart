@@ -138,6 +138,8 @@ class DesktopWiring {
         try {
           if (_overlayOn) await _saveOverlayPlacement();
           await container.read(settingsProvider.notifier).flush();
+          // A download in progress keeps its bytes for next time.
+          await _bounded(container.read(selfUpdaterProvider).cancel);
         } catch (e) {
           if (kDebugMode) debugPrint('[quit] $e');
         }
@@ -521,14 +523,22 @@ class DesktopWiring {
     await _bounded(() => _awake.set(false));
     await _bounded(window.hide);
     await _bounded(_tray.destroy);
-    await _bounded(container.read(settingsProvider.notifier).flush);
+    final saved = container.read(settingsProvider.notifier).flush();
+    await _bounded(() => saved);
     await _bounded(hotkeys.dispose);
     await _bounded(media.dispose);
     await _bounded(engine.dispose);
     container.dispose();
     // Closing the window on Linux can abort in Flutter's renderer teardown
-    // (process_exit.dart); everything is saved by now, so end here.
-    if (Platform.isLinux) exitNow(0);
+    // (process_exit.dart), so end here instead. _exit would cut a settings
+    // write short (the file is rewritten in place): give a slow disk longer
+    // than one step, never forever, or an update would wait on it.
+    if (Platform.isLinux) {
+      await saved
+          .timeout(const Duration(seconds: 10))
+          .then((_) {}, onError: (_) {});
+      exitNow(0);
+    }
     await window.destroy();
   }
 

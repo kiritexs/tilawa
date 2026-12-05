@@ -97,10 +97,13 @@ class SelfUpdater {
   /// The newest release to offer, or null: up to date, or nothing signed
   /// for this computer. [skipped] is never offered. Throws [UpdateFailure]
   /// at [UpdateStage.check] when GitHub can't be read (offline, rate
-  /// limited, an error answer).
+  /// limited, an error answer), and [UpdatesOff] when no key is trusted:
+  /// nothing could ever be installed, so it's never "up to date".
   Future<UpdateChoice?> check({String? skipped}) async {
+    final updater = await _get();
+    if (updater == null) throw const UpdatesOff();
     try {
-      return await (await _get())?.check(skipped: skipped);
+      return await updater.check(skipped: skipped);
     } on UpdateFailure catch (e) {
       _log('check failed: $e');
       rethrow;
@@ -189,4 +192,13 @@ class SelfUpdater {
       // A log must never stop an update.
     }
   }
+}
+
+/// No trusted release key is valid (`release_keys.dart`), so the updater
+/// can't run.
+class UpdatesOff implements Exception {
+  const UpdatesOff();
+
+  @override
+  String toString() => 'updates are off: no trusted release key';
 }

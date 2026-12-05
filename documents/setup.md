@@ -174,7 +174,9 @@ build).
 The installer:
 - installs per user only, with no admin prompt, to
   `%LOCALAPPDATA%\Programs\Tilawa` (the updater updates only such an
-  install);
+  install). 1.0.0's setup could also install for all users (Program
+  Files); a later setup leaves that copy as it is and installs a second
+  one for the person (read from the script, not tried);
 - has an English or Arabic wizard, with the licence page;
 - adds a Start-menu entry; a desktop icon and "Start with Windows" are
   optional;
@@ -186,7 +188,7 @@ The installer:
   - silent (`/VERYSILENT`), Windows closes it: tested 2026-11-30 with
     Tilawa in the tray, the setup took 35 s (its wait, then Tilawa was
     ended) and finished;
-  - with `/UPDATE` (the updater), waits up to 30 s for Tilawa to quit by
+  - with `/UPDATE` (the updater), waits up to 60 s for Tilawa to quit by
     itself, then reopens it when done, unless `/NORELAUNCH` is given;
 - stops Tilawa before uninstalling, and removes the startup entry.
 

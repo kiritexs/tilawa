@@ -107,7 +107,7 @@ begin
   Result := HasSwitch('/UPDATE') and not HasSwitch('/NORELAUNCH');
 end;
 
-// An update waits (up to 30 seconds) for Tilawa to finish quitting, so it
+// An update waits (up to 60 seconds) for Tilawa to finish quitting, so it
 // saves its settings itself. A setup run by hand asks the person to quit
 // Tilawa: its close button only hides it to the tray, so Windows can't
 // close it and CloseApplications would wait about 30 s, then kill it. A
@@ -132,7 +132,7 @@ begin
   Waited := 0;
   while CheckForMutexes('{#AppMutex}') do
   begin
-    if Waited >= 60 then
+    if Waited >= 120 then
     begin
       Result := False;
       Exit;
