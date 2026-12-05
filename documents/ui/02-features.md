@@ -184,15 +184,15 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
   blocked the setup, say), the notice says "The last update didn't
   install"; after two such tries, Update opens the checked setup for the
   person.
-- **Update, Linux** (installed by `install.sh`, `~/.local/share/tilawa/app`;
-  not yet tried on a device): the release's `.tar.gz` (target `linux-x64`)
+- **Update, Linux** (installed by `install.sh`, `~/.local/share/tilawa/app`):
+  the release's `.tar.gz` (target `linux-x64`)
   is downloaded and unpacked beside that folder while Tilawa runs; Tilawa
   quits, a helper swaps the folders (putting the old one back if that
   fails) and reopens it. The path stays the same, so the menu entry and
   autostart keep working; the old folder goes once the new version has
   started.
 - **Update, macOS** (`Tilawa.app` this user can write, run from where it
-  was moved to; not yet tried on a device): the app in the release's
+  was moved to): the app in the release's
   `.dmg` (target `macos-universal`, the same bundle id) is copied beside
   the running one without quarantine and its signature checked; Tilawa
   quits, the copy is swapped in and reopened.
@@ -219,8 +219,13 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
     on quit and Windows Error Reporting kept it alive about 12 s; fixed
     that day ([../platforms.md](../platforms.md#windows-notes)).
 
-  macOS and Linux: not tested yet; the checks to run are in
-  [../update-tests.md](../update-tests.md).
+  Linux (CachyOS, and GitHub's Ubuntu 24.04) and macOS 15, 2026-12-05,
+  the same cases plus each system's own: updates landed and reopened,
+  the untrusted key and the swapped file were refused, a killed download
+  resumed, a build folder and a disk-image copy were refused, the
+  autostart entry and the LaunchAgent still opened the updated app
+  ([../update-tests.md](../update-tests.md#linux-2026-12-05)). Not yet
+  re-run on macOS: a copy opened from Downloads (translocated).
 
 ## Installer
 

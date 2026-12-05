@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests Tilawa's self-update on this Mac, end to end, against a local
 # stand-in for GitHub (nothing is published). From the tilawa repo, on
-# branch trial-app-self-update:
+# branch main (1.1.0 on):
 #   bash tool/update_test/test_macos.sh
 #   bash tool/update_test/test_macos.sh --restore   (after a run that
 #     didn't finish: puts your real Tilawa back from its backup)

@@ -4,9 +4,11 @@ packages:
   app_self_update:
     dependency: "direct main"
     description:
-      path: "../app_self_update"
-      relative: true
-    source: path
+      path: "."
+      ref: d22a2b56fff9470b6a643b12116bac7600c7a086
+      resolved-ref: d22a2b56fff9470b6a643b12116bac7600c7a086
+      url: "https://github.com/kiritexs/app_self_update.git"
+    source: git
     version: "0.1.0"
   archive:
     dependency: transitive
@@ -754,11 +756,12 @@ packages:
     source: hosted
     version: "1.0.0"
   steadfast_downloader:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: "../Spanime/packages/steadfast_downloader"
-      relative: true
-    source: path
+      name: steadfast_downloader
+      sha256: ef60de07499feb642a1fc62fdb34fc04117571e27f367132180bc8aa95070185
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.1"
   stream_channel:
     dependency: transitive

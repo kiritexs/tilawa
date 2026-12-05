@@ -79,20 +79,17 @@ check_prerequisites() {
   command -v dart >/dev/null || die "dart isn't on PATH (it comes with Flutter)."
   command -v curl >/dev/null || die "curl is needed."
   cd "$REPO"
-  # The trial code (branch trial-app-self-update); a copy without git works.
+  # The updater's code (1.1.0 on); a copy without git works.
   [ -f "$REPO/lib/core/platform/self_updater.dart" ] ||
-    die "this tilawa folder hasn't the trial code: use branch trial-app-self-update."
-  [ -f "$REPO/../app_self_update/pubspec.yaml" ] ||
-    die "app_self_update must sit beside the tilawa folder ($REPO/../app_self_update)."
-  [ -f "$REPO/../Spanime/packages/steadfast_downloader/pubspec.yaml" ] ||
-    die "steadfast_downloader must be at $REPO/../Spanime/packages/steadfast_downloader."
+    die "this tilawa folder has no self-updater: use branch main."
   mkdir -p "$WORK"
   : >"$REPORT"
   touch "$WORK/.started"
   STARTED="$(date '+%Y-%m-%d %H:%M:%S')"
   note "Tilawa update test on $(uname -sr), $(date)"
-  note "tilawa $(git rev-parse --short HEAD 2>/dev/null || echo '(no git)'), app_self_update $(git -C ../app_self_update rev-parse --short HEAD 2>/dev/null || echo '(no git)')"
   flutter pub get >/dev/null || die "flutter pub get failed."
+  # app_self_update is pinned to a commit in pubspec.yaml.
+  note "tilawa $(git rev-parse --short HEAD 2>/dev/null || echo '(no git)'), app_self_update $(sed -n '/^  app_self_update:/,/^  [a-z]/s/.*resolved-ref: //p' pubspec.lock | cut -c1-7)"
 }
 
 make_keys() {

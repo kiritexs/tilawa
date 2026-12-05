@@ -101,7 +101,7 @@ landed). Each aborted in `g_mutex_clear` called from
 `libflutter_linux_gtk.so` while GTK disposed the window, the abort
 Flutter reports as flutter/flutter#196679. Quit on Linux now ends the
 process without closing the window
-([platforms.md](platforms.md#linux-notes)); not run again yet.
+([platforms.md](platforms.md#linux-notes)); not run on CachyOS since.
 
 `install.sh` warned that libmpv, libayatana-appindicator and libkeybinder
 were missing though all three were installed: piped into `grep -q`,
@@ -137,25 +137,16 @@ signing key is involved, and your installed Tilawa is put back at the end.
 
 ### 1. Get the code onto the machine
 
-Three folders, side by side in one parent folder:
-
-```
-<parent>/tilawa                                  branch trial-app-self-update
-<parent>/app_self_update                         branch platform-installers
-<parent>/Spanime/packages/steadfast_downloader   0.1.1
-```
-
-All three are on GitHub (public), so clone them:
+Tilawa's repository, branch `main`; `flutter pub get` fetches the
+packages (`app_self_update` from GitHub at the commit `pubspec.yaml` pins,
+`steadfast_downloader` from pub.dev):
 
 ```bash
-mkdir -p ~/tilawa-trial && cd ~/tilawa-trial
-git clone -b trial-app-self-update https://github.com/kiritexs/tilawa.git
-git clone -b platform-installers https://github.com/kiritexs/app_self_update.git
-git clone https://github.com/kiritexs/steadfast_downloader.git Spanime/packages/steadfast_downloader
-cd tilawa && flutter pub get
+git clone https://github.com/kiritexs/tilawa.git ~/tilawa-trial/tilawa
+cd ~/tilawa-trial/tilawa && flutter pub get
 ```
 
-Copying the same three folders by hand works too (the script needs no git).
+Copying the folder by hand works too (the script needs no git).
 A folder shared by Windows and Linux needs `flutter pub get` again on each
 system before building there.
 
@@ -254,9 +245,17 @@ scripts with `UPDATE_TEST_UNATTENDED=1` on Ubuntu 24.04 (under Xvfb, with
 a session bus) and macOS 15, checking out `kiritexs/app_self_update` and
 `kiritexs/steadfast_downloader` beside Tilawa. With no one to ask, the cases
 that need a person are reported as SKIP; on Linux, crash dumps are kept and
-read with `gdb`. It runs on a push to `trial-app-self-update` whose commit
-message holds `[update-test]`, or by hand once it's on the default branch;
-each system's report is an artifact of the run.
+read with `gdb`. It runs only by hand (Actions → Update test → Run
+workflow); each system's report is an artifact of the run.
+
+First run, 2026-12-05 at c61be49:
+- **Ubuntu 24.04:** 0 failed, 3 skipped (the tray, the notice, start at
+  sign-in), no crash dumps, 5 minutes in all. Every update quit Tilawa
+  through Linux's `_exit` and the new version started.
+- **macOS 15:** cancelled at the job's 90-minute limit, still on "Making
+  throwaway test keys", before any case ran. That step read
+  `/dev/urandom` through `tr` into `head`, which ends only when SIGPIPE
+  stops `tr`; it now reads a fixed 16 bytes with `od`. Not run since.
 
 The steps underneath, by hand: build with `--build-name`, `--build-number`
 and the two defines (the build scripts pass extra arguments to

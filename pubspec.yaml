@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.13.0
@@ -55,10 +55,13 @@ dependencies:
   # launch_at_startup doesn't allow).
   package_info_plus: ^9.0.1
   # Signed updates: finds the release, checks its Ed25519 signature,
-  # downloads with resume, installs silently on Windows.
-  # Trial on a local branch: a path until 0.1.0 is on pub.dev.
+  # downloads with resume, installs by itself on Windows, Linux and macOS.
+  # Pinned to a commit: the Linux and macOS installers are after 0.1.0, the
+  # version on pub.dev. Move to a pub.dev version once it has them.
   app_self_update:
-    path: ../app_self_update
+    git:
+      url: https://github.com/kiritexs/app_self_update.git
+      ref: d22a2b56fff9470b6a643b12116bac7600c7a086
   material_ui: ^1.11.0
 
 # smtc_windows 1.1.0 (the latest) builds its Rust side against
@@ -68,9 +71,6 @@ dependencies:
 # Drop this once smtc_windows ships a release built on a newer bridge.
 dependency_overrides:
   flutter_rust_bridge: 2.11.1
-  # Trial: app_self_update needs 0.1.1, not on pub.dev yet.
-  steadfast_downloader:
-    path: ../Spanime/packages/steadfast_downloader
 
 dev_dependencies:
   flutter_test:

@@ -98,13 +98,10 @@
 
 - **Seamless, signed updates (1.1).** Built as the package
   `app_self_update` 0.1.0 (the plan below called it
-  `desktop_self_update`); Tilawa adopted it on the local branch
-  `trial-app-self-update` and passed the Windows device trial on
-  2026-11-30 ([ui/02-features.md](ui/02-features.md#updates)). Left before
-  1.1 ships: the package and `steadfast_downloader` 0.1.1 on pub.dev (the
-  branch uses local paths, which CI can't build), the owner's main and
-  backup keys in `release_keys.dart`, and `sign-github` tried once on a
-  real draft. The plan as made on 2026-11-29:
+  `desktop_self_update`); in Tilawa from 1.1.0, tested on Windows,
+  Linux and macOS ([ui/02-features.md](ui/02-features.md#updates)).
+  `app_self_update` is pinned to a GitHub commit until a pub.dev version
+  has the Linux and macOS installers. The plan as made on 2026-11-29:
   - one general desktop package for Tilawa and Spanime, read from GitHub
     Releases (built in) or an app's own source; building blocks that fit
     Spanime's two seams (fetch, install), plus an optional ready-made

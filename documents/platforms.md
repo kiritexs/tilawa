@@ -144,7 +144,9 @@ same day. Packages to build and to run, per distro, and installing:
   disposed the window. Flutter reports the same abort for the same engine
   as flutter/flutter#196679 (open). Quit on Linux now saves everything,
   then ends the process with `_exit` instead of closing the window
-  (`core/platform/process_exit.dart`). Not yet tried on a device.
+  (`core/platform/process_exit.dart`). On GitHub's Ubuntu 24.04
+  (2026-12-05) every update quit this way and the new version started,
+  with no crash; not run on CachyOS since.
 - **Same Flutter on every machine:** see [setup.md](setup.md#on-every-machine).
 - **X11 by default.** The runner sets `GDK_BACKEND=x11,wayland` when an X
   display exists (XWayland included), because Wayland doesn't let an app

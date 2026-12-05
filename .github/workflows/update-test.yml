@@ -5,24 +5,13 @@
 # (the tray, the notice, Open Anyway, start at sign-in) are skipped and
 # said so; the owner's machines cover them.
 #
-# Runs by hand (Actions > Update test > Run workflow, once this file is on
-# the default branch), or on a push to trial-app-self-update whose commit
-# message holds "[update-test]". Each system's report is an artifact.
+# Runs by hand only (Actions > Update test > Run workflow). The packages
+# come from pubspec.yaml (app_self_update pinned to a commit). Each
+# system's report is an artifact.
 name: Update test
 
 on:
   workflow_dispatch:
-    inputs:
-      app_self_update_ref:
-        description: Branch, tag or commit of kiritexs/app_self_update
-        type: string
-        default: platform-installers
-      steadfast_ref:
-        description: Branch, tag or commit of kiritexs/steadfast_downloader
-        type: string
-        default: main
-  push:
-    branches: [trial-app-self-update]
 
 concurrency:
   group: update-test-${{ github.ref }}
@@ -33,30 +22,15 @@ permissions:
 
 env:
   FLUTTER_VERSION: 3.50.0
-  APP_SELF_UPDATE_REF: ${{ inputs.app_self_update_ref || 'platform-installers' }}
-  STEADFAST_REF: ${{ inputs.steadfast_ref || 'main' }}
 
 jobs:
   linux:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update-test]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
-      # The layout Tilawa's path dependencies expect: app_self_update beside
-      # tilawa, steadfast_downloader at Spanime/packages/.
       - uses: actions/checkout@v4
         with:
           path: tilawa
-      - uses: actions/checkout@v4
-        with:
-          repository: kiritexs/app_self_update
-          ref: ${{ env.APP_SELF_UPDATE_REF }}
-          path: app_self_update
-      - uses: actions/checkout@v4
-        with:
-          repository: kiritexs/steadfast_downloader
-          ref: ${{ env.STEADFAST_REF }}
-          path: Spanime/packages/steadfast_downloader
       - name: Build and run packages
         run: |
           sudo apt-get update
@@ -92,23 +66,12 @@ jobs:
           if-no-files-found: warn
 
   macos:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update-test]')
     runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           path: tilawa
-      - uses: actions/checkout@v4
-        with:
-          repository: kiritexs/app_self_update
-          ref: ${{ env.APP_SELF_UPDATE_REF }}
-          path: app_self_update
-      - uses: actions/checkout@v4
-        with:
-          repository: kiritexs/steadfast_downloader
-          ref: ${{ env.STEADFAST_REF }}
-          path: Spanime/packages/steadfast_downloader
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

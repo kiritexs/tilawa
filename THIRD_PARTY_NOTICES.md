@@ -51,3 +51,5 @@ Each keeps its own licence; see `pubspec.yaml` and each package's page on
 | `app_self_update`, `steadfast_downloader` (updates: signature, download, install) | MPL-2.0 |
 | `cryptography` (updates: Ed25519 signatures) | Apache-2.0 |
 | `crypto` (updates: SHA-256) | BSD-3-Clause |
+| `archive` (Linux updates: unpacking the release) | MIT |
+| `package_info_plus` (updates: the running version) | BSD-3-Clause |
