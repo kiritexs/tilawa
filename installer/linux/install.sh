@@ -59,13 +59,17 @@ sed -e "s|@EXEC@|\"$(sed_escape "$exec_path")\"|g" \
 rm -f "$old_desktop"
 refresh_menu
 
-# The libraries Tilawa loads from the system.
+# The libraries Tilawa loads from the system. The cache is read once into a
+# variable: piped into `grep -q`, ldconfig is cut off at the first match
+# (SIGPIPE), which pipefail counts as a failure, so every library was
+# reported missing.
 missing=""
-for lib in libmpv.so.2 libayatana-appindicator3.so.1 libkeybinder-3.0.so.0; do
-  if command -v ldconfig >/dev/null && ! ldconfig -p | grep -q "$lib"; then
-    missing="$missing $lib"
-  fi
-done
+if command -v ldconfig >/dev/null; then
+  cache="$(ldconfig -p 2>/dev/null || true)"
+  for lib in libmpv.so.2 libayatana-appindicator3.so.1 libkeybinder-3.0.so.0; do
+    grep -qF "$lib" <<<"$cache" || missing="$missing $lib"
+  done
+fi
 if [ -n "$missing" ]; then
   echo "Warning: missing libraries:$missing (see the top of this script)." >&2
 fi
