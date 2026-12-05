@@ -136,6 +136,25 @@ class SelfUpdater {
     }
   }
 
+  /// Test builds only: whether a test asked for an update at this start by
+  /// leaving `update-test-now` in the support folder (taken away here). A
+  /// file, not only an argument: macOS drops a launch's arguments when it
+  /// opens an app itself (after "Open Anyway").
+  Future<bool> takeTestTrigger() async {
+    if (updateTestServer.isEmpty) return false;
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final trigger = File(
+        '${dir.path}${Platform.pathSeparator}update-test-now',
+      );
+      if (!await trigger.exists()) return false;
+      await trigger.delete();
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
   /// Keeps a download's bytes for next time; called while quitting.
   Future<void> cancel() async => (await _updater)?.cancel();
 

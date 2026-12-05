@@ -196,9 +196,20 @@ time_old_quit() {
   fi
 }
 
-# Before a case: no Tilawa running, an empty log, no leftover download.
+# Asks the next start of a test build to check and update at once: a file
+# in Tilawa's support folder, which the build takes away. Not only the
+# --update-test-now argument: macOS drops a launch's arguments when it
+# opens an app itself (after "Open Anyway").
+request_update() {
+  mkdir -p "$SUPPORT"
+  touch "$SUPPORT/update-test-now"
+}
+
+# Before a case: no Tilawa running, an empty log, no leftover download, no
+# update asked for.
 fresh_case() {
   stop_app
+  rm -f "$SUPPORT/update-test-now"
   local f
   f="$(log_file)"
   [ -n "$f" ] && rm -f "$f"
@@ -325,7 +336,6 @@ run_common_cases() {
     publish 1.1.1
     launch_app
     pause_for "In Tilawa 1.1.0: Settings > Updates > Check now, then press Update on the notice."
-    time_old_quit
     if wait_log "start: 1.1.1 installed" 240; then
       pass "updating from the notice landed on 1.1.1"
     else

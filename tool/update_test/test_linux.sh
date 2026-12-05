@@ -18,15 +18,15 @@ case "$(uname -m)" in aarch64 | arm64) ARCH=arm64; TARGET=linux-arm64 ;; *) ARCH
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 APP_DIR="$DATA/tilawa/app"
+# Tilawa's support folder (settings, the updates folder, the test log).
+SUPPORT="$DATA/com.kiritex.tilawa"
 BACKUP="$WORK/backup"
 
 release_file() { echo "$REPO/installer/Output/tilawa-$1-linux-$ARCH.tar.gz"; }
 
-log_file() { find "$DATA" -maxdepth 3 -name update-test-log.txt -path '*tilawa*' 2>/dev/null | head -1; }
+log_file() { [ -f "$SUPPORT/update-test-log.txt" ] && echo "$SUPPORT/update-test-log.txt"; true; }
 
-updates_dir() {
-  find "$DATA" -maxdepth 2 -type d -name updates \( -path '*tilawa*' \) 2>/dev/null | head -1
-}
+updates_dir() { [ -d "$SUPPORT/updates" ] && echo "$SUPPORT/updates"; true; }
 
 # Flutter's version.json beside the app (what package_info_plus reads).
 installed_version() {
@@ -37,6 +37,7 @@ installed_version() {
 old_copy_left() { ls -A "$DATA/tilawa" 2>/dev/null | grep -Eq '^\.app\.(old|new)'; }
 
 launch_app() {
+  [ "${1:-}" = "--update-test-now" ] && request_update
   setsid "$APP_DIR/tilawa" "$@" >/dev/null 2>&1 </dev/null &
   disown 2>/dev/null || true
 }
@@ -143,6 +144,7 @@ linux_cases() {
   say "8. A copy run from the build folder can't update itself"
   fresh_case
   publish 1.1.1
+  request_update
   setsid "$REPO/build/linux/$ARCH/release/bundle/tilawa" --update-test-now >/dev/null 2>&1 </dev/null &
   if wait_log "install unsupported" 90; then
     pass "the build folder copy was refused (it opens the release page instead)"

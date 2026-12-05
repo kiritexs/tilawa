@@ -34,6 +34,7 @@ installed_version() {
 old_copy_left() { ls -A /Applications 2>/dev/null | grep -Eq '^\.Tilawa\.app\.(old|new)'; }
 
 launch_app() {
+  [ "${1:-}" = "--update-test-now" ] && request_update
   if [ $# -gt 0 ]; then open "$APP" --args "$@"; else open "$APP"; fi
 }
 
@@ -163,6 +164,7 @@ mac_cases() {
   publish 1.1.1
   local vol
   vol="$(attach_dmg "$(release_file 1.1.0)")"
+  request_update
   open "$vol/Tilawa.app" --args --update-test-now
   if wait_log "install unsupported" 90; then pass "the disk image copy was refused"; else fail "the disk image copy wasn't refused"; fi
   echo "  (a browser tab may have opened a GitHub page that doesn't exist: close it)"
@@ -181,14 +183,15 @@ mac_cases() {
     hdiutil detach "$vol" -quiet || true
     # Marked as a browser download, as Safari would.
     xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$TRANSLOCATE_DIR/Tilawa.app"
-    open "$TRANSLOCATE_DIR/Tilawa.app" --args --update-test-now
+    # Whichever start comes first (this one, or the one macOS makes after
+    # "Open Anyway", without arguments) takes the update request.
+    request_update
+    open "$TRANSLOCATE_DIR/Tilawa.app"
     sleep 6
     if ! app_running; then
-      pause_for "macOS blocked it, as expected for a download. Open System Settings > Privacy & Security, click 'Open Anyway' for Tilawa and confirm."
+      pause_for "macOS blocked it, as expected for a download. Open System Settings > Privacy & Security, click 'Open Anyway' for Tilawa, confirm, and let it open."
       sleep 3
-      stop_app
-      rm -f "$(log_file)" 2>/dev/null
-      open "$TRANSLOCATE_DIR/Tilawa.app" --args --update-test-now
+      app_running || open "$TRANSLOCATE_DIR/Tilawa.app"
     fi
     if ps -axo comm= | grep -q '/AppTranslocation/.*Tilawa'; then
       pass "macOS ran it translocated"

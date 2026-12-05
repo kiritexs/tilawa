@@ -99,7 +99,11 @@ class DesktopWiring {
   Future<void> _startUpdates() async {
     final updates = container.read(updateProvider.notifier);
     await updates.confirmStart();
-    if (updateTestServer.isEmpty || !updateTestNow) return;
+    if (updateTestServer.isEmpty) return;
+    final now =
+        updateTestNow ||
+        await container.read(selfUpdaterProvider).takeTestTrigger();
+    if (!now) return;
     await updates.check(manual: true);
     await updates.update();
   }
