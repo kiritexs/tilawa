@@ -97,8 +97,10 @@ check_prerequisites() {
 
 make_keys() {
   say "Making throwaway test keys"
-  # A random passphrase for these test keys only, never asked for.
-  APP_SELF_UPDATE_KEY_PASSPHRASE="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24)"
+  # A random passphrase for these test keys only, never asked for. A fixed
+  # 16 bytes: `tr </dev/urandom | head` ends only when SIGPIPE stops tr,
+  # and on GitHub's Mac this step ran until the job's 90-minute limit.
+  APP_SELF_UPDATE_KEY_PASSPHRASE="$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')"
   export APP_SELF_UPDATE_KEY_PASSPHRASE
   rm -f "$WORK/main.key" "$WORK/other.key"
   dart run app_self_update:sign new-key --key "$WORK/main.key" </dev/null >/dev/null ||
