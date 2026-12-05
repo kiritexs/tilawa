@@ -136,6 +136,13 @@ same day. Packages to build and to run, per distro, and installing:
     Tracked as flutter/flutter#196402.
   - `linux/runner/CMakeLists.txt` now links libgcc_s ahead of the engine,
     so the whole unwinder comes from libgcc_s. Not yet tried on a device.
+- **Quit can abort in Flutter's renderer (Flutter 3.50):** Tilawa aborted
+  3 times while quitting in one update test run on CachyOS (2026-12-05):
+  `g_mutex_clear` called from `libflutter_linux_gtk.so` while GTK
+  disposed the window. Flutter reports the same abort for the same engine
+  as flutter/flutter#196679 (open). Quit on Linux now saves everything,
+  then ends the process with `_exit` instead of closing the window
+  (`core/platform/process_exit.dart`). Not yet tried on a device.
 - **Same Flutter on every machine:** see [setup.md](setup.md#on-every-machine).
 - **X11 by default.** The runner sets `GDK_BACKEND=x11,wayland` when an X
   display exists (XWayland included), because Wayland doesn't let an app

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import 'package:tilawa/core/network/update_test_server.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
 import 'package:tilawa/core/platform/hotkey_service.dart';
 import 'package:tilawa/core/platform/media_controls_service.dart';
+import 'package:tilawa/core/platform/process_exit.dart';
 import 'package:tilawa/core/platform/screen_awake.dart';
 import 'package:tilawa/core/platform/startup_service.dart';
 import 'package:tilawa/core/platform/tray_service.dart';
@@ -524,6 +526,9 @@ class DesktopWiring {
     await _bounded(media.dispose);
     await _bounded(engine.dispose);
     container.dispose();
+    // Closing the window on Linux can abort in Flutter's renderer teardown
+    // (process_exit.dart); everything is saved by now, so end here.
+    if (Platform.isLinux) exitNow(0);
     await window.destroy();
   }
 
