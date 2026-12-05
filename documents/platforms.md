@@ -124,6 +124,18 @@ same day. Packages to build and to run, per distro, and installing:
 
 - **Without libmpv** the app shows a "couldn't start" window naming the
   package, rather than running invisibly.
+- **Crashes with a LuaJIT libmpv (Flutter 3.50):** on CachyOS with mpv
+  0.42.0 and luajit 2.1 (installed 2026-12-04), Tilawa crashed 17 times in
+  one 10-minute run (2026-12-05), often right after starting: SIGSEGV in
+  mpv's Lua thread `lua/stats`, inside `_Unwind_RaiseException` from
+  `libflutter_linux_gtk.so`.
+  - Read from the libraries: Flutter 3.50's engine exports
+    `_Unwind_RaiseException`, `_Unwind_Resume` and
+    `_Unwind_DeleteException`; LuaJIT needs those and `_Unwind_GetCFA`,
+    which only libgcc_s has, so one error ran through two unwinders.
+    Tracked as flutter/flutter#196402.
+  - `linux/runner/CMakeLists.txt` now links libgcc_s ahead of the engine,
+    so the whole unwinder comes from libgcc_s. Not yet tried on a device.
 - **Same Flutter on every machine:** see [setup.md](setup.md#on-every-machine).
 - **X11 by default.** The runner sets `GDK_BACKEND=x11,wayland` when an X
   display exists (XWayland included), because Wayland doesn't let an app
