@@ -117,7 +117,7 @@ crash_reports() {
     note "crash reports of Tilawa during the test: none"
     return
   fi
-  note "crash reports of Tilawa during the test: $(echo "$reports" | wc -l | tr -d ' ')"
+  fail "Tilawa crashed $(echo "$reports" | wc -l | tr -d ' ') times during the test"
   echo "$reports" | sed 's/^/  /' >>"$REPORT"
   echo "  --- the newest one" >>"$REPORT"
   sed -n '1,90p' "$(ls -t $reports | head -1)" | sed 's/^/  /' >>"$REPORT"

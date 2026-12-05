@@ -102,6 +102,21 @@ build_versions() {
     [ -f "$(release_file "${v%%:*}")" ] || die "no tarball for ${v%%:*}."
   done
   note "built 1.1.0 and 1.1.1 ($TARGET)"
+  # libgcc_s must come before the Flutter engine (linux/runner/CMakeLists.txt,
+  # flutter/flutter#196402), or LuaJIT in libmpv crashes Tilawa.
+  if command -v readelf >/dev/null; then
+    local needed
+    needed="$(readelf -d "$REPO/build/linux/$ARCH/release/bundle/tilawa" 2>/dev/null |
+      sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')"
+    note "  linked libraries, in order: $(echo "$needed" | tr '\n' ' ')"
+    if echo "$needed" | awk '/^libgcc_s/ { g = NR } /^libflutter_linux_gtk/ { f = NR } END { exit !(g && f && g < f) }'; then
+      pass "libgcc_s is linked before the Flutter engine"
+    else
+      fail "libgcc_s isn't linked before the Flutter engine"
+    fi
+  else
+    note "  (readelf isn't installed: the link order wasn't checked)"
+  fi
 }
 
 # Crash dumps of Tilawa since the run started (systemd-coredump), with the
@@ -112,7 +127,9 @@ crash_reports() {
   if [ -n "$dir" ]; then
     local cores
     cores="$(find "$dir" -maxdepth 1 -name 'core*tilawa*' 2>/dev/null)"
-    note "core dumps of Tilawa during the test: $(echo "$cores" | grep -c . )"
+    local count
+    count="$(echo "$cores" | grep -c .)"
+    if [ "$count" = 0 ]; then note "crash dumps of Tilawa during the test: none"; else fail "Tilawa crashed $count times during the test"; fi
     local c
     for c in $cores; do
       echo "  --- $c" >>"$REPORT"
@@ -133,7 +150,7 @@ crash_reports() {
     note "crash dumps of Tilawa during the test: none"
     return
   fi
-  note "crash dumps of Tilawa during the test: $(echo "$list" | wc -l)"
+  fail "Tilawa crashed $(echo "$list" | wc -l) times during the test"
   echo "$list" | sed 's/^/  /' >>"$REPORT"
   echo "  --- the newest one" >>"$REPORT"
   coredumpctl info --no-pager "$(echo "$list" | tail -1 | awk '{print $5}')" 2>/dev/null |
