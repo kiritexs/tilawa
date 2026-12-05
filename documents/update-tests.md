@@ -72,6 +72,64 @@ how long the old Tilawa lives after an update starts and in what state,
 stops any Tilawa before each launch (one still running takes a launch
 over), and adds Tilawa's crash dumps from the run to the report.
 
+## Linux (2026-12-05)
+
+Same PC, two runs through `run-test.sh` from a USB stick.
+
+- **At 0822654:** stopped by hand at case 9. Tilawa crashed 17 times
+  (SIGSEGV in mpv's Lua thread, [platforms.md](platforms.md#linux-notes)),
+  so copies didn't open, didn't come back after an update, or wrote nothing
+  to their log; the owner opened them by hand.
+- **At 8c54a37, with libgcc_s linked first:** the build check passed, and
+  every case passed (20 checks, 6 minutes including both builds):
+
+| Case | Result |
+|---|---|
+| Silent update | landed; the old Tilawa ended 1 s after the install began, the new one started 1.5 s after it; the old folder gone |
+| Quit from the tray, the tray menu, Ctrl+Alt+Q after an update | worked |
+| Update from the notice | landed; Tilawa closed and came back on 1.1.1 by itself |
+| Untrusted key | refused at the signature, before any download; still 1.1.0 |
+| Swapped file | refused at its size; still 1.1.0 |
+| Download killed at 1,678,400 bytes | resumed from there (`Range`, HTTP 206), landed |
+| Server down | "could not be reached" |
+| Build-folder copy | refused; the release page opened |
+| Start at sign-in | the autostart entry written, and still opening the updated Tilawa after the update |
+
+The run failed on crashes alone: no SIGSEGV, but 3 SIGABRT while an old
+Tilawa was quitting (two of them quitting for an update, which still
+landed). Each aborted in `g_mutex_clear` called from
+`libflutter_linux_gtk.so` while GTK disposed the window, the abort
+Flutter reports as flutter/flutter#196679. Quit on Linux now ends the
+process without closing the window
+([platforms.md](platforms.md#linux-notes)); not run again yet.
+
+`install.sh` warned that libmpv, libayatana-appindicator and libkeybinder
+were missing though all three were installed: piped into `grep -q`,
+`ldconfig -p` was cut off at the first match and `pipefail` counted that
+as a failure (reproduced, fixed in `install.sh`).
+
+## macOS (2026-12-05)
+
+macOS 15 (Darwin 24.6.0), `test_macos.sh` at 0822654 through `run-test.sh`.
+Every case passed but one, and no crash reports:
+
+| Case | Result |
+|---|---|
+| Silent update | landed; the old Tilawa ended 4 s after the install began; the old copy gone |
+| Quit, the menu bar icon, Control+Option+Q after an update | worked |
+| Update from the notice | landed; Tilawa came back on 1.1.1 by itself |
+| Untrusted key, swapped file | refused; still 1.1.0 |
+| Download killed halfway | resumed (`Range`), landed |
+| Server down | reported, not "up to date" |
+| Quarantine | none on the download in progress nor on the swapped app; reopened with no warning, no permission asked again, no background-item notice |
+| Run from the disk image | refused |
+| Start at sign-in | the LaunchAgent written, and still opening `/Applications/Tilawa.app` after the update |
+| Opened from Downloads (translocated) | not refused: after Open Anyway, macOS started Tilawa without the `--update-test-now` argument, so no check ran |
+
+Since then, a test build also starts an update when it finds the file
+`update-test-now` in its support folder (the scripts create it before
+launching); the translocated case hasn't been run again.
+
 ## Linux and macOS: the owner's scripts
 
 One script per system runs every check. Nothing is published, no real
