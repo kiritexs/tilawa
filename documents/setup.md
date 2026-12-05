@@ -104,9 +104,11 @@ on each system from these files: Windows the setup `.exe`, Linux the
 ### Signing keys
 
 - Tilawa trusts the public keys (base64) listed in
-  `lib/core/platform/release_keys.dart`: a main key and a backup. The
-  list is empty until the owner makes them; with no key, no update is
-  offered.
+  `lib/core/platform/release_keys.dart`: a main key and a backup, made
+  2026-12-05 (`test/core/release_keys_test.dart` checks there are two and
+  that each loads). Releases are signed with the main key; the backup is
+  for when the main key or its passphrase is lost. With no valid key, Check now fails rather than say "Up to
+  date".
 - Making one: `dart run app_self_update:sign new-key --key <file>` (asks
   for a passphrase, twice; writes the key encrypted with it), then
   `dart run app_self_update:sign public-key --key <file>` prints the
