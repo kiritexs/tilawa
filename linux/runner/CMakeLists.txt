@@ -19,6 +19,17 @@ apply_standard_settings(${BINARY_NAME})
 # Add preprocessor definitions for the application ID.
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
+# libgcc_s ahead of the Flutter engine. Flutter 3.50's libflutter_linux_gtk.so
+# exports part of its own unwinder (_Unwind_RaiseException, _Unwind_Resume,
+# _Unwind_DeleteException; flutter/flutter#196402), and a library loaded
+# after it binds those to the engine's copy but the rest (_Unwind_GetCFA) to
+# libgcc_s. LuaJIT in the system's libmpv does exactly that, so every Lua
+# error in mpv's built-in scripts crashed Tilawa (SIGSEGV in "lua/stats",
+# seen on CachyOS with luajit 2.1, 2026-12-05). Listed first, libgcc_s
+# provides the whole unwinder. Drop this once Flutter hides those symbols.
+target_link_options(${BINARY_NAME} PRIVATE
+  "LINKER:--push-state,--no-as-needed,-lgcc_s,--pop-state")
+
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)

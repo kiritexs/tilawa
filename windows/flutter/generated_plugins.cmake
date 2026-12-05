@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   hotkey_manager_windows
   media_kit_libs_windows_audio
   screen_retriever_windows
+  steadfast_downloader
   tray_manager
   window_manager
 )

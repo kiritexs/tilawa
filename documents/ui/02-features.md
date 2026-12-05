@@ -145,32 +145,87 @@ default).
 
 ## Updates
 
-Tilawa offers a new release; it never installs one by itself.
+Tilawa offers a new release; it never installs one by itself. The work is
+done by the `app_self_update` package; Tilawa keeps its own notice.
 - **Checking:** among the 30 most recent published releases of
   `kiritexs/tilawa` (drafts and pre-releases never count), the newest one
-  that carries this system's installer. A Linux-only release isn't
-  offered on Windows or macOS; after a Windows-only 1.0.1 and a
-  Linux-only 1.0.2, Windows is still offered 1.0.1. About 10 s after start and then
-  hourly it checks whether a day has passed since the last check
+  whose signed `release.json` has a file for this computer (`windows-x64`,
+  `macos-universal` / `macos-arm64` / `macos-x64`, `linux-x64`). A release
+  without `release.json`, or for other systems only, isn't offered; an
+  older one that has this system's file still is. About 10 s after start
+  and then hourly it checks whether a day has passed since the last check
   (`lastUpdateCheck`); Settings → Updates → **Check now** checks at once.
   The daily check can be turned off (**Check for updates automatically**,
-  on by default) and stays silent when GitHub can't be reached.
+  on by default). When GitHub can't be read, the daily check stays silent
+  and leaves what shows as it was (an offer, a Check now message); Check
+  now says "Couldn't reach GitHub" (offline, a timeout, a page that isn't
+  GitHub's), or "Something went wrong" (rate limited, an error answer).
 - **The notice:** a banner between the verse and the controls (full view
   only, never the mini view or the floating lyrics), "Update to …" in the
   tray menu, and a dot on the Settings button, whose tooltip says so.
   **Update**, **Later** (hidden until the next check) or **Skip this
   version** (`skippedUpdate`; a newer one is still offered, and Check now
   shows it anyway). **What's new** opens the release page.
-- **Update:** Windows downloads `Tilawa-Setup-<v>.exe`, checks its SHA-256
-  against the release's `SHA256SUMS.txt`, and runs it (the installer
-  closes Tilawa and upgrades it, per user, no admin). macOS does the same
-  with the `.dmg` and opens it. Linux opens the release page. A missing
-  or wrong checksum deletes the file and runs nothing.
-- **Code:** rules in `domain/rules/updates.dart`; GitHub in
-  `data/datasources/remote/github_releases_data_source.dart`; download,
-  checksum and launch in `core/platform/update_installer.dart`; state in
-  `presentation/updates/update_controller.dart`; the daily check and the
-  tray item in `DesktopWiring`.
+- **Trust:** each file's Ed25519 signature (over the app id `tilawa`, its
+  target, version, SHA-256 and size) must verify with one of the public
+  keys in `core/platform/release_keys.dart` before anything is
+  downloaded; then the file's size and SHA-256 must match. Anything else
+  installs nothing ("The download didn't pass its signature check"). With
+  no key there, nothing is offered.
+- **Update, Windows** (installed by Tilawa's setup, for this user): the
+  setup downloads to `%APPDATA%\Kiritex\Tilawa\updates` (resuming after an
+  interruption), runs silently with `/UPDATE`, Tilawa quits through the
+  tray's Quit, and the setup waits for it (its single-instance mutex),
+  installs and reopens it. The reopened version notes that the update
+  landed and removes the download. A copy the setup didn't install (a
+  build folder) opens the checked setup with its wizard instead (from the
+  code; not tried on a device). If an
+  update started but the old version still runs at the next start (Windows
+  blocked the setup, say), the notice says "The last update didn't
+  install"; after two such tries, Update opens the checked setup for the
+  person.
+- **Update, Linux** (installed by `install.sh`, `~/.local/share/tilawa/app`):
+  the release's `.tar.gz` (target `linux-x64`)
+  is downloaded and unpacked beside that folder while Tilawa runs; Tilawa
+  quits, a helper swaps the folders (putting the old one back if that
+  fails) and reopens it. The path stays the same, so the menu entry and
+  autostart keep working; the old folder goes once the new version has
+  started.
+- **Update, macOS** (`Tilawa.app` this user can write, run from where it
+  was moved to): the app in the release's
+  `.dmg` (target `macos-universal`, the same bundle id) is copied beside
+  the running one without quarantine and its signature checked; Tilawa
+  quits, the copy is swapped in and reopened.
+- **An install that can't update itself** (a package manager's, run from
+  the disk image or from Downloads without being moved, a build folder on
+  Linux): Update opens the release page, with nothing downloaded. Updates
+  start only from **Update**, never as the system signs out or shuts down.
+- **Code:** `core/platform/self_updater.dart` (on `app_self_update`) and
+  `core/platform/release_keys.dart`; state in
+  `presentation/updates/update_controller.dart`; the start check, the daily
+  check, the tray item and keeping a download's bytes on quit in
+  `DesktopWiring`; the when-to-check rule in `domain/rules/updates.dart`.
+- **Tested** (Windows 11, trial builds against a local server, 2026-11-30
+  to 2026-12-04; [../update-tests.md](../update-tests.md)):
+  - a silent update from 1.1.0 reopened on 1.1.1 in about 11 s;
+  - a different file under the installer's name was refused at its size;
+  - a same-size file with one byte changed was refused at its SHA-256;
+  - a release signed by another key was refused before any download;
+  - a download killed at 3,080,192 bytes resumed from there (HTTP Range),
+    and the update landed;
+  - offline, Check now showed "Couldn't reach GitHub" in Settings, and
+    the daily check failing 10 s later left it there;
+  - on 2026-12-04 the silent update took 25–35 s, because Tilawa crashed
+    on quit and Windows Error Reporting kept it alive about 12 s; fixed
+    that day ([../platforms.md](../platforms.md#windows-notes)).
+
+  Linux (CachyOS, and GitHub's Ubuntu 24.04) and macOS 15, 2026-12-05,
+  the same cases plus each system's own: updates landed and reopened,
+  the untrusted key and the swapped file were refused, a killed download
+  resumed, a build folder and a disk-image copy were refused, the
+  autostart entry and the LaunchAgent still opened the updated app
+  ([../update-tests.md](../update-tests.md#linux-2026-12-05)). Not yet
+  re-run on macOS: a copy opened from Downloads (translocated).
 
 ## Installer
 

@@ -1,0 +1,5 @@
+name: tilawa_update_test
+description: A local stand-in for GitHub Releases, for testing Tilawa's updater.
+publish_to: none
+environment:
+  sdk: ^3.0.0

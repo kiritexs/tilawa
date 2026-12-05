@@ -31,6 +31,24 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 
 `TILAWA_TIMINGS_DIR` overrides it everywhere, but only for apps started where the variable is set: on macOS an app opened from Finder or the Dock doesn't see variables set in a terminal (use `launchctl setenv`).
 
+## Windows notes
+
+- **Quitting** (the tray's Quit) ends the process about 0.1–0.3 s after
+  the window goes (tested 2026-12-04: 7 quits, profile and release builds,
+  3 to 15 s after start).
+  - Before that day's fix in `windows/runner/main.cpp`, every quit
+    crashed in `flutter_windows.dll` as the window was torn down (an
+    access violation in a window callback, Application log event 1000),
+    and Windows Error Reporting kept the process alive about 11–12 s
+    more. The window was already hidden, so it looked closed; an update's
+    setup, which waits for Tilawa to end, waited too.
+  - The owner's PC has those crash records from 2026-11-14, the day of
+    the move to Flutter 3.50, on (1.0.0 included), and none in the month
+    before.
+  - The fix destroys the window explicitly when the message loop ends, the
+    way closing it does, instead of leaving it to the destructors (with
+    them, quits still crashed, also with COM uninitialized afterwards).
+
 ## macOS notes
 
 Reviewed in code on 2026-10-25, run since 2026-10-26. How to build and
@@ -106,6 +124,29 @@ same day. Packages to build and to run, per distro, and installing:
 
 - **Without libmpv** the app shows a "couldn't start" window naming the
   package, rather than running invisibly.
+- **Crashes with a LuaJIT libmpv (Flutter 3.50):** on CachyOS with mpv
+  0.42.0 and luajit 2.1 (installed 2026-12-04), Tilawa crashed 17 times in
+  one 10-minute run (2026-12-05), often right after starting: SIGSEGV in
+  mpv's Lua thread `lua/stats`, inside `_Unwind_RaiseException` from
+  `libflutter_linux_gtk.so`.
+  - Read from the libraries: Flutter 3.50's engine exports
+    `_Unwind_RaiseException`, `_Unwind_Resume` and
+    `_Unwind_DeleteException`; LuaJIT needs those and `_Unwind_GetCFA`,
+    which only libgcc_s has, so one error ran through two unwinders.
+    Tracked as flutter/flutter#196402.
+  - `linux/runner/CMakeLists.txt` now links libgcc_s ahead of the engine,
+    so the whole unwinder comes from libgcc_s. Tried on the same PC the
+    same day: no SIGSEGV in a full update test run of 14 starts
+    ([update-tests.md](update-tests.md#linux-2026-12-05)).
+- **Quit can abort in Flutter's renderer (Flutter 3.50):** Tilawa aborted
+  3 times while quitting in one update test run on CachyOS (2026-12-05):
+  `g_mutex_clear` called from `libflutter_linux_gtk.so` while GTK
+  disposed the window. Flutter reports the same abort for the same engine
+  as flutter/flutter#196679 (open). Quit on Linux now saves everything,
+  then ends the process with `_exit` instead of closing the window
+  (`core/platform/process_exit.dart`). On GitHub's Ubuntu 24.04
+  (2026-12-05) every update quit this way and the new version started,
+  with no crash; not run on CachyOS since.
 - **Same Flutter on every machine:** see [setup.md](setup.md#on-every-machine).
 - **X11 by default.** The runner sets `GDK_BACKEND=x11,wayland` when an X
   display exists (XWayland included), because Wayland doesn't let an app

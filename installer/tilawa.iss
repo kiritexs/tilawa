@@ -1,4 +1,4 @@
-; Tilawa installer (Inno Setup 6, https://jrsoftware.org/isinfo.php).
+﻿; Tilawa installer (Inno Setup 6, https://jrsoftware.org/isinfo.php).
 ;
 ; Build the app first, then compile this script:
 ;   flutter build windows --release
@@ -6,8 +6,10 @@
 ; or simply run installer\build.ps1, which does both.
 ; Output: installer\Output\Tilawa-Setup-<version>.exe
 ;
-; Installs per user (no admin prompt) under %LOCALAPPDATA%\Programs\Tilawa,
-; so Tilawa can update itself in place later without elevation.
+; Installs per user only (no admin prompt) under
+; %LOCALAPPDATA%\Programs\Tilawa, so Tilawa can update itself in place
+; without elevation: the updater (app_self_update) runs this setup silently
+; with /UPDATE, and only for an install it recognises as this per-user one.
 
 #define AppName "Tilawa"
 #define AppVersion GetVersionNumbersString("..\build\windows\x64\runner\Release\tilawa.exe")
@@ -15,6 +17,8 @@
 #define Publisher "Kiritex"
 ; Windows app identity; must match kAppUserModelId in windows/runner/main.cpp.
 #define AppUserModelId "Kiritex.Tilawa"
+; Held while Tilawa runs; must match CreateMutexW in windows/runner/main.cpp.
+#define AppMutex "Kiritex.Tilawa.SingleInstance"
 
 [Setup]
 ; Never change AppId: Windows uses it to recognise upgrades.
@@ -29,7 +33,6 @@ DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -49,6 +52,11 @@ RestartApplications=no
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
+
+[CustomMessages]
+; The script is saved as UTF-8 with a byte-order mark for this Arabic line.
+english.QuitTilawa=Tilawa is still running. Quit it from its tray icon (Quit), then click OK.
+arabic.QuitTilawa=ما زالت تلاوة تعمل. أغلقها من أيقونتها في شريط المهام («إنهاء»)، ثم انقر «موافق».
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -74,7 +82,62 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; After a silent update the updater started: reopen Tilawa.
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: ShouldRelaunch
 
 [UninstallRun]
 ; Stop the tray app so its files can be removed.
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im {#AppExe}"; Flags: runhidden; RunOnceId: "StopTilawa"
+
+[Code]
+function HasSwitch(const Name: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Name) = 0 then
+      Result := True;
+end;
+
+// /UPDATE: started by Tilawa's updater, which quits Tilawa; /NORELAUNCH:
+// the update runs while Tilawa quits for good, so don't reopen it.
+function ShouldRelaunch: Boolean;
+begin
+  Result := HasSwitch('/UPDATE') and not HasSwitch('/NORELAUNCH');
+end;
+
+// An update waits (up to 60 seconds) for Tilawa to finish quitting, so it
+// saves its settings itself. A setup run by hand asks the person to quit
+// Tilawa: its close button only hides it to the tray, so Windows can't
+// close it and CloseApplications would wait about 30 s, then kill it. A
+// silent setup run by hand still relies on CloseApplications.
+function InitializeSetup: Boolean;
+var
+  Waited: Integer;
+begin
+  Result := True;
+  if not HasSwitch('/UPDATE') then
+  begin
+    if WizardSilent then
+      Exit;
+    while CheckForMutexes('{#AppMutex}') do
+      if MsgBox(CustomMessage('QuitTilawa'), mbInformation, MB_OKCANCEL) = IDCANCEL then
+      begin
+        Result := False;
+        Exit;
+      end;
+    Exit;
+  end;
+  Waited := 0;
+  while CheckForMutexes('{#AppMutex}') do
+  begin
+    if Waited >= 120 then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Sleep(500);
+    Waited := Waited + 1;
+  end;
+end;

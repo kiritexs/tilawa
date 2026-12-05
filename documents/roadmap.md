@@ -96,12 +96,12 @@
 
 ## Later
 
-- **Seamless, signed updates: the `desktop_self_update` package (for
-  1.1; planned 2026-11-29 with the session that maintains Spanime's
-  packages; not started).** Today the app finds the release, then on
-  Windows downloads, checks the SHA-256 and runs the setup wizard, on
-  macOS opens the `.dmg`, on Linux opens the release page
-  ([ui/02-features.md](ui/02-features.md#updates)). The plan:
+- **Seamless, signed updates (1.1).** Built as the package
+  `app_self_update` 0.1.0 (the plan below called it
+  `desktop_self_update`); in Tilawa from 1.1.0, tested on Windows,
+  Linux and macOS ([ui/02-features.md](ui/02-features.md#updates)).
+  `app_self_update` is pinned to a GitHub commit until a pub.dev version
+  has the Linux and macOS installers. The plan as made on 2026-11-29:
   - one general desktop package for Tilawa and Spanime, read from GitHub
     Releases (built in) or an app's own source; building blocks that fit
     Spanime's two seams (fetch, install), plus an optional ready-made

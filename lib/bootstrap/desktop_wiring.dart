@@ -1,13 +1,16 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tilawa/core/network/update_test_server.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
 import 'package:tilawa/core/platform/hotkey_service.dart';
 import 'package:tilawa/core/platform/media_controls_service.dart';
+import 'package:tilawa/core/platform/process_exit.dart';
 import 'package:tilawa/core/platform/screen_awake.dart';
 import 'package:tilawa/core/platform/startup_service.dart';
 import 'package:tilawa/core/platform/tray_service.dart';
@@ -27,6 +30,7 @@ import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
 import 'package:tilawa/presentation/player/widgets/sleep_button.dart';
 import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
 import 'package:tilawa/domain/rules/updates.dart';
+import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/updates/update_controller.dart';
 
 /// Connects the OS surfaces (tray, global hotkeys, window) to app state.
@@ -40,7 +44,12 @@ class DesktopWiring {
     required this.engine,
     required this.startup,
     required this.media,
+    this.updateTestNow = false,
   });
+
+  /// A test build's start argument: look for an update and install it at
+  /// once, without clicks (documents/setup.md, "Testing an update").
+  static const updateTestNowArg = '--update-test-now';
 
   final ProviderContainer container;
   final WindowService window;
@@ -48,6 +57,9 @@ class DesktopWiring {
   final AudioEngine engine;
   final StartupService startup;
   final MediaControlsService media;
+
+  /// [updateTestNowArg] was given; acted on only in a test build.
+  final bool updateTestNow;
   late final TrayService _tray = TrayService(
     onLeftClick: _showOrToggle,
     beforeMenu: _refreshTray,
@@ -84,6 +96,20 @@ class DesktopWiring {
   Timer? _updateStart;
   Timer? _updateEvery;
 
+  /// Did the last update land, then (in a test build started with
+  /// [updateTestNowArg]) update at once.
+  Future<void> _startUpdates() async {
+    final updates = container.read(updateProvider.notifier);
+    await updates.confirmStart();
+    if (updateTestServer.isEmpty) return;
+    final now =
+        updateTestNow ||
+        await container.read(selfUpdaterProvider).takeTestTrigger();
+    if (!now) return;
+    await updates.check(manual: true);
+    await updates.update();
+  }
+
   void _autoCheckUpdate() {
     final s = container.read(settingsProvider);
     if (s.autoCheckUpdates &&
@@ -112,6 +138,8 @@ class DesktopWiring {
         try {
           if (_overlayOn) await _saveOverlayPlacement();
           await container.read(settingsProvider.notifier).flush();
+          // A download in progress keeps its bytes for next time.
+          await _bounded(container.read(selfUpdaterProvider).cancel);
         } catch (e) {
           if (kDebugMode) debugPrint('[quit] $e');
         }
@@ -164,6 +192,8 @@ class DesktopWiring {
     );
     window.visible.addListener(_syncAwake);
     _syncAwake();
+    // The last update's outcome is known before any check.
+    unawaited(_startUpdates());
     _updateStart = Timer(const Duration(seconds: 10), _autoCheckUpdate);
     _updateEvery = Timer.periodic(
       const Duration(hours: 1),
@@ -475,22 +505,40 @@ class DesktopWiring {
   /// go first, then the rest shuts down out of sight. Closing the audio
   /// engine or the system media controls could take a few seconds (the
   /// window lingered meanwhile), so each step gets at most two.
+  /// Quits Tilawa the way the tray's Quit does (an update starting quits
+  /// through here too).
+  Future<void> quit() => _quit();
+
   Future<void> _quit() async {
+    if (_quitting) return;
     _quitting = true;
     _exitListener?.dispose();
     _updateStart?.cancel();
     _updateEvery?.cancel();
     if (_overlayOn) await _bounded(_saveOverlayPlacement);
     await _bounded(engine.pause);
+    // A download in progress keeps its bytes for next time.
+    await _bounded(container.read(selfUpdaterProvider).cancel);
     window.visible.removeListener(_syncAwake);
     await _bounded(() => _awake.set(false));
     await _bounded(window.hide);
     await _bounded(_tray.destroy);
-    await _bounded(container.read(settingsProvider.notifier).flush);
+    final saved = container.read(settingsProvider.notifier).flush();
+    await _bounded(() => saved);
     await _bounded(hotkeys.dispose);
     await _bounded(media.dispose);
     await _bounded(engine.dispose);
     container.dispose();
+    // Closing the window on Linux can abort in Flutter's renderer teardown
+    // (process_exit.dart), so end here instead. _exit would cut a settings
+    // write short (the file is rewritten in place): give a slow disk longer
+    // than one step, never forever, or an update would wait on it.
+    if (Platform.isLinux) {
+      await saved
+          .timeout(const Duration(seconds: 10))
+          .then((_) {}, onError: (_) {});
+      exitNow(0);
+    }
     await window.destroy();
   }
 

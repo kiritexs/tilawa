@@ -62,14 +62,33 @@ starts nothing.
    runs `flutter analyze`, `flutter test` and each system's build script
    above.
 5. It creates a **draft** GitHub Release with the installers built and
-   `SHA256SUMS.txt`. Check it, then publish it on GitHub by hand. Once
-   published, the app's updater offers it
-   ([ui/02-features.md](ui/02-features.md#updates)) only on the systems
-   it has an installer for, and runs an installer only if its SHA-256
-   matches `SHA256SUMS.txt`.
+   `SHA256SUMS.txt`. Check it.
+6. Sign the draft on the owner's computer (the private key never goes to
+   CI). In this repo, with the GitHub CLI signed in, for the files the
+   draft has:
+   ```powershell
+   dart run app_self_update:sign sign-github --key <path to main.key> `
+     --app tilawa --repo kiritexs/tilawa --tag v1.0.1 `
+     --file windows-x64=Tilawa-Setup-1.0.1.2.exe `
+     --file macos-universal=Tilawa-1.0.1.dmg `
+     --file linux-x64=tilawa-1.0.1-linux-x64.tar.gz
+   ```
+   It asks for the key's passphrase, signs each file and uploads
+   `release.json` to the draft; it refuses a release already published.
+   (Not yet run against GitHub: the 2026-11-30 trial signed with `sign`
+   and served the release locally.)
+7. Publish the draft on GitHub by hand. The app's updater
+   ([ui/02-features.md](ui/02-features.md#updates)) offers a release only
+   on the systems its `release.json` has a signed file for; a release
+   without `release.json` is offered nowhere.
 
 A fix for one system can be released for that system alone: Windows and
-macOS users are not offered a Linux-only release.
+macOS users are not offered a Linux-only release. Each system the draft
+has needs its own `--file` in step 6; a file left out isn't offered to
+that system, even though it's on the release page. The updater installs
+on each system from these files: Windows the setup `.exe`, Linux the
+`.tar.gz` (into the folder `install.sh` made), macOS the `.dmg` (its
+`Tilawa.app`, bundle id `com.kiritex.tilawa`).
 
 - The macOS `.dmg` is unsigned, as on the owner's Mac (see "Free or
   signed" below).
@@ -81,6 +100,28 @@ macOS users are not offered a Linux-only release.
   in to GitHub can download a run's artifacts.
 - Flutter's version is pinned in the workflow (`FLUTTER_VERSION`); keep
   it in step with the version the project uses.
+
+### Signing keys
+
+- Tilawa trusts the public keys (base64) listed in
+  `lib/core/platform/release_keys.dart`: a main key and a backup, made
+  2026-12-05 (`test/core/release_keys_test.dart` checks there are two and
+  that each loads). Releases are signed with the main key; the backup is
+  for when the main key or its passphrase is lost. With no valid key, Check now fails rather than say "Up to
+  date".
+- Making one: `dart run app_self_update:sign new-key --key <file>` (asks
+  for a passphrase, twice; writes the key encrypted with it), then
+  `dart run app_self_update:sign public-key --key <file>` prints the
+  public key for `release_keys.dart`. A key file is useless without its
+  passphrase; neither belongs in this repository or in CI.
+- Where there's no terminal, the passphrase is read from
+  `APP_SELF_UPDATE_KEY_PASSPHRASE`.
+
+### Testing an update
+
+A real install can be updated to a test build without publishing
+anything: [update-tests.md](update-tests.md) (the test builds, the local
+server in `tool/update_test`, and the checks on each system).
 
 ## Windows
 
@@ -133,14 +174,28 @@ by enum value names, which obfuscation keeps (checked in a 1.0.0+1
 build).
 
 The installer:
-- installs per user, with no admin prompt, to
-  `%LOCALAPPDATA%\Programs\Tilawa`;
+- installs per user only, with no admin prompt, to
+  `%LOCALAPPDATA%\Programs\Tilawa` (the updater updates only such an
+  install). 1.0.0's setup could also install for all users (Program
+  Files); a later setup leaves that copy as it is and installs a second
+  one for the person (read from the script, not tried);
 - has an English or Arabic wizard, with the licence page;
 - adds a Start-menu entry; a desktop icon and "Start with Windows" are
   optional;
-- closes a running Tilawa before upgrading, and stops it before
-  uninstalling;
-- removes the startup entry on uninstall.
+- before upgrading a running Tilawa:
+  - with its wizard, asks the person to quit Tilawa from its tray icon,
+    with OK (asked again while Tilawa still runs) or Cancel (the setup
+    ends, nothing changed). Tilawa's close button only hides it to the
+    tray, so Windows can't close it;
+  - silent (`/VERYSILENT`), Windows closes it: tested 2026-11-30 with
+    Tilawa in the tray, the setup took 35 s (its wait, then Tilawa was
+    ended) and finished;
+  - with `/UPDATE` (the updater), waits up to 60 s for Tilawa to quit by
+    itself, then reopens it when done, unless `/NORELAUNCH` is given;
+- stops Tilawa before uninstalling, and removes the startup entry.
+
+The installer script is saved as UTF-8 with a byte-order mark, for its
+Arabic message (tested: it shows correctly).
 
 The `AppId` GUID in `tilawa.iss` must never change, or Windows treats a
 new version as a different app.

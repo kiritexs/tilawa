@@ -644,7 +644,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get updateProblemUnverified =>
-      'لم يطابق الملف المنزَّل بصمته، فلم يُثبَّت شيء.';
+      'لم يجتز الملف المنزَّل فحص التوقيع، فلم يُثبَّت شيء.';
+
+  @override
+  String get updateProblemNotInstalled =>
+      'لم يُثبَّت التحديث الأخير. حاول مجددًا، أو نزّله من صفحة الإصدار.';
 
   @override
   String get updateProblemOther =>

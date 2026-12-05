@@ -8,6 +8,7 @@ import 'package:tilawa/core/network/api_client.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
 import 'package:tilawa/core/platform/hotkey_service.dart';
 import 'package:tilawa/core/platform/media_controls_service.dart';
+import 'package:tilawa/core/platform/self_updater.dart';
 import 'package:tilawa/core/platform/startup_service.dart';
 import 'package:tilawa/core/platform/window_service.dart';
 import 'package:tilawa/core/storage/key_value_store.dart';
@@ -18,9 +19,6 @@ import 'package:tilawa/data/datasources/remote/quran_remote_data_source.dart';
 import 'package:tilawa/data/repositories/quran_repository_impl.dart';
 import 'package:tilawa/data/repositories/settings_repository_impl.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
-import 'package:tilawa/core/platform/update_installer.dart';
-import 'package:tilawa/data/datasources/remote/github_releases_data_source.dart';
-import 'package:tilawa/data/repositories/update_repository_impl.dart';
 
 /// The composition root: builds every long-lived object once, in order,
 /// and binds the provider seams. Nothing else constructs services.
@@ -62,6 +60,10 @@ class Bootstrap {
     );
     final engine = MediaKitAudioEngine();
     final hotkeys = HotkeyService();
+    // An update installs through Tilawa's own quit (the tray's Quit), bound
+    // once the desktop wiring exists.
+    late final DesktopWiring wiring;
+    final updater = SelfUpdater(quit: () => wiring.quit());
 
     final container = ProviderContainer(
       overrides: [
@@ -70,26 +72,21 @@ class Bootstrap {
         audioEngineProvider.overrideWithValue(engine),
         windowServiceProvider.overrideWithValue(window),
         hotkeyServiceProvider.overrideWithValue(hotkeys),
-        updateRepositoryProvider.overrideWithValue(
-          UpdateRepositoryImpl(
-            GithubReleasesDataSource(
-              ApiClient(baseUrl: 'https://api.github.com'),
-            ),
-          ),
-        ),
-        updateInstallerProvider.overrideWithValue(UpdateInstaller()),
+        selfUpdaterProvider.overrideWithValue(updater),
       ],
     );
 
     // 4. Tray, global hotkeys, and the window following settings.
-    await DesktopWiring(
+    wiring = DesktopWiring(
       container: container,
       window: window,
       hotkeys: hotkeys,
       engine: engine,
       startup: startup,
       media: media,
-    ).start();
+      updateTestNow: args.contains(DesktopWiring.updateTestNowArg),
+    );
+    await wiring.start();
 
     return Bootstrap._(container);
   }
