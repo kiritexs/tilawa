@@ -1,3 +1,5 @@
 installer/linux/*.sh text eol=lf
 installer/*.sh text eol=lf
 *.sh text eol=lf
+# Signed byte for byte (test/core/release_key_signature_test.dart).
+test/fixtures/release_keys/* -text
