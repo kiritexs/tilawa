@@ -154,7 +154,7 @@ case but one (3 and 6 skipped for a person; no crash dumps; the Mac job
 took 9 minutes). The one was the untrusted-key case, which still expected
 the old refusal at download ("failed at signature"); the log shows the
 release passed over at the check, and only `release.json` downloaded. The
-case now expects that. macOS refused the disk-image copy with its reason
+case now expects that, and passed on both at 8f8cef1 (0 failed). macOS refused the disk-image copy with its reason
 ("run from a disk image: move it to Applications first").
 
 ## Linux and macOS: the owner's scripts
