@@ -149,6 +149,11 @@ then Inno Setup), the installed Tilawa backed up first and restored after
 | Download killed after 16 s (throttled) | 8,192,000 bytes in the `.part`, 6,094,848 committed: the next start resumed from there (`Range`, HTTP 206), and the update landed |
 | Server down | "could not be reached" |
 
+The downloader (`steadfast_downloader` 0.1.1) records what's safely on
+disk every 8 MiB or 5 s, counted from the response headers, and cuts a
+`.part` back to that record before resuming; the 7-second kill came before
+the first record.
+
 **GitHub's machines**, 5f15ec1: Ubuntu 24.04 and macOS 15 passed every
 case but one (3 and 6 skipped for a person; no crash dumps; the Mac job
 took 9 minutes). The one was the untrusted-key case, which still expected
