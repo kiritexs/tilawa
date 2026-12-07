@@ -56,12 +56,7 @@ dependencies:
   package_info_plus: ^9.0.1
   # Signed updates: finds the release, checks its Ed25519 signature,
   # downloads with resume, installs by itself on Windows, Linux and macOS.
-  # Pinned to a commit: the Linux and macOS installers are after 0.1.0, the
-  # version on pub.dev. Move to a pub.dev version once it has them.
-  app_self_update:
-    git:
-      url: https://github.com/kiritexs/app_self_update.git
-      ref: d22a2b56fff9470b6a643b12116bac7600c7a086
+  app_self_update: ^0.2.0
   material_ui: ^1.11.0
 
 # smtc_windows 1.1.0 (the latest) builds its Rust side against

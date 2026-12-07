@@ -88,8 +88,8 @@ check_prerequisites() {
   STARTED="$(date '+%Y-%m-%d %H:%M:%S')"
   note "Tilawa update test on $(uname -sr), $(date)"
   flutter pub get >/dev/null || die "flutter pub get failed."
-  # app_self_update is pinned to a commit in pubspec.yaml.
-  note "tilawa $(git rev-parse --short HEAD 2>/dev/null || echo '(no git)'), app_self_update $(sed -n '/^  app_self_update:/,/^  [a-z]/s/.*resolved-ref: //p' pubspec.lock | cut -c1-7)"
+  # The app_self_update version pub resolved (pubspec.lock).
+  note "tilawa $(git rev-parse --short HEAD 2>/dev/null || echo '(no git)'), app_self_update $(sed -n '/^  app_self_update:/,/^  [a-z]/s/^    version: "\(.*\)"$/\1/p' pubspec.lock)"
 }
 
 make_keys() {

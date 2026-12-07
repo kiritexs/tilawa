@@ -4,12 +4,11 @@ packages:
   app_self_update:
     dependency: "direct main"
     description:
-      path: "."
-      ref: d22a2b56fff9470b6a643b12116bac7600c7a086
-      resolved-ref: d22a2b56fff9470b6a643b12116bac7600c7a086
-      url: "https://github.com/kiritexs/app_self_update.git"
-    source: git
-    version: "0.1.0"
+      name: app_self_update
+      sha256: "92f965470dc4caa956caf2bfff11f2e59b872db1b43749dd6c288fa34fdbb11b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.0"
   archive:
     dependency: transitive
     description:

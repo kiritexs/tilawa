@@ -138,8 +138,7 @@ signing key is involved, and your installed Tilawa is put back at the end.
 ### 1. Get the code onto the machine
 
 Tilawa's repository, branch `main`; `flutter pub get` fetches the
-packages (`app_self_update` from GitHub at the commit `pubspec.yaml` pins,
-`steadfast_downloader` from pub.dev):
+packages (`app_self_update`, `steadfast_downloader`) from pub.dev:
 
 ```bash
 git clone https://github.com/kiritexs/tilawa.git ~/tilawa-trial/tilawa

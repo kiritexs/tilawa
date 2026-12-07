@@ -6,8 +6,7 @@
 # said so; the owner's machines cover them.
 #
 # Runs by hand only (Actions > Update test > Run workflow). The packages
-# come from pubspec.yaml (app_self_update pinned to a commit). Each
-# system's report is an artifact.
+# come from pub.dev. Each system's report is an artifact.
 name: Update test
 
 on:
