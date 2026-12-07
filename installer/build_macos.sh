@@ -60,7 +60,14 @@ fi
 mkdir -p installer/Output
 out="installer/Output/Tilawa-$version.dmg"
 rm -f "$out"
-hdiutil create -volname "Tilawa" -srcfolder "$stage" -ov -format UDZO "$out"
+# hdiutil failed with "Resource busy" on GitHub's Mac for the v1.1.0
+# build (2026-12-05), and rerunning the job built it: try a few times.
+for attempt in 1 2 3 4 5; do
+  hdiutil create -volname "Tilawa" -srcfolder "$stage" -ov -format UDZO "$out" && break
+  [ "$attempt" = 5 ] && exit 1
+  echo "hdiutil failed (attempt $attempt), trying again in 10 s" >&2
+  sleep 10
+done
 rm -rf "$stage"
 
 if [ -n "$identity" ]; then
