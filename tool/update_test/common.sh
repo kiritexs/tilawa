@@ -350,7 +350,14 @@ run_common_cases() {
   install_old
   publish 1.1.1 other
   launch_app --update-test-now
-  wait_log "failed at signature" 90 && pass "refused at its signature" || fail "not refused at its signature"
+  # app_self_update 0.2: the check passes over a release no trusted key
+  # verifies, so nothing is offered or downloaded.
+  wait_log "passed over 1.1.1: not verified" 90 && pass "passed over at the check (not verified)" || fail "not passed over at the check"
+  if grep 'releases/download/v1.1.1/' "$ROOT/server.log" 2>/dev/null | grep -vq 'release.json'; then
+    fail "a file of the untrusted release was downloaded"
+  else
+    pass "nothing of the untrusted release was downloaded"
+  fi
   [ "$(installed_version)" = "1.1.0" ] && pass "still 1.1.0" || fail "the version changed to $(installed_version)"
   keep_logs "untrusted key"
 
