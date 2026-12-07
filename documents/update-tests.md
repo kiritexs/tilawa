@@ -130,6 +130,33 @@ Since then, a test build also starts an update when it finds the file
 `update-test-now` in its support folder (the scripts create it before
 launching); the translocated case hasn't been run again.
 
+## app_self_update 0.2.1 (2026-12-07)
+
+0.2.x checks each release's signature when it looks for updates, so a
+release no trusted key verifies is never offered.
+
+**Windows 11**, trial builds 1.1.0 and 1.1.1 at 5f15ec1 (the defines,
+then Inno Setup), the installed Tilawa backed up first and restored after
+(every file, the startup entry and the uninstall entry the same):
+
+| Case | Result |
+|---|---|
+| Silent update | the setup reopened 1.1.1 12 s after the install began; its start check confirmed it |
+| Signed by an untrusted key | passed over at the check ("passed over 1.1.1: not verified"); only `release.json` downloaded; still 1.1.0 |
+| The same, in Settings (Arabic) | "This copy found a newer release it can't verify…" under the version, nothing offered; **Releases page** opened `https://github.com/kiritexs/tilawa/releases` in the default browser |
+| A different file under the setup's name | refused at its size; still 1.1.0 |
+| Download killed after 7 s (throttled) | 2,097,152 bytes in the `.part`, `committed_offset` 0 in its `.part.json`: the next start downloaded it all again, and the update landed |
+| Download killed after 16 s (throttled) | 8,192,000 bytes in the `.part`, 6,094,848 committed: the next start resumed from there (`Range`, HTTP 206), and the update landed |
+| Server down | "could not be reached" |
+
+**GitHub's machines**, 5f15ec1: Ubuntu 24.04 and macOS 15 passed every
+case but one (3 and 6 skipped for a person; no crash dumps; the Mac job
+took 9 minutes). The one was the untrusted-key case, which still expected
+the old refusal at download ("failed at signature"); the log shows the
+release passed over at the check, and only `release.json` downloaded. The
+case now expects that. macOS refused the disk-image copy with its reason
+("run from a disk image: move it to Applications first").
+
 ## Linux and macOS: the owner's scripts
 
 One script per system runs every check. Nothing is published, no real
