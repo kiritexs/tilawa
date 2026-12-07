@@ -160,6 +160,8 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
   and leaves what shows as it was (an offer, a Check now message); Check
   now says "Couldn't reach GitHub" (offline, a timeout, a page that isn't
   GitHub's), or "Something went wrong" (rate limited, an error answer).
+  **Releases page**, beside Check now, opens
+  `github.com/kiritexs/tilawa/releases` whatever the last check found.
 - **The notice:** a banner between the verse and the controls (full view
   only, never the mini view or the floating lyrics), "Update to …" in the
   tray menu, and a dot on the Settings button, whose tooltip says so.
@@ -170,8 +172,14 @@ done by the `app_self_update` package; Tilawa keeps its own notice.
   target, version, SHA-256 and size) must verify with one of the public
   keys in `core/platform/release_keys.dart` before anything is
   downloaded; then the file's size and SHA-256 must match. Anything else
-  installs nothing ("The download didn't pass its signature check"). With
-  no key there, nothing is offered.
+  installs nothing ("The download didn't pass its signature check"). A
+  release whose file no key verifies (a wrong key in this build, or a
+  tampered release) is never offered, nor its page opened: the check
+  passes over it (to an older signed release, if any), the daily check
+  says nothing, and Check now says "This copy found a newer release it
+  can't verify" (from the code and its tests; not seen on a device). With
+  no valid key at all, Check now fails ("Something went wrong").
+  `test/core/release_keys_test.dart` checks the build holds the two keys.
 - **Update, Windows** (installed by Tilawa's setup, for this user): the
   setup downloads to `%APPDATA%\Kiritex\Tilawa\updates` (resuming after an
   interruption), runs silently with `/UPDATE`, Tilawa quits through the

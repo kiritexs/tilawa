@@ -883,6 +883,14 @@
   "@updateProblemOther": {
     "description": "Update notice or Settings, after any other failure."
   },
+  "updateProblemCantVerify": "This copy found a newer release it can't verify. If this keeps happening, reinstall Tilawa from the releases page.",
+  "@updateProblemCantVerify": {
+    "description": "Settings, after Check now: a newer release exists but no trusted key verifies it (a wrong key in this build, or a tampered release). Never offered as an update."
+  },
+  "updateReleasesPage": "Releases page",
+  "@updateReleasesPage": {
+    "description": "Settings → Updates link: opens Tilawa's list of releases on GitHub, whatever the last check found."
+  },
   "settingsSectionUpdates": "Updates",
   "@settingsSectionUpdates": {
     "description": "Settings section title."

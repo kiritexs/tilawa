@@ -40,6 +40,7 @@ class _Card extends ConsumerWidget {
     final problem = switch (state.problem) {
       UpdateProblem.offline => l.updateProblemOffline,
       UpdateProblem.unverified => l.updateProblemUnverified,
+      UpdateProblem.cantVerify => l.updateProblemCantVerify,
       UpdateProblem.notInstalled => l.updateProblemNotInstalled,
       UpdateProblem.other => l.updateProblemOther,
       null => null,

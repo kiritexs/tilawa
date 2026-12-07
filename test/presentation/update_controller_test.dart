@@ -241,6 +241,31 @@ void main() {
     expect(updater.byHand.last, isTrue, reason: 'the file, to the person');
   });
 
+  test(
+    'a release no key verifies: said after Check now, never offered',
+    () async {
+      final c = make();
+      updater.unverified = '1.0.1';
+      final updates = c.read(updateProvider.notifier);
+      await updates.check();
+      expect(c.read(updateProvider).stage, UpdateStage.idle);
+      expect(c.read(updateProvider).notice, isFalse);
+      expect(c.read(settingsProvider).lastUpdateCheck, isPositive);
+      await updates.check(manual: true);
+      final u = c.read(updateProvider);
+      expect(u.stage, UpdateStage.failed);
+      expect(u.problem, UpdateProblem.cantVerify);
+      expect(u.release, isNull);
+      expect(u.notice, isFalse);
+    },
+  );
+
+  test('the releases page link opens Tilawa\'s list of releases', () async {
+    final c = make();
+    await c.read(updateProvider.notifier).openReleasesPage();
+    expect(updater.opened, ['https://github.com/kiritexs/tilawa/releases']);
+  });
+
   test('What\'s new opens the release page', () async {
     final c = make();
     updater.offer = choice();
@@ -298,6 +323,7 @@ class _Updater extends SelfUpdater {
   su.StartCheck start = const su.StartNothing();
   su.UpdateFailure? failure;
   su.UpdateFailure? checkFailure;
+  String? unverified;
   String? skipped;
   final updated = <String>[];
   final byHand = <bool>[];
@@ -305,6 +331,9 @@ class _Updater extends SelfUpdater {
 
   @override
   Future<String> appVersion() async => '1.0.0';
+
+  @override
+  String? get unverifiedVersion => unverified;
 
   @override
   Future<su.StartCheck?> confirmStart() async => start;

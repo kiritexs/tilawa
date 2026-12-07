@@ -5,10 +5,10 @@ packages:
     dependency: "direct main"
     description:
       name: app_self_update
-      sha256: "92f965470dc4caa956caf2bfff11f2e59b872db1b43749dd6c288fa34fdbb11b"
+      sha256: ae4086f85554591c6b83085dbc7e8c87ddf3a1fbd5a762747ce1650c2261710f
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0"
+    version: "0.2.1"
   archive:
     dependency: transitive
     description:

@@ -31,6 +31,7 @@ class UpdateStatusRow extends ConsumerWidget {
       UpdateStage.failed => switch (u.problem) {
         UpdateProblem.offline => l.updateProblemOffline,
         UpdateProblem.unverified => l.updateProblemUnverified,
+        UpdateProblem.cantVerify => l.updateProblemCantVerify,
         UpdateProblem.notInstalled => l.updateProblemNotInstalled,
         _ => l.updateProblemOther,
       },
@@ -55,6 +56,16 @@ class UpdateStatusRow extends ConsumerWidget {
                     status,
                     style: AppTypography.ui(11.5, color: colors.textTertiary),
                   ),
+                // Always there, whatever the last check found.
+                Pressable(
+                  onTap: updates.openReleasesPage,
+                  radius: AppRadius.sm,
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    l.updateReleasesPage,
+                    style: AppTypography.ui(11.5, color: colors.accent),
+                  ),
+                ),
               ],
             ),
           ),

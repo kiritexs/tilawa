@@ -655,6 +655,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'حدث خطأ. حاول مجددًا، أو نزّله من صفحة الإصدار.';
 
   @override
+  String get updateProblemCantVerify =>
+      'وجدت هذه النسخة إصدارًا أحدث لا تستطيع التحقق منه. إن تكرر ذلك، فأعد تثبيت تلاوة من صفحة الإصدارات.';
+
+  @override
+  String get updateReleasesPage => 'صفحة الإصدارات';
+
+  @override
   String get settingsSectionUpdates => 'التحديثات';
 
   @override

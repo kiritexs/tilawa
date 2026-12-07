@@ -181,6 +181,8 @@
   "updateProblemUnverified": "لم يجتز الملف المنزَّل فحص التوقيع، فلم يُثبَّت شيء.",
   "updateProblemNotInstalled": "لم يُثبَّت التحديث الأخير. حاول مجددًا، أو نزّله من صفحة الإصدار.",
   "updateProblemOther": "حدث خطأ. حاول مجددًا، أو نزّله من صفحة الإصدار.",
+  "updateProblemCantVerify": "وجدت هذه النسخة إصدارًا أحدث لا تستطيع التحقق منه. إن تكرر ذلك، فأعد تثبيت تلاوة من صفحة الإصدارات.",
+  "updateReleasesPage": "صفحة الإصدارات",
   "settingsSectionUpdates": "التحديثات",
   "settingsAutoCheckUpdates": "التحقق من التحديثات تلقائيًا",
   "settingsCheckNow": "تحقّق الآن",

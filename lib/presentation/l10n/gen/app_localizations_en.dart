@@ -644,6 +644,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong. Try again, or download it from the release page.';
 
   @override
+  String get updateProblemCantVerify =>
+      'This copy found a newer release it can\'t verify. If this keeps happening, reinstall Tilawa from the releases page.';
+
+  @override
+  String get updateReleasesPage => 'Releases page';
+
+  @override
   String get settingsSectionUpdates => 'Updates';
 
   @override

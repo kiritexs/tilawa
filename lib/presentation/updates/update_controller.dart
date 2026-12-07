@@ -7,7 +7,7 @@ import 'package:tilawa/presentation/settings/providers/settings_controller.dart'
 enum UpdateStage { idle, checking, upToDate, available, downloading, failed }
 
 /// Why the last check or update didn't work, for the message.
-enum UpdateProblem { offline, unverified, notInstalled, other }
+enum UpdateProblem { offline, unverified, cantVerify, notInstalled, other }
 
 /// What the updater knows. Nothing here ever installs by itself: the user
 /// picks Update, Later or Skip.
@@ -117,6 +117,19 @@ class UpdateController extends Notifier<UpdateState> {
               lastUpdateCheck: DateTime.now().millisecondsSinceEpoch,
             ),
           );
+      // A newer release no trusted key verifies: said after Check now
+      // only, never as a notice, and never offered or linked to.
+      if (choice == null && updater.unverifiedVersion != null) {
+        _choice = null;
+        state = manual
+            ? UpdateState(
+                stage: UpdateStage.failed,
+                current: current,
+                problem: UpdateProblem.cantVerify,
+              )
+            : before;
+        return;
+      }
       _choice = choice;
       final release = choice == null
           ? null
@@ -160,6 +173,10 @@ class UpdateController extends Notifier<UpdateState> {
     _choice = null;
     state = UpdateState(current: state.current);
   }
+
+  /// Opens Tilawa's list of releases, whatever the last check found.
+  Future<void> openReleasesPage() =>
+      ref.read(selfUpdaterProvider).openReleasesPage();
 
   /// Opens the release's page (its notes and every download).
   Future<void> openReleasePage() async {

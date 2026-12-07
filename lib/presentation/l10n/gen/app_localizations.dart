@@ -1185,6 +1185,18 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Try again, or download it from the release page.'**
   String get updateProblemOther;
 
+  /// Settings, after Check now: a newer release exists but no trusted key verifies it (a wrong key in this build, or a tampered release). Never offered as an update.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy found a newer release it can\'t verify. If this keeps happening, reinstall Tilawa from the releases page.'**
+  String get updateProblemCantVerify;
+
+  /// Settings → Updates link: opens Tilawa's list of releases on GitHub, whatever the last check found.
+  ///
+  /// In en, this message translates to:
+  /// **'Releases page'**
+  String get updateReleasesPage;
+
   /// Settings section title.
   ///
   /// In en, this message translates to:

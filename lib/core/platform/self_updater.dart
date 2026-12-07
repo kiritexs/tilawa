@@ -42,6 +42,17 @@ class SelfUpdater {
   static const repo = 'tilawa';
   static const appId = 'tilawa';
 
+  /// Tilawa's list of releases, for a link that works whatever the updater
+  /// found: built from [owner] and [repo] only, never from release data
+  /// (the address `AppSelfUpdate.releasesPage` gives).
+  static final releasesPage = Uri.https('github.com', '/$owner/$repo/releases');
+
+  /// The newest version the last [check] passed over because no trusted
+  /// key verifies it (a wrong key in this build, or a tampered release),
+  /// or null. Never offered, and its page never opened.
+  String? get unverifiedVersion => _unverified;
+  String? _unverified;
+
   Future<AppSelfUpdate?>? _updater;
 
   /// The running app's version, from the build ("1.1.0").
@@ -103,7 +114,10 @@ class SelfUpdater {
     final updater = await _get();
     if (updater == null) throw const UpdatesOff();
     try {
-      return await updater.check(skipped: skipped);
+      final choice = await updater.check(skipped: skipped);
+      _unverified = updater.unverifiedVersion;
+      if (_unverified case final v?) _log('passed over $v: not verified');
+      return choice;
     } on UpdateFailure catch (e) {
       _log('check failed: $e');
       rethrow;
@@ -162,6 +176,9 @@ class SelfUpdater {
   Future<void> cancel() async => (await _updater)?.cancel();
 
   /// Opens [url] (the release page) in the default browser.
+  /// Opens [releasesPage].
+  Future<void> openReleasesPage() => openPage(releasesPage.toString());
+
   Future<void> openPage(String url) async {
     final (exe, args) = Platform.isWindows
         ? ('explorer.exe', [url])
