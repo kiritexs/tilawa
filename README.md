@@ -244,8 +244,9 @@ flutter analyze
 flutter test        # includes test/architecture_test.dart (layer rules)
 ```
 
-Contributions work differently from an open-source project: bug reports
-and word-timing files are welcome, code by invitation only. See
+Contributions work differently from an open-source project: bug reports,
+word-timing files and pull requests are welcome (for a larger change, open
+an issue first), and you keep the copyright in what you send. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
