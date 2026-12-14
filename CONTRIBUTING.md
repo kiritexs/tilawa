@@ -3,10 +3,11 @@
 Thank you for wanting to help. Tilawa is source-available under the
 [Tilawa Source-Available License](LICENSE), so contributions work a little
 differently from an open-source project. Please read Section 4 of the
-licence before sending anything: by contributing, you assign your
-contribution to the author, and every accepted contribution is credited
-to you, under the name or handle you choose (at least in the commit
-history).
+licence before sending anything: you keep the copyright in your
+contribution and give the author a permanent licence to use it in
+Tilawa, under any terms the author chooses. Every accepted contribution
+is credited to you, under the name or handle you choose (at least in the
+commit history).
 
 ## Welcome
 

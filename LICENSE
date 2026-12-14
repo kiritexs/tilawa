@@ -31,14 +31,16 @@ IF YOU DO NOT AGREE, YOU MUST NOT ACCESS OR USE THE WORK.
 1. OWNERSHIP
 ------------
 
-The Work is owned exclusively by the Author. All intellectual property
-rights in the Work — including copyright, database rights, design rights,
-moral rights, trade secrets, trade dress, and trademarks — belong solely
-to the Author. The Work is protected worldwide under the Berne Convention
-for the Protection of Literary and Artistic Works, the WIPO Copyright
-Treaty, the TRIPS Agreement, and the national laws of every country in
-which protection is available. Nothing in this LICENSE transfers or
-assigns any ownership, in whole or in part, to anyone.
+The Work is owned exclusively by the Author, except the copyright that
+contributors keep in their own Contributions under Section 4. All other
+intellectual property rights in the Work — including copyright, database
+rights, design rights, moral rights, trade secrets, trade dress, and
+trademarks — belong solely to the Author. The Work is protected
+worldwide under the Berne Convention for the Protection of Literary and
+Artistic Works, the WIPO Copyright Treaty, the TRIPS Agreement, and the
+national laws of every country in which protection is available.
+Nothing in this LICENSE transfers or assigns any ownership, in whole or
+in part, to anyone.
 
 
 2. PERMITTED USE
@@ -147,22 +149,22 @@ modification, fix, branch, pull request, feedback, suggestion, or idea
 (a "Contribution") — relating to the Work, then by doing so the following
 apply automatically:
 
-  (a) Assignment of ownership to the Author. You irrevocably and
-      unconditionally assign to the Author, worldwide and in perpetuity,
-      all right, title, and interest — including all copyright and other
-      intellectual property rights — in and to your Contribution, and
-      you, to the fullest extent permitted by law, waive — or, where
-      waiver is not permitted, irrevocably agree never to assert — any
-      moral rights in the Contribution against the Author or the Author's
-      successors, assignees, and licensees. To the extent any such
-      assignment is not legally effective, you grant the Author a
-      perpetual, worldwide, exclusive, irrevocable, royalty-free, fully
-      sublicensable license to use, modify, and exploit the Contribution
-      for any purpose. The Work as a whole, including any incorporated
-      Contribution, remains the sole and exclusive property of the
-      Author. The Author credits every accepted Contribution to its
-      contributor, under the name or handle the contributor chooses, in
-      the official repository (at least in its commit history).
+  (a) Licence to the Author. You keep the copyright in your
+      Contribution. You grant the Author a perpetual, worldwide,
+      non-exclusive, irrevocable, royalty-free, and fully sublicensable
+      license to use, copy, modify, distribute, relicense, and otherwise
+      exploit the Contribution, as part of the Work or on its own, for
+      any purpose, including commercially and under any license terms
+      the Author chooses. This includes a license under any patent you
+      hold that the Contribution uses. To the fullest extent permitted by
+      law, you waive — or, where waiver is not permitted, agree never to
+      assert — any moral rights in the Contribution against the Author
+      or anyone the Author licenses it to. Once included, the
+      Contribution is distributed as part of the Work under this
+      LICENSE, and the Author alone decides the Work's terms. The Author
+      credits every accepted Contribution to its contributor, under the
+      name or handle the contributor chooses, in the official repository
+      (at least in its commit history).
 
   (b) Your warranties. You represent and warrant that the Contribution is
       your own original work, that you have the full right and authority
