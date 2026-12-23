@@ -48,7 +48,10 @@ class PlayerController extends Notifier<PlayerState>
 
   /// Whether the recording being loaded should sound once it's here. Play
   /// and pause pressed meanwhile change this.
-  bool _playWhenLoaded = false;
+  bool get _playWhenLoaded => state.willPlay;
+  set _playWhenLoaded(bool on) {
+    if (state.willPlay != on) state = state.copyWith(willPlay: on);
+  }
 
   /// A seek asked for before the recording opened: mpv drops those.
   int? _seekWhenOpen;
@@ -97,7 +100,7 @@ class PlayerController extends Notifier<PlayerState>
       e.position.listen((p) => _onPosition(p.inMilliseconds)),
       e.playing.listen((p) {
         // A recording the listener has already moved on from, opened late.
-        if (p && state.loading) {
+        if (p && !state.ready) {
           unawaited(e.pause());
           return;
         }
@@ -182,6 +185,7 @@ class PlayerController extends Notifier<PlayerState>
     clock.running = false;
     if (_engine.isPlaying) unawaited(_engine.pause());
     if (state.hifz != null && state.hifz!.surah != surah) stopHifz();
+    _endTurn();
     state = state.copyWith(
       surah: surah,
       reciterId: rid,
@@ -352,12 +356,22 @@ class PlayerController extends Notifier<PlayerState>
       _reopen = true;
       return;
     }
+    _fail(PlayerProblem.server);
+  }
+
+  /// The recording can't go on. It is let go, so that nothing plays on
+  /// behind the message, and Play, a chosen verse and Retry all load it
+  /// anew from where it was.
+  void _fail(PlayerProblem problem) {
     _hold = false;
     clock.running = false;
+    stopHifz();
     state = state.copyWith(
       loading: false,
       playing: false,
-      problem: PlayerProblem.server,
+      problem: problem,
+      verseIndex: state.verseNumber - 1,
+      clearRecording: true,
     );
   }
 
@@ -421,24 +435,20 @@ class PlayerController extends Notifier<PlayerState>
 
   /// mpv reports a stream that died as finished. A length can be off (a
   /// bitrate estimate), so this asks for a clear gap: 10 s and, where the
-  /// recording is timed, before its last verse; else a fifth of the file.
+  /// recording is timed, before its last verse; else half of the file.
   bool get _cutShort {
     final total = state.duration.inMilliseconds;
     final at = _engine.currentPosition.inMilliseconds;
     if (total <= 0 || at > total - 10000) return false;
     final timings = state.recitation?.timings;
     return _following || timings == null || timings.isEmpty
-        ? at < total * 0.8
+        ? at < total * 0.5
         : at < timings.last.fromMs;
   }
 
   Future<void> _onCompleted() async {
     if (_advancing || state.loading) return;
-    if (_cutShort) {
-      clock.running = false;
-      state = state.copyWith(playing: false, problem: PlayerProblem.offline);
-      return;
-    }
+    if (_cutShort) return _fail(PlayerProblem.offline);
     final timings = state.recitation?.timings;
     if (state.hifz != null && timings != null && timings.isNotEmpty) {
       _hifzTick(timings.last.toMs, timings, ended: true);
@@ -490,20 +500,19 @@ class PlayerController extends Notifier<PlayerState>
     await _engine.playOrPause();
   }
 
+  /// Plays, whatever it did before (a toggle can't promise that: the
+  /// engine may be about to say it plays already).
   Future<void> play() async {
-    if (state.loading) {
-      _playWhenLoaded = true;
-    } else if (!state.playing) {
-      await togglePlay();
-    }
+    if (state.problem != null) return retry();
+    _playWhenLoaded = true;
+    if (state.ready) await _play();
   }
 
   /// Stops the sound, and what would start it by itself in a moment: a
   /// surah still loading, or the end of the listener's turn.
   Future<void> pause() async {
     _playWhenLoaded = false;
-    _hifzTurn?.cancel();
-    if (state.hifzWaiting) state = state.copyWith(hifzWaiting: false);
+    _endTurn();
     await _engine.pause();
   }
 
@@ -512,7 +521,8 @@ class PlayerController extends Notifier<PlayerState>
   @override
   Future<void> _play() async {
     final rec = state.recitation;
-    if (!_reopen || rec == null) return _engine.play();
+    if (rec == null) return; // the engine still has the old one
+    if (!_reopen) return _engine.play();
     _reopen = false;
     _opened = false;
     _seekWhenOpen = null;

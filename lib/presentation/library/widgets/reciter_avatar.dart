@@ -35,12 +35,16 @@ class ReciterAvatar extends StatelessWidget {
         ),
         border: Border.all(color: palette.glow.withValues(alpha: 0.35)),
       ),
-      child: Text(
-        initials,
-        style: AppTypography.ui(
-          size * 0.36,
-          weight: FontWeight.w800,
-          color: palette.glow,
+      // A picture of the name beside it: it stays its size, and isn't read.
+      child: ExcludeSemantics(
+        child: Text(
+          initials,
+          textScaler: TextScaler.noScaling,
+          style: AppTypography.ui(
+            size * 0.36,
+            weight: FontWeight.w800,
+            color: palette.glow,
+          ),
         ),
       ),
     );

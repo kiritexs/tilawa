@@ -45,6 +45,12 @@ mixin _HifzPractice on Notifier<PlayerState> {
     if (!state.playing) await _play();
   }
 
+  /// The listener's turn is over, without the player going on by itself.
+  void _endTurn() {
+    _hifzTurn?.cancel();
+    if (state.hifzWaiting) state = state.copyWith(hifzWaiting: false);
+  }
+
   void stopHifz() {
     _hifzTurn?.cancel();
     if (state.hifz != null) state = state.copyWith(clearHifz: true);

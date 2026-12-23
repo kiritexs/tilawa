@@ -19,6 +19,7 @@ class PlayerState {
     this.playing = false,
     this.buffering = false,
     this.waitingForSound = false,
+    this.willPlay = false,
     this.verseIndex = 0,
     this.duration = Duration.zero,
     this.hifz,
@@ -43,6 +44,13 @@ class PlayerState {
   /// reports "playing" while it is still downloading, so [playing] alone
   /// doesn't mean the listener hears anything.
   final bool waitingForSound;
+
+  /// The recording being loaded will sound once it's here.
+  final bool willPlay;
+
+  /// What the play button shows, and so what pressing it undoes: while a
+  /// surah loads, whether it's going to play.
+  bool get showsPlaying => loading ? willPlay : playing;
 
   /// The listener is waiting on something: the surah loading, the network
   /// catching up, or pressed play on a recording that hasn't started.
@@ -95,6 +103,7 @@ class PlayerState {
     bool? playing,
     bool? buffering,
     bool? waitingForSound,
+    bool? willPlay,
     int? verseIndex,
     Duration? duration,
     HifzPlan? hifz,
@@ -113,6 +122,7 @@ class PlayerState {
     playing: playing ?? this.playing,
     buffering: buffering ?? this.buffering,
     waitingForSound: waitingForSound ?? this.waitingForSound,
+    willPlay: willPlay ?? this.willPlay,
     verseIndex: verseIndex ?? this.verseIndex,
     duration: duration ?? this.duration,
     hifz: clearHifz ? null : (hifz ?? this.hifz),

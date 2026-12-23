@@ -258,12 +258,15 @@ class _SurahRow extends StatelessWidget {
                 ),
                 child: Transform.rotate(
                   angle: -0.785398,
-                  child: Text(
-                    '${surah.number}',
-                    style: AppTypography.ui(
-                      10.5,
-                      weight: FontWeight.w700,
-                      color: current ? glow : context.colors.textSecondary,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${surah.number}',
+                      style: AppTypography.ui(
+                        10.5,
+                        weight: FontWeight.w700,
+                        color: current ? glow : context.colors.textSecondary,
+                      ),
                     ),
                   ),
                 ),

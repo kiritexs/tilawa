@@ -19,8 +19,8 @@ import 'package:tilawa/presentation/player/widgets/playback_time.dart';
 import 'package:tilawa/presentation/player/widgets/translation_line.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 
-/// What the 2026-12-23 review found in the player: each of these failed
-/// before its fix.
+/// What the 2026-12-23 review found in the player, and what the review of
+/// its fixes found in those.
 void main() {
   late _Engine engine;
   late _Repo repo;
@@ -111,8 +111,18 @@ void main() {
     final c = await opened(const AppSettings(surah: 2));
     final player = c.read(playerProvider.notifier);
     for (final (press, plays) in <(Future<void> Function(), bool)>[
+      (() async {}, true),
       (player.pause, false),
+      // The button shows Pause meanwhile, so that's what it does…
       (player.togglePlay, false),
+      // …and pressed again, Play.
+      (
+        () async {
+          await player.togglePlay();
+          await player.togglePlay();
+        },
+        true,
+      ),
       (
         () async {
           await player.pause();
@@ -124,7 +134,9 @@ void main() {
       repo.gate = Completer<void>();
       unawaited(player.load(3));
       await settle();
+      expect(c.read(playerProvider).showsPlaying, isTrue);
       await press();
+      expect(c.read(playerProvider).showsPlaying, plays);
       repo.gate!.complete();
       await settle();
       expect(engine.opened, ('rec-7-3', 0, plays));
@@ -149,6 +161,27 @@ void main() {
       expect(engine.toggles, 0, reason: 'never the old recording');
       expect(engine.opened, ('rec-7-3', 199000, true));
       expect(c.read(playerProvider).problem, isNull);
+    });
+
+    test("can't let the old one sound when the listener's turn ends", () async {
+      final c = await opened(const AppSettings(surah: 2));
+      final player = c.read(playerProvider.notifier);
+      engine.emitPlaying(true);
+      await player.startHifz(
+        const HifzPlan(surah: 2, fromVerse: 1, toVerse: 3, gap: HifzGap.recite),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      engine.emitPosition(990);
+      await settle();
+      expect(c.read(playerProvider).hifzWaiting, isTrue);
+      repo.fail = true;
+      await player.selectReciter(9);
+      expect(c.read(playerProvider).problem, PlayerProblem.offline);
+      await Future<void>.delayed(const Duration(milliseconds: 2300));
+      expect(engine.playing_, isFalse);
+      engine.emitPlaying(true); // or by opening late
+      await settle();
+      expect(engine.playing_, isFalse);
     });
 
     test('an error of the old recording is not the new one\'s', () async {
@@ -211,6 +244,11 @@ void main() {
       expect(c.read(playerProvider).problem, PlayerProblem.offline);
       expect(c.read(playerProvider).surah, 3);
       expect(c.read(playerProvider).verseNumber, 21);
+      expect(c.read(playerProvider).canPractise, isFalse);
+      // Choosing a verse loads it anew, not behind the message.
+      await c.read(playerProvider.notifier).jumpTo(3, 30);
+      expect(engine.opened, ('rec-7-3', 29000, true));
+      expect(c.read(playerProvider).problem, isNull);
     });
 
     test('in its last verse is the end, whatever its length says', () async {
@@ -450,6 +488,7 @@ class _Engine implements AudioEngine {
     await null; // not from inside the event that asked for it
     emitPlaying(false);
   }
+
   @override
   Future<void> playOrPause() async {
     toggles++;

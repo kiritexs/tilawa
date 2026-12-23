@@ -217,7 +217,7 @@ class TransportButtons extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(playerProvider.select((p) => (p.playing, p.busy)));
+    final s = ref.watch(playerProvider.select((p) => (p.showsPlaying, p.busy)));
     final actions = ref.read(playerActionsProvider);
     // Media controls keep their order in right-to-left languages too.
     return Row(
