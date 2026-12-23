@@ -35,6 +35,7 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime>
   final _ms = ValueNotifier<int>(0);
   late final Ticker _ticker = createTicker((_) => _publish());
   late final ValueListenable<bool> _visible;
+  late final ValueListenable<int> _moved;
 
   void _publish() => _ms.value = ref.read(playerProvider.notifier).clock.ms;
 
@@ -50,6 +51,8 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime>
   void initState() {
     super.initState();
     _visible = ref.read(windowServiceProvider).visible..addListener(_sync);
+    _moved = ref.read(playerProvider.notifier).clock.moved
+      ..addListener(_publish);
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
   }
 
@@ -62,6 +65,7 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime>
   @override
   void dispose() {
     _visible.removeListener(_sync);
+    _moved.removeListener(_publish);
     _ticker.dispose();
     _ms.dispose();
     super.dispose();
@@ -69,7 +73,8 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime>
 
   @override
   Widget build(BuildContext context) {
-    // Any player change (seek, verse, load) republishes once, even paused.
+    // Any player change (verse, load) republishes once, even paused; so
+    // does every jump of the clock.
     ref.listen(playerProvider, (_, _) => _sync());
     return _PlaybackTimeScope(ms: _ms, child: widget.child);
   }

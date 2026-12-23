@@ -350,12 +350,14 @@ class DesktopWiring {
       }, (id) => _actions.run(id as PlayerAction));
 
   void _onMediaButton(MediaButton b) {
-    final playing = container.read(playerProvider).playing;
+    final player = container.read(playerProvider.notifier);
     switch (b) {
-      // Play and pause can arrive separately; act only when they change
-      // the state. A toggle always does.
-      case MediaButton.play when !playing:
-      case MediaButton.pause when playing:
+      // Play and pause can arrive separately, and say what they want: also
+      // while a surah loads, when nothing plays yet.
+      case MediaButton.play:
+        player.play();
+      case MediaButton.pause:
+        player.pause();
       case MediaButton.toggle:
         _actions.run(PlayerAction.playPause);
       case MediaButton.next:
@@ -364,8 +366,6 @@ class DesktopWiring {
         _actions.run(PlayerAction.prevVerse);
       case MediaButton.raise:
         if (!_overlayOn) window.show();
-      case MediaButton.play || MediaButton.pause:
-        break;
     }
   }
 

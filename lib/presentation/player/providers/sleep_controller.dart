@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/domain/rules/sleep_timer.dart';
+import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 
@@ -57,12 +58,15 @@ class SleepController extends Notifier<SleepTimer?> {
     unawaited(ref.read(audioEngineProvider).setVolume(volume * fade));
   }
 
+  /// Through the player, not the engine: a surah still loading or the
+  /// listener's turn while memorising would start the sound again.
   Future<void> _stop() async {
     _tick?.cancel();
     state = null;
-    final engine = ref.read(audioEngineProvider);
-    await engine.pause();
-    await engine.setVolume(ref.read(settingsProvider).volume);
+    await ref.read(playerProvider.notifier).pause();
+    await ref
+        .read(audioEngineProvider)
+        .setVolume(ref.read(settingsProvider).volume);
   }
 
   void _restoreVolume() {

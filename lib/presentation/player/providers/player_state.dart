@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
 import 'package:tilawa/domain/rules/hifz.dart';
@@ -8,6 +9,7 @@ enum PlayerProblem { offline, missing, server }
 class PlayerState {
   const PlayerState({
     this.chapters = const [],
+    this.chaptersFailed = false,
     required this.surah,
     required this.reciterId,
     this.verses,
@@ -25,6 +27,9 @@ class PlayerState {
   });
 
   final List<Surah> chapters;
+
+  /// The surah list couldn't be read; the surah picker offers to try again.
+  final bool chaptersFailed;
   final int surah;
   final int reciterId;
   final List<Verse>? verses;
@@ -63,8 +68,13 @@ class PlayerState {
     return r == null || r.timings.isEmpty || r.sync == SyncQuality.none;
   }
 
+  /// Memorising needs a verse timeline (not an audio-only recording).
+  bool get canPractise => ready && !followingManually;
+
   Surah? get surahInfo => chapters.length >= surah ? chapters[surah - 1] : null;
 
+  /// The verse on screen; while a recording loads or after it failed, the
+  /// one that was asked for.
   int get verseNumber {
     final t = recitation?.timings;
     if (t == null || t.isEmpty) return verseIndex + 1;
@@ -73,10 +83,12 @@ class PlayerState {
 
   PlayerState copyWith({
     List<Surah>? chapters,
+    bool? chaptersFailed,
     int? surah,
     int? reciterId,
     List<Verse>? verses,
     Recitation? recitation,
+    bool clearRecording = false,
     bool? loading,
     PlayerProblem? problem,
     bool clearProblem = false,
@@ -91,10 +103,11 @@ class PlayerState {
     bool clearHifz = false,
   }) => PlayerState(
     chapters: chapters ?? this.chapters,
+    chaptersFailed: chaptersFailed ?? this.chaptersFailed,
     surah: surah ?? this.surah,
     reciterId: reciterId ?? this.reciterId,
-    verses: verses ?? this.verses,
-    recitation: recitation ?? this.recitation,
+    verses: clearRecording ? null : (verses ?? this.verses),
+    recitation: clearRecording ? null : (recitation ?? this.recitation),
     loading: loading ?? this.loading,
     problem: clearProblem ? null : (problem ?? this.problem),
     playing: playing ?? this.playing,
@@ -116,6 +129,10 @@ class PlaybackClock {
   final _since = Stopwatch();
   bool _running = false;
   double rate = 1;
+
+  /// Ticks when the listener moved ([jump]): with playback paused, nothing
+  /// else says that the position changed.
+  final moved = ValueNotifier<int>(0);
 
   bool get running => _running;
 
@@ -139,6 +156,12 @@ class PlaybackClock {
     _since
       ..reset()
       ..start();
+  }
+
+  /// [sync] to a place the listener chose, and say so.
+  void jump(int ms) {
+    sync(ms);
+    moved.value++;
   }
 
   int get ms => _running

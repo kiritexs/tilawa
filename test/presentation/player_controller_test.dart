@@ -262,7 +262,7 @@ void main() {
       c.read(playerProvider);
       await settle();
       final player = c.read(playerProvider.notifier);
-      expect(player.canPractise, isFalse);
+      expect(c.read(playerProvider).canPractise, isFalse);
       await player.startHifz(
         const HifzPlan(surah: 2, fromVerse: 1, toVerse: 2),
       );

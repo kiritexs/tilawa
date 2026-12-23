@@ -18,12 +18,30 @@ final translationSourceProvider = Provider<TranslationSource?>((ref) {
       .firstOrNull;
 });
 
-/// The chosen meaning for every verse of the current surah.
-final surahTranslationProvider = FutureProvider<Map<int, String>?>((ref) {
+/// Named by what it translates: while the next one loads (or fails), a
+/// provider keeps its last value, which belongs to the surah before.
+final _loadedTranslationProvider =
+    FutureProvider<({int source, int surah, Map<int, String> texts})?>((
+      ref,
+    ) async {
+      final source = ref.watch(translationSourceProvider);
+      final surah = ref.watch(playerProvider.select((p) => p.surah));
+      if (source == null) return null;
+      final texts = await ref
+          .read(quranRepositoryProvider)
+          .translation(source.id, surah);
+      return (source: source.id, surah: surah, texts: texts);
+    });
+
+/// The chosen meaning for every verse of the current surah, by number;
+/// empty until it is here.
+final surahTranslationProvider = Provider<Map<int, String>>((ref) {
+  final t = ref.watch(_loadedTranslationProvider).value;
   final source = ref.watch(translationSourceProvider);
   final surah = ref.watch(playerProvider.select((p) => p.surah));
-  if (source == null) return Future.value(null);
-  return ref.read(quranRepositoryProvider).translation(source.id, surah);
+  return t != null && t.source == source?.id && t.surah == surah
+      ? t.texts
+      : const {};
 });
 
 /// The meaning of the verse being recited, under the verse. Quietly absent
@@ -52,7 +70,7 @@ class _TranslationLineState extends ConsumerState<TranslationLine> {
   @override
   Widget build(BuildContext context) {
     final source = ref.watch(translationSourceProvider);
-    final text = ref.watch(surahTranslationProvider).value?[widget.verse];
+    final text = ref.watch(surahTranslationProvider)[widget.verse];
     final show = source != null && text != null && text.isNotEmpty;
     final colors = context.colors;
     final style = source != null && source.rtl

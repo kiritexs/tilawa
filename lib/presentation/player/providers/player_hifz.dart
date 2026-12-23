@@ -6,7 +6,6 @@ part of 'player_controller.dart';
 mixin _HifzPractice on Notifier<PlayerState> {
   AudioEngine get _engine;
   SettingsController get _settings;
-  bool get _following;
   Future<void> _seekMs(int ms);
   Future<void> _play();
   set _loopIndex(int? index);
@@ -16,13 +15,12 @@ mixin _HifzPractice on Notifier<PlayerState> {
   Timer? _hifzTurn;
   final _hifzHold = Stopwatch();
 
-  /// Memorisation needs a verse timeline (not audio-only recordings).
-  bool get canPractise => state.ready && !_following;
-
   /// Practise [plan] (a range of the current surah) from its first verse.
   Future<void> startHifz(HifzPlan plan) async {
     final timings = state.recitation?.timings;
-    if (!canPractise || timings == null || plan.surah != state.surah) return;
+    if (!state.canPractise || timings == null || plan.surah != state.surah) {
+      return;
+    }
     final i = timings.indexWhere((t) => t.verseNumber == plan.fromVerse);
     if (i < 0) return;
     _hifzTurn?.cancel();

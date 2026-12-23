@@ -1,0 +1,465 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tilawa/core/errors/failure.dart';
+import 'package:tilawa/core/platform/audio_engine.dart';
+import 'package:tilawa/core/platform/window_service.dart';
+import 'package:tilawa/domain/entities/app_settings.dart';
+import 'package:tilawa/domain/entities/quran.dart';
+import 'package:tilawa/domain/entities/recitation.dart';
+import 'package:tilawa/domain/repositories/repositories.dart';
+import 'package:tilawa/domain/rules/hifz.dart';
+import 'package:tilawa/presentation/player/providers/player_controller.dart';
+import 'package:tilawa/presentation/player/providers/player_state.dart';
+import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
+import 'package:tilawa/presentation/player/widgets/playback_time.dart';
+import 'package:tilawa/presentation/player/widgets/translation_line.dart';
+import 'package:tilawa/presentation/providers/app_providers.dart';
+
+/// What the 2026-12-23 review found in the player: each of these failed
+/// before its fix.
+void main() {
+  late _Engine engine;
+  late _Repo repo;
+  late _Settings saved;
+
+  ProviderContainer make(AppSettings s) {
+    saved = _Settings(s);
+    final c = ProviderContainer(
+      overrides: [
+        audioEngineProvider.overrideWithValue(engine),
+        quranRepositoryProvider.overrideWithValue(repo),
+        settingsRepositoryProvider.overrideWithValue(saved),
+        windowServiceProvider.overrideWithValue(
+          WindowService()..visible.value = true,
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  Future<void> settle() async {
+    for (var i = 0; i < 10; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+
+  Future<ProviderContainer> opened(AppSettings s) async {
+    final c = make(s);
+    c.read(playerProvider);
+    await settle();
+    return c;
+  }
+
+  Future<void> sleepNow(ProviderContainer c) async {
+    final sleep = c.read(sleepProvider.notifier)..inMinutes(1);
+    final later = DateTime.now().add(const Duration(minutes: 5));
+    sleep.now = () => later;
+    await Future<void>.delayed(const Duration(milliseconds: 650));
+    expect(c.read(sleepProvider), isNull, reason: 'the timer ran out');
+  }
+
+  setUp(() {
+    engine = _Engine();
+    repo = _Repo();
+  });
+
+  group('the sleep timer stays stopped', () {
+    test("when it runs out in the listener's turn", () async {
+      final c = await opened(const AppSettings(surah: 2));
+      engine.emitPlaying(true);
+      await c
+          .read(playerProvider.notifier)
+          .startHifz(
+            const HifzPlan(
+              surah: 2,
+              fromVerse: 1,
+              toVerse: 3,
+              verseRepeats: 1,
+              rangeRepeats: 0,
+              gap: HifzGap.recite,
+            ),
+          );
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      engine.emitPosition(990);
+      await settle();
+      expect(c.read(playerProvider).hifzWaiting, isTrue);
+      await sleepNow(c);
+      expect(engine.playing_, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 1800));
+      expect(engine.playing_, isFalse, reason: 'the turn ended: still asleep');
+      expect(c.read(playerProvider).hifzWaiting, isFalse);
+    });
+
+    test('when it runs out while a surah loads', () async {
+      final c = await opened(const AppSettings(surah: 2));
+      repo.gate = Completer<void>();
+      unawaited(c.read(playerProvider.notifier).load(3));
+      await settle();
+      await sleepNow(c);
+      repo.gate!.complete();
+      await settle();
+      expect(engine.opened, ('rec-7-3', 0, false));
+    });
+  });
+
+  test('play and pause pressed while a surah loads are kept', () async {
+    final c = await opened(const AppSettings(surah: 2));
+    final player = c.read(playerProvider.notifier);
+    for (final (press, plays) in <(Future<void> Function(), bool)>[
+      (player.pause, false),
+      (player.togglePlay, false),
+      (
+        () async {
+          await player.pause();
+          await player.play();
+        },
+        true,
+      ),
+    ]) {
+      repo.gate = Completer<void>();
+      unawaited(player.load(3));
+      await settle();
+      await press();
+      repo.gate!.complete();
+      await settle();
+      expect(engine.opened, ('rec-7-3', 0, plays));
+    }
+  });
+
+  group('a load that fails', () {
+    test('keeps the verse that was asked for, and Play tries again', () async {
+      final c = await opened(const AppSettings(surah: 2));
+      final player = c.read(playerProvider.notifier);
+      repo
+        ..fail = true
+        ..verseCount = 250;
+      await player.jumpTo(3, 200);
+      final p = c.read(playerProvider);
+      expect(p.problem, PlayerProblem.offline);
+      expect((p.surah, p.verseNumber, p.ready), (3, 200, false));
+
+      repo.fail = false;
+      await player.togglePlay();
+      await settle();
+      expect(engine.toggles, 0, reason: 'never the old recording');
+      expect(engine.opened, ('rec-7-3', 199000, true));
+      expect(c.read(playerProvider).problem, isNull);
+    });
+
+    test('an error of the old recording is not the new one\'s', () async {
+      final c = await opened(const AppSettings(surah: 2));
+      repo.gate = Completer<void>();
+      unawaited(c.read(playerProvider.notifier).load(3));
+      await settle();
+      engine
+        ..playing_ = false
+        ..emitError('the old stream went away');
+      repo.gate!.complete();
+      await settle();
+      expect(c.read(playerProvider).problem, isNull);
+      expect(c.read(playerProvider).ready, isTrue);
+    });
+  });
+
+  test('previous pressed again while the longer surah before loads', () async {
+    final c = await opened(const AppSettings(surah: 4));
+    repo.gate = Completer<void>();
+    final player = c.read(playerProvider.notifier);
+    unawaited(player.load(3, startVerse: 7, autoplay: false));
+    await settle();
+    await player.prevVerse(); // threw a RangeError
+    repo.gate!.complete();
+  });
+
+  test('a late recording the listener moved on from is silenced', () async {
+    final c = await opened(const AppSettings(surah: 2));
+    repo.gate = Completer<void>();
+    unawaited(c.read(playerProvider.notifier).load(3));
+    await settle();
+    engine.emitPlaying(true); // surah 2 only starts to sound now
+    await settle();
+    expect(engine.playing_, isFalse);
+    repo.gate!.complete();
+  });
+
+  test('a seek before the recording opened is made once it has', () async {
+    final c = await opened(const AppSettings(surah: 2));
+    await c.read(playerProvider.notifier).seekToVerse(2);
+    engine.at(0); // mpv drops a seek before the file is open
+    engine.seeks.clear();
+    engine.emitDuration(3000);
+    expect(engine.seeks, [2000]);
+    engine.emitDuration(3001);
+    expect(engine.seeks, [2000], reason: 'once');
+  });
+
+  group('a finished file', () {
+    test('far from its end is a lost connection, not the end', () async {
+      final c = await opened(const AppSettings(surah: 2));
+      repo.verseCount = 100;
+      await c.read(playerProvider.notifier).load(3);
+      engine
+        ..emitDuration(100000)
+        ..emitPosition(20000)
+        ..emitCompleted();
+      await settle();
+      expect(c.read(playerProvider).problem, PlayerProblem.offline);
+      expect(c.read(playerProvider).surah, 3);
+      expect(c.read(playerProvider).verseNumber, 21);
+    });
+
+    test('in its last verse is the end, whatever its length says', () async {
+      final c = await opened(const AppSettings(surah: 2));
+      repo.verseCount = 100;
+      await c.read(playerProvider.notifier).load(3);
+      engine
+        ..emitDuration(115000) // a bitrate estimate, too long
+        ..emitPosition(99500)
+        ..emitCompleted();
+      await settle();
+      expect(c.read(playerProvider).surah, 4);
+    });
+  });
+
+  test('a jump inside the surah is where it resumes', () async {
+    final c = await opened(const AppSettings(surah: 2));
+    final player = c.read(playerProvider.notifier);
+    await player.seekToVerse(2);
+    await c.read(settingsRepositoryProvider).save(saved.s);
+    await Future<void>.delayed(const Duration(milliseconds: 550));
+    expect(saved.s.verse, 3);
+    await player.seekFraction(0); // no length yet: nothing
+    engine.emitDuration(3000);
+    await player.seekFraction(0.5);
+    expect(c.read(playerProvider).verseIndex, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 550));
+    expect(saved.s.verse, 2);
+  });
+
+  testWidgets('moving while paused moves what is shown', (tester) async {
+    final c = make(const AppSettings(surah: 2));
+    await tester.runAsync(() async {
+      c.read(playerProvider);
+      await settle();
+    });
+    engine.emitDuration(3000);
+    late ValueListenable<int> time;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: PlaybackTime(
+          child: Builder(
+            builder: (context) {
+              time = PlaybackTime.of(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    final player = c.read(playerProvider.notifier);
+    await player.nextVerse();
+    expect(time.value, 1000);
+    await player.seekFraction(0.4); // still verse 2: no other change
+    expect(time.value, 1200);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  test(
+    "a translation belongs to its surah while the next one's loads",
+    () async {
+      final c = await opened(const AppSettings(surah: 2, translationId: 1));
+      c.listen(surahTranslationProvider, (_, _) {});
+      await settle();
+      expect(c.read(surahTranslationProvider)[1], 'meaning 2:1');
+      repo.translationGate = Completer<void>();
+      await c.read(playerProvider.notifier).load(3);
+      await settle();
+      expect(c.read(surahTranslationProvider)[1], isNull);
+      repo.translationGate!.complete();
+      await settle();
+      expect(c.read(surahTranslationProvider)[1], 'meaning 3:1');
+    },
+  );
+
+  test('the surah list comes on its own, and can be asked for again', () async {
+    repo
+      ..missingSurah = 2
+      ..failChapters = true;
+    final c = await opened(const AppSettings(surah: 2));
+    expect(c.read(playerProvider).problem, PlayerProblem.missing);
+    expect(c.read(playerProvider).chaptersFailed, isTrue);
+    repo.failChapters = false;
+    await c.read(playerProvider.notifier).ensureChapters();
+    expect(c.read(playerProvider).chapters, hasLength(114));
+    expect(c.read(playerProvider).chaptersFailed, isFalse);
+  });
+}
+
+class _Settings implements SettingsRepository {
+  _Settings(this.s);
+  AppSettings s;
+  @override
+  AppSettings load() => s;
+  @override
+  Future<void> save(AppSettings settings) async => s = settings;
+}
+
+class _Repo implements QuranRepository {
+  bool fail = false, failChapters = false;
+  int? missingSurah;
+  int verseCount = 3;
+  Completer<void>? gate, translationGate;
+
+  void _check() => fail ? throw const UnreachableFailure() : null;
+
+  @override
+  Future<List<Surah>> chapters() async {
+    _check();
+    if (failChapters) throw const UnreachableFailure();
+    return [
+      for (var i = 1; i <= 114; i++)
+        Surah(
+          number: i,
+          nameSimple: 'S$i',
+          nameArabic: 'س',
+          translatedName: '',
+          versesCount: 3,
+          revelationPlace: '',
+          bismillahPre: false,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Verse>> verses(int surah) async {
+    _check();
+    await gate?.future;
+    return [
+      for (var v = 1; v <= verseCount; v++)
+        Verse(
+          number: v,
+          words: [Word(position: 1, text: 'w')],
+        ),
+    ];
+  }
+
+  @override
+  Future<Recitation> recitation(int reciterId, int surah) async {
+    _check();
+    if (surah == missingSurah) throw const ServerFailure(404);
+    return Recitation(
+      audioUrl: 'rec-$reciterId-$surah',
+      timings: [
+        for (var v = 1; v <= verseCount; v++)
+          VerseTiming(
+            verseNumber: v,
+            fromMs: (v - 1) * 1000,
+            toMs: v * 1000,
+            segments: [WordSegment(1, (v - 1) * 1000, v * 1000)],
+          ),
+      ],
+    );
+  }
+
+  @override
+  List<Reciter> reciters() => const [];
+
+  @override
+  List<TranslationSource> translationSources() => const [
+    TranslationSource(id: 1, name: 'T', language: 'English'),
+  ];
+
+  @override
+  Future<Map<int, String>> translation(int source, int surah) async {
+    if (surah != 2) await translationGate?.future;
+    return {1: 'meaning $surah:1'};
+  }
+}
+
+/// Plays and pauses as told, and says so, like the real one.
+class _Engine implements AudioEngine {
+  final _pos = StreamController<Duration>.broadcast(sync: true);
+  final _playing = StreamController<bool>.broadcast(sync: true);
+  final _duration = StreamController<Duration>.broadcast(sync: true);
+  final _completed = StreamController<bool>.broadcast(sync: true);
+  final _errors = StreamController<String>.broadcast(sync: true);
+  (String, int, bool)? opened;
+  final seeks = <int>[];
+  int toggles = 0;
+  bool playing_ = false;
+  Duration _now = Duration.zero;
+
+  void at(int ms) => _now = Duration(milliseconds: ms);
+  void emitPosition(int ms) {
+    at(ms);
+    _pos.add(_now);
+  }
+
+  void emitDuration(int ms) => _duration.add(Duration(milliseconds: ms));
+  void emitCompleted() => _completed.add(true);
+  void emitError(String m) => _errors.add(m);
+  void emitPlaying(bool p) {
+    playing_ = p;
+    _playing.add(p);
+  }
+
+  @override
+  Stream<Duration> get position => _pos.stream;
+  @override
+  Stream<bool> get playing => _playing.stream;
+  @override
+  Stream<bool> get buffering => const Stream.empty();
+  @override
+  Stream<bool> get completed => _completed.stream;
+  @override
+  Stream<Duration> get duration => _duration.stream;
+  @override
+  Stream<String> get errors => _errors.stream;
+  @override
+  Duration get currentPosition => _now;
+  @override
+  bool get isPlaying => playing_;
+
+  @override
+  Future<void> open(
+    String url, {
+    Duration start = Duration.zero,
+    bool play = false,
+  }) async {
+    opened = (url, start.inMilliseconds, play);
+    _now = start;
+    emitPlaying(play);
+  }
+
+  @override
+  Future<void> seek(Duration to) async {
+    seeks.add(to.inMilliseconds);
+    _now = to;
+  }
+
+  @override
+  Future<void> play() async => emitPlaying(true);
+  @override
+  Future<void> pause() async {
+    await null; // not from inside the event that asked for it
+    emitPlaying(false);
+  }
+  @override
+  Future<void> playOrPause() async {
+    toggles++;
+    emitPlaying(!playing_);
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {}
+  @override
+  Future<void> setRate(double rate) async {}
+  @override
+  Future<void> dispose() async {}
+}

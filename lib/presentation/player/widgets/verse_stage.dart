@@ -94,7 +94,7 @@ class _VerseStageState extends ConsumerState<VerseStage> {
   void _copyVerse(Verse verse, int surah) {
     final player = ref.read(playerProvider);
     final surahName = player.surahInfo?.nameArabic ?? '$surah';
-    final translation = ref.read(surahTranslationProvider).value?[verse.number];
+    final translation = ref.read(surahTranslationProvider)[verse.number];
     final text = formatVerseForCopy(
       surahName: surahName,
       verseNumber: verse.number,

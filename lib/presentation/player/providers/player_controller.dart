@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:async' as async show AsyncError;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -24,12 +23,15 @@ import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 
 part 'player_hifz.dart';
+part 'player_moves.dart';
 
 final playerProvider = NotifierProvider<PlayerController, PlayerState>(
   PlayerController.new,
 );
 
-class PlayerController extends Notifier<PlayerState> with _HifzPractice {
+class PlayerController extends Notifier<PlayerState>
+    with _HifzPractice, _Moves {
+  @override
   final clock = PlaybackClock();
   final _subs = <StreamSubscription<Object?>>[];
   int _loadGen = 0;
@@ -42,13 +44,20 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
 
   /// The current load's verses and requested start, kept until the audio's
   /// length is known (needed to check or rebuild the timeline).
-  ({int gen, List<Verse> verses, int startVerse, bool play})? _pending;
+  ({int gen, List<Verse> verses, int startVerse})? _pending;
+
+  /// Whether the recording being loaded should sound once it's here. Play
+  /// and pause pressed meanwhile change this.
+  bool _playWhenLoaded = false;
+
+  /// A seek asked for before the recording opened: mpv drops those.
+  int? _seekWhenOpen;
 
   Timer? _durationSettle;
   static const _settleTime = Duration(milliseconds: 1200);
 
-  /// The next surah has been warmed up for a seamless auto-advance.
-  int? _prefetched;
+  /// The reciter and surah warmed up for a seamless auto-advance.
+  (int, int)? _prefetched;
 
   /// From asking for a new recording until its sound actually flows, the
   /// clock (and so the lit word) waits at [_holdFrom]. "Playing" alone
@@ -87,6 +96,11 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     _subs.addAll([
       e.position.listen((p) => _onPosition(p.inMilliseconds)),
       e.playing.listen((p) {
+        // A recording the listener has already moved on from, opened late.
+        if (p && state.loading) {
+          unawaited(e.pause());
+          return;
+        }
         if (!_holding) {
           clock
             ..sync(e.currentPosition.inMilliseconds)
@@ -109,7 +123,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
         state = state.copyWith(buffering: b);
       }),
       e.duration.listen((d) {
-        if (d > Duration.zero) _opened = true;
+        if (d > Duration.zero) _onOpened();
         state = state.copyWith(duration: d);
         // The first length the player reports can be a bitrate estimate it
         // corrects a moment later; judge the timeline on the settled one.
@@ -127,6 +141,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       }),
     ]);
     ref.onDispose(() {
+      _loadGen++; // a load still running has nowhere to report
       _durationSettle?.cancel();
       _hifzTurn?.cancel();
       for (final sub in _subs) {
@@ -145,6 +160,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
 
   // ───────────────────────────── loading ─────────────────────────────
 
+  @override
   Future<void> load(
     int surah, {
     int? reciterId,
@@ -152,13 +168,15 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     bool autoplay = true,
   }) async {
     final gen = ++_loadGen;
+    _playWhenLoaded = autoplay;
+    _seekWhenOpen = null;
     // A length still settling belongs to the recording being replaced;
     // judged later, it would be held against the new one.
     _durationSettle?.cancel();
     final rid = reciterId ?? state.reciterId;
     _loopIndex = null;
-    // The old recording stops now and the lit word stays where it is, so
-    // the text never runs on over silence while the new one downloads.
+    // The old recording stops now, and its text goes with it: kept, a
+    // failed load would leave the old surah playable under the new name.
     _hold = true;
     _holdFrom = clock.ms;
     clock.running = false;
@@ -169,22 +187,20 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       reciterId: rid,
       loading: true,
       clearProblem: true,
+      clearRecording: true,
       verseIndex: startVerse - 1,
     );
     _settings.update(
       (s) => s.copyWith(surah: surah, reciterId: rid, verse: startVerse),
     );
+    // On its own: a surah that fails to load mustn't take the list of
+    // surahs with it, nor the list delay the surah.
+    unawaited(ensureChapters());
     try {
-      // All three at once: on a cold start the surah list no longer
-      // delays the surah itself.
-      final (chapters, verses, raw) = await (
-        state.chapters.isEmpty
-            ? _repo.chapters()
-            : Future.value(state.chapters),
+      final (verses, raw) = await (
         _repo.verses(surah),
         _repo.recitation(rid, surah),
       ).wait;
-      if (state.chapters.isEmpty) state = state.copyWith(chapters: chapters);
       if (gen != _loadGen) return; // the user already moved on
       final shapes = raw.sync == SyncQuality.verses
           ? await referenceShapesFor(
@@ -200,12 +216,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
         verses,
         surah: surah,
       );
-      _pending = (
-        gen: gen,
-        verses: verses,
-        startVerse: startVerse,
-        play: autoplay,
-      );
+      _pending = (gen: gen, verses: verses, startVerse: startVerse);
       final idx = _indexOfVerse(rec, startVerse);
       final startMs = idx == 0 ? 0 : rec.timings[idx].fromMs;
       state = state.copyWith(
@@ -213,11 +224,13 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
         recitation: rec,
         verseIndex: idx,
         loading: false,
+        clearProblem: true,
       );
       _advancing = false;
       clock
-        ..sync(startMs)
-        ..running = false;
+        ..running = false
+        ..jump(startMs);
+      _hold = true;
       _holdFrom = startMs;
       _opened = false;
       _reopen = false;
@@ -226,13 +239,13 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
         start: Duration(milliseconds: startMs),
         // Untimed and resuming mid-surah: start once the rough position of
         // that verse is known (needs the audio's length).
-        play: autoplay && (rec.timings.isNotEmpty || startVerse <= 1),
+        play: _playWhenLoaded && (rec.timings.isNotEmpty || startVerse <= 1),
       );
     } catch (e) {
       if (gen != _loadGen) return;
       state = state.copyWith(
         loading: false,
-        problem: switch (_cause(e)) {
+        problem: switch (causeOf(e)) {
           UnreachableFailure() => PlayerProblem.offline,
           ServerFailure(status: 404) => PlayerProblem.missing,
           _ => PlayerProblem.server,
@@ -241,27 +254,37 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     }
   }
 
-  /// What made a load fail. `.wait` on a record of futures throws a
-  /// ParallelWaitError whose errors are wrapped in dart:async's AsyncError,
-  /// so matching it straight against the failures never hit: offline read
-  /// as a server problem whenever the surah list was already known.
-  /// (Prefixed: flutter_riverpod exports an AsyncError of its own, which
-  /// silently wins over dart:async's.)
-  static Object _cause(Object e) => switch (e) {
-    ParallelWaitError(
-      errors: (
-        final async.AsyncError? a,
-        final async.AsyncError? b,
-        final async.AsyncError? c,
-      ),
-    ) =>
-      (a ?? b ?? c)?.error ?? e,
-    ParallelWaitError(
-      errors: (final async.AsyncError? a, final async.AsyncError? b),
-    ) =>
-      (a ?? b)?.error ?? e,
-    _ => e,
-  };
+  Future<void>? _chaptersLoad;
+
+  /// The list of surahs, asked for until it's here: with every load, and
+  /// by the surah picker.
+  Future<void> ensureChapters() {
+    if (state.chapters.isNotEmpty) return Future.value();
+    return _chaptersLoad ??= _loadChapters().whenComplete(
+      () => _chaptersLoad = null,
+    );
+  }
+
+  Future<void> _loadChapters() async {
+    if (state.chaptersFailed) state = state.copyWith(chaptersFailed: false);
+    try {
+      final chapters = await _repo.chapters();
+      if (ref.mounted) state = state.copyWith(chapters: chapters);
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(chaptersFailed: true);
+    }
+  }
+
+  /// The recording's length is known, so mpv takes seeks now.
+  void _onOpened() {
+    _opened = true;
+    final to = _seekWhenOpen;
+    if (to == null || state.loading) return;
+    _seekWhenOpen = null;
+    if ((_engine.currentPosition.inMilliseconds - to).abs() > 300) {
+      unawaited(_engine.seek(Duration(milliseconds: to)));
+    }
+  }
 
   /// The audio's length is known: check the timeline fits this recording.
   /// No timings, or timings made for a different edit of the audio (Maher
@@ -309,7 +332,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     if (idx > 0 && clock.ms < 1500) {
       unawaited(
         _seekMs(rough.timings[idx].fromMs).then((_) {
-          if (w.play && w.gen == _loadGen) _play();
+          if (_playWhenLoaded && w.gen == _loadGen) _play();
         }),
       );
     }
@@ -320,6 +343,8 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
   /// problem with a retry.
   void _onAudioError(String message) {
     if (kDebugMode) debugPrint('[audio] $message');
+    // While a new one loads, it's the old recording complaining.
+    if (state.loading) return;
     if (_engine.isPlaying && !_holding) return;
     // Paused on a recording that had opened: the server let the idle
     // stream go. Not worth an error screen; play reopens it.
@@ -345,11 +370,12 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     return i < 0 ? 0 : i;
   }
 
-  void retry() => load(state.surah, startVerse: state.verseNumber);
+  Future<void> retry() => load(state.surah, startVerse: state.verseNumber);
 
   // ───────────────────────────── playback ────────────────────────────
 
   void _onPosition(int ms) {
+    if (state.loading) return; // the old recording's
     if (_holding) {
       // Waiting for the new recording: it has started once the position
       // moves on from where it was asked to begin, while playing.
@@ -359,7 +385,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     }
     clock.sync(ms);
     final timings = state.recitation?.timings;
-    if (timings == null || timings.isEmpty || state.loading) return;
+    if (timings == null || timings.isEmpty) return;
     if (_following) {
       if (state.hifz != null) stopHifz(); // needs verse timings
       return;
@@ -385,16 +411,34 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
   }
 
   void _prefetchNext() {
-    final next = state.surah + 1;
-    if (next > 114 || _prefetched == next || !_s.autoAdvance) return;
+    final next = (state.reciterId, state.surah + 1);
+    if (next.$2 > 114 || _prefetched == next || !_s.autoAdvance) return;
     _prefetched = next;
     // Cached by the repository; failures just mean a normal load later.
-    _repo.verses(next).ignore();
-    _repo.recitation(state.reciterId, next).ignore();
+    _repo.verses(next.$2).ignore();
+    _repo.recitation(next.$1, next.$2).ignore();
+  }
+
+  /// mpv reports a stream that died as finished. A length can be off (a
+  /// bitrate estimate), so this asks for a clear gap: 10 s and, where the
+  /// recording is timed, before its last verse; else a fifth of the file.
+  bool get _cutShort {
+    final total = state.duration.inMilliseconds;
+    final at = _engine.currentPosition.inMilliseconds;
+    if (total <= 0 || at > total - 10000) return false;
+    final timings = state.recitation?.timings;
+    return _following || timings == null || timings.isEmpty
+        ? at < total * 0.8
+        : at < timings.last.fromMs;
   }
 
   Future<void> _onCompleted() async {
-    if (_advancing) return;
+    if (_advancing || state.loading) return;
+    if (_cutShort) {
+      clock.running = false;
+      state = state.copyWith(playing: false, problem: PlayerProblem.offline);
+      return;
+    }
     final timings = state.recitation?.timings;
     if (state.hifz != null && timings != null && timings.isNotEmpty) {
       _hifzTick(timings.last.toMs, timings, ended: true);
@@ -429,15 +473,38 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
   @override
   Future<void> _seekMs(int ms) async {
     if (_holding) _holdFrom = ms;
-    clock.sync(ms);
+    if (!_opened) _seekWhenOpen = ms;
+    clock.jump(ms);
     await _engine.seek(Duration(milliseconds: ms));
   }
 
   Future<void> togglePlay() async {
-    if (state.problem != null && !state.ready) return retry();
+    if (state.loading) {
+      _playWhenLoaded = !_playWhenLoaded;
+      return;
+    }
+    if (state.problem != null) return retry();
     if (!state.ready) return;
+    _playWhenLoaded = !state.playing;
     if (_reopen && !state.playing) return _play();
     await _engine.playOrPause();
+  }
+
+  Future<void> play() async {
+    if (state.loading) {
+      _playWhenLoaded = true;
+    } else if (!state.playing) {
+      await togglePlay();
+    }
+  }
+
+  /// Stops the sound, and what would start it by itself in a moment: a
+  /// surah still loading, or the end of the listener's turn.
+  Future<void> pause() async {
+    _playWhenLoaded = false;
+    _hifzTurn?.cancel();
+    if (state.hifzWaiting) state = state.copyWith(hifzWaiting: false);
+    await _engine.pause();
   }
 
   /// Plays on; after a stream lost while paused, from a fresh one at the
@@ -448,6 +515,7 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
     if (!_reopen || rec == null) return _engine.play();
     _reopen = false;
     _opened = false;
+    _seekWhenOpen = null;
     _hold = true;
     _holdFrom = clock.ms;
     await _engine.open(
@@ -455,105 +523,6 @@ class PlayerController extends Notifier<PlayerState> with _HifzPractice {
       start: Duration(milliseconds: clock.ms),
       play: true,
     );
-  }
-
-  Future<void> seekToVerse(int index, {bool play = false}) async {
-    final timings = state.recitation?.timings;
-    if (timings == null || timings.isEmpty) return;
-    final i = index.clamp(0, timings.length - 1);
-    if (_following) {
-      // We don't know where this verse is in the audio: move the text only.
-      state = state.copyWith(verseIndex: i);
-      _settings.update((s) => s.copyWith(verse: timings[i].verseNumber));
-      if (play && !state.playing) await _play();
-      return;
-    }
-    if (_loopIndex != null) _loopIndex = i;
-    _hifzFollow(timings[i].verseNumber);
-    state = state.copyWith(verseIndex: i);
-    await _seekMs(timings[i].fromMs);
-    if (play && !state.playing) await _play();
-  }
-
-  /// Jump to the moment a word is first spoken (click a word to hear it).
-  Future<void> seekToWord(int verseIndex, int position) async {
-    final timings = state.recitation?.timings;
-    if (timings == null || verseIndex >= timings.length || _following) return;
-    final t = timings[verseIndex];
-    final seg = t.segments.where((s) => s.position == position).firstOrNull;
-    if (_loopIndex != null) _loopIndex = verseIndex;
-    _hifzFollow(t.verseNumber);
-    await _seekMs(seg?.startMs ?? t.fromMs);
-    if (!state.playing) await _play();
-  }
-
-  Future<void> seekFraction(double f) async {
-    final total = state.duration.inMilliseconds;
-    final timings = state.recitation?.timings;
-    if (total <= 0 || timings == null || timings.isEmpty) return;
-    final ms = (total * f.clamp(0.0, 1.0)).round();
-    if (_loopIndex != null) _loopIndex = verseIndexAt(timings, ms);
-    _hifzFollow(timings[verseIndexAt(timings, ms)].verseNumber);
-    await _seekMs(ms);
-  }
-
-  Future<void> nextVerse() async {
-    final timings = state.recitation?.timings;
-    if (timings == null) return;
-    if (state.verseIndex >= timings.length - 1) return nextSurah();
-    await seekToVerse(state.verseIndex + 1);
-  }
-
-  Future<void> prevVerse() async {
-    final timings = state.recitation?.timings;
-    if (timings == null || timings.isEmpty) return;
-    if (_following) {
-      if (state.verseIndex > 0) await seekToVerse(state.verseIndex - 1);
-      return;
-    }
-    final target = previousVerseTarget(timings, state.verseIndex, clock.ms);
-    final atVeryStart =
-        target == 0 &&
-        state.verseIndex == 0 &&
-        clock.ms - timings.first.fromMs <= restartThresholdMs;
-    if (atVeryStart && state.surah > 1) {
-      final prev = state.surah - 1;
-      final last = state.chapters.length >= prev
-          ? state.chapters[prev - 1].versesCount
-          : 1;
-      return load(prev, startVerse: last, autoplay: state.playing);
-    }
-    await seekToVerse(target);
-  }
-
-  Future<void> nextSurah() async {
-    if (state.surah < 114) await load(state.surah + 1);
-  }
-
-  Future<void> prevSurah() async {
-    if (state.surah > 1) await load(state.surah - 1);
-  }
-
-  Future<void> selectSurah(int surah) => load(surah);
-
-  /// Go to [surah]:[verse] and play from there.
-  Future<void> jumpTo(int surah, int verse) async {
-    if (surah == state.surah && state.ready) {
-      final timings = state.recitation!.timings;
-      final i = timings.indexWhere((t) => t.verseNumber == verse);
-      if (i >= 0 && _following) {
-        // Audio only: a chosen verse also moves the audio, roughly there.
-        await _seekMs(timings[i].fromMs);
-      }
-      if (i >= 0) return seekToVerse(i, play: true);
-    }
-    await load(surah, startVerse: verse);
-  }
-
-  /// Changing voice keeps your place: playback resumes at the same verse.
-  Future<void> selectReciter(int id) async {
-    if (id == state.reciterId) return;
-    await load(state.surah, reciterId: id, startVerse: state.verseNumber);
   }
 
   List<Reciter> get reciters => _repo.reciters();

@@ -46,7 +46,7 @@ class _HifzPanelState extends ConsumerState<HifzPanel> {
     );
     final player = ref.read(playerProvider.notifier);
     final count = p.$1?.versesCount ?? 1;
-    final can = player.canPractise;
+    final can = ref.watch(playerProvider.select((s) => s.canPractise));
     final colors = context.colors;
     final l = context.l10n;
 
