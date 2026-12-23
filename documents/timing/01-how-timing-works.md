@@ -25,7 +25,18 @@ Every recitation ends up as a `Recitation` with a `SyncQuality`:
    `audioSubstitutes` plays his `maher_256` recording (id 65), the one his
    quran.com timings actually fit.
 
-Results are cached for the app's lifetime.
+Results are cached for the app's lifetime, except one that settled for less
+because a better source couldn't be reached: that one is asked for again.
+
+**Verse order.** `inVerseOrder` (`verse_windows.dart`) puts every timeline
+in verse order. quran.com sends Minshawi's mujawwad out of order in 93
+surahs of 114 (Yaseen's list starts at verse 15), and a few windows are
+wrong: his 67:26 starts before 67:24, and Tunaiji's 13:1 and 13:2 share
+one. A window that starts before the verse before it gets the time its
+neighbours leave, its words placed by estimate. One that ends before it
+starts (Maher's verse-timed 13:42) shares the time up to the next good
+start. Checked on 281 recordings from quran.com, 2026-12-24: 4 had such
+windows, and all 281 came out in rising order.
 
 ## 2. What happens on load (`PlayerController`)
 
@@ -37,6 +48,13 @@ Results are cached for the app's lifetime.
 3. **Basmala** — `carveOutBasmala` finds a basmala folded into verse 1 (by
    comparing verse 1's length with the reciter's pace elsewhere) and moves
    verse 1's words after it; the stage shows a basmala card meanwhile.
+   - Not when verse 1 starts 2.5 s or more into the file: the basmala is
+     before it then (Dosari's surahs).
+   - Fares Abbad's and al-Banna's QUL timings fold it in in every surah
+     (`qulFoldsBasmala`), so there it isn't measured, only placed.
+   - Surahs that open with disjointed letters need a clearer surplus where
+     the source times words: a slow reciter's letters last as long as a
+     quick one's letters and basmala.
 4. The audio opens at the saved verse.
 5. **Fit check** — once the audio's length has settled (1.2 s debounce: the
    first reported length can be a bitrate estimate), the timeline must end

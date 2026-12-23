@@ -339,3 +339,9 @@ const audioSubstitutes = <int, int>{159: 65};
 /// Reciters with word timings on Tarteel QUL but only verse timings on
 /// quran.com (checked on surahs 2 and 67, every verse, 2026-10-09).
 const qulWordTimed = <int>{13, 14, 129, 159};
+
+/// Of those, the ones whose first word starts at 0 with the basmala inside
+/// it: Fares Abbad's and al-Banna's, in all 20 surahs checked (2026-12-23;
+/// "قل" of 112 lasts 6.3 s). Maher's verse 1 starts after it, and Ghamdi's
+/// recording has none.
+const qulFoldsBasmala = <int>{14, 129};

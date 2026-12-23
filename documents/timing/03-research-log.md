@@ -34,6 +34,17 @@ pace (`basmala.dart`): on live data it found Maher 2/36/67/112/18 and
 Ghamdi, and correctly nothing for Alafasy, Sudais, Qatami 112; "الم"
 recited by name was not mistaken for a basmala.
 
+**Again on 2026-12-23**, on 252 word-timed recordings (nine reciters, 28
+surahs), 20 of Maher's and Ghamdi's verse-timed ones and 80 from QUL:
+- The rule took long letters for a basmala: Alafasy's المر (13:1) lasts
+  10.9 s, and 7 to 11.6 s with the other eight. No basmala is in any of the
+  252 first words; the rule now finds none there.
+- It still finds all 20 of Maher's and Ghamdi's, and their ends agree
+  better: Maher's at 3.8 to 4.8 s in every surah (3.8 to 8.1 before).
+- Fares Abbad's and al-Banna's QUL files have it in the first word in all
+  20 surahs each. No threshold tells their كهيعص (13.9 s with the basmala)
+  from a slow reciter's alone, so those two are listed.
+
 ## Words inside a verse, from text (10-09) — `tool/word_probe.dart`
 
 Wrong-word-lit share, inside true verse windows, on word-timed reciters

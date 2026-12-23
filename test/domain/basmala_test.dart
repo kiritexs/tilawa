@@ -51,7 +51,52 @@ void main() {
     // Alafasy's المر lasts 10.9 s, and so it does with eight other
     // reciters (7 to 11.6 s): 47 units at the most.
     final v = [_verse(1, 'الٓمٓر'), ...verses.skip(1)];
-    expect(basmalaEndMs(_rec((47 + 6) * _pace), v, surah: 13), isNull);
+    expect(
+      basmalaEndMs(
+        _rec((47 + 6) * _pace, sync: SyncQuality.words),
+        v,
+        surah: 13,
+      ),
+      isNull,
+    );
+  });
+
+  test('a recording known to fold it in is taken at its word', () {
+    // Fares Abbad's Maryam: 13.9 s for the basmala and كهيعص, no longer
+    // than a slow reciter takes for the letters alone.
+    final v = [_verse(1, 'كٓهيعٓصٓ'), ...verses.skip(1)];
+    Recitation rec({required bool folds}) => Recitation(
+      audioUrl: 'x',
+      foldsBasmala: folds,
+      timings: [
+        const VerseTiming(
+          verseNumber: 1,
+          fromMs: 0,
+          toMs: 60 * _pace,
+          segments: [WordSegment(1, 0, 60 * _pace)],
+        ),
+        for (final t in _rec(60 * _pace).timings.skip(1))
+          VerseTiming(
+            verseNumber: t.verseNumber,
+            fromMs: t.fromMs,
+            toMs: t.toMs,
+            segments: [WordSegment(1, t.fromMs, t.toMs)],
+          ),
+      ],
+    );
+    expect(basmalaEndMs(rec(folds: false), v, surah: 19), isNull);
+    expect(
+      basmalaEndMs(rec(folds: true), v, surah: 19),
+      inInclusiveRange(18 * _pace, 40 * _pace),
+    );
+  });
+
+  test('where a basmala is usual, letters after it are not all of it', () {
+    // Maher's Maryam: 14 s for the basmala and كهيعص, his basmala being
+    // about 4.
+    final v = [_verse(1, 'كٓهيعٓصٓ'), ...verses.skip(1)];
+    final end = basmalaEndMs(_rec(78 * _pace), v, surah: 19);
+    expect(end, inInclusiveRange(18 * _pace, 40 * _pace));
   });
 
   test('a basmala after which they start is still found', () {

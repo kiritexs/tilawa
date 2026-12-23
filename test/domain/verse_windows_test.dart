@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
 import 'package:tilawa/domain/rules/timeline.dart';
@@ -66,18 +68,60 @@ void main() {
     expect(t.last.toMs, greaterThan(9000));
   });
 
-  test('starts always rise, whatever comes in', () {
+  test('a wrong first window shares the next one', () {
     final t = inVerseOrder([
-      _t(5, 10, 20),
-      _t(1, 500, 600),
-      _t(2, 400, 500),
-      _t(3, 9000, 9500),
-      _t(4, 0, 0),
-      _t(4, 7, 7),
+      _t(1, 5000, 6000),
+      _t(2, 0, 4000),
+      _t(3, 4000, 4500),
+      _t(4, 4500, 9000),
     ]);
-    expect([for (final x in t) x.verseNumber], [1, 2, 3, 4, 5]);
-    for (var i = 1; i < t.length; i++) {
-      expect(t[i].fromMs, greaterThan(t[i - 1].fromMs), reason: '${_of(t)}');
+    expect(_of(t).take(2), [(1, 0, 2000), (2, 2000, 4000)]);
+  });
+
+  test('a window that ends before it starts shares the rest (Maher 13)', () {
+    final t = inVerseOrder([
+      _t(41, 795578, 808913),
+      _t(42, 808913, 4196),
+      _t(43, 4196, 848160),
+    ]);
+    expect(_of(t), [
+      (41, 795578, 808913),
+      (42, 808913, 828536),
+      (43, 828536, 848160),
+    ]);
+    // Its neighbour in the right place: it runs to that one.
+    expect(_of(inVerseOrder([_t(1, 0, 0), _t(2, 3000, 5000)])).first, (
+      1,
+      0,
+      3000,
+    ));
+  });
+
+  test('starts always rise and windows never end first, whatever comes', () {
+    final random = Random(7);
+    for (var round = 0; round < 3000; round++) {
+      final n = 1 + random.nextInt(8);
+      final t = inVerseOrder(
+        [
+          for (var v = 1; v <= n; v++)
+            if (random.nextInt(4) case final kind)
+              _t(
+                v,
+                kind == 0 ? random.nextInt(9000) : (v - 1) * 1000,
+                kind == 1 ? random.nextInt(9000) : v * 1000,
+              ),
+        ]..shuffle(random),
+      );
+      expect(
+        [for (final x in t) x.verseNumber],
+        [for (var v = 1; v <= n; v++) v],
+      );
+      for (final x in t) {
+        expect(x.toMs, greaterThan(x.fromMs), reason: '${_of(t)}');
+      }
+      for (var i = 1; i < t.length; i++) {
+        expect(t[i].fromMs, greaterThan(t[i - 1].fromMs), reason: '${_of(t)}');
+      }
     }
   });
 }

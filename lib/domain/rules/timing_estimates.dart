@@ -81,6 +81,7 @@ Recitation withEstimatedWords(
   return Recitation(
     audioUrl: rec.audioUrl,
     sync: rec.sync,
+    foldsBasmala: rec.foldsBasmala,
     timings: [
       for (final t in rec.timings)
         if (kept(t))

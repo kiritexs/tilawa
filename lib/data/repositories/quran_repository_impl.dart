@@ -12,7 +12,9 @@ import 'package:tilawa/data/mappers/quran_mappers.dart';
 /// Caches every response for the app's lifetime. The largest (Al-Baqarah's
 /// words) is about 1 MB, and the cache makes hopping between reciters and
 /// surahs instant. Failed requests are not cached, so the next call retries;
-/// nor is a recitation that settled for less because of one.
+/// a recitation that settled for less because of one is kept for a while
+/// ([retryAfter]): asking again at every surah would wait out a slow
+/// server's timeout each time, and throw away what was fetched ahead.
 class QuranRepositoryImpl implements QuranRepository {
   QuranRepositoryImpl(this._remote, {this.qul, this.localTimings});
 
@@ -21,7 +23,18 @@ class QuranRepositoryImpl implements QuranRepository {
   final LocalTimingsSource? localTimings;
   final _cache = <String, Future<Object>>{};
 
+  static const retryAfter = Duration(minutes: 5);
+  final _passing = <String, DateTime>{};
+
+  /// Injected for tests; the wall clock otherwise.
+  DateTime Function() now = DateTime.now;
+
   Future<T> _memo<T extends Object>(String key, Future<T> Function() load) {
+    final since = _passing[key];
+    if (since != null && now().difference(since).abs() >= retryAfter) {
+      _passing.remove(key);
+      _cache.remove(key);
+    }
     final hit = _cache[key];
     if (hit != null) return hit.then((v) => v as T);
     final f = load();
@@ -51,10 +64,10 @@ class QuranRepositoryImpl implements QuranRepository {
   Future<Recitation> recitation(int reciterId, int surah) {
     final key = 'rec:$reciterId:$surah';
     // A better source that doesn't have this surah won't have it later; one
-    // that couldn't be reached might, so what stands in for it is used now
-    // but asked for again next time.
+    // that couldn't be reached might, so what stands in for it is kept for
+    // a while only.
     void ifPassing(Object e) {
-      if (e is! ServerFailure || e.status != 404) _cache.remove(key);
+      if (e is! ServerFailure || e.status != 404) _passing[key] = now();
     }
 
     return _memo(key, () async {
@@ -68,7 +81,13 @@ class QuranRepositoryImpl implements QuranRepository {
       if (q != null && qulWordTimed.contains(reciterId)) {
         try {
           final rec = (await q.surahSegments(reciterId, surah)).toEntity();
-          if (rec.sync == SyncQuality.words) return rec;
+          if (rec.sync == SyncQuality.words) {
+            return Recitation(
+              audioUrl: rec.audioUrl,
+              timings: rec.timings,
+              foldsBasmala: qulFoldsBasmala.contains(reciterId),
+            );
+          }
         } catch (e) {
           // QUL unreachable or odd: quran.com below still works.
           ifPassing(e);

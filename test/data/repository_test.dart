@@ -61,8 +61,16 @@ void main() {
         ),
       ),
     );
+    var time = DateTime(2026);
+    repo.now = () => time;
     expect((await repo.recitation(13, 1)).sync, SyncQuality.verses);
     up = true;
+    expect(
+      (await repo.recitation(13, 1)).sync,
+      SyncQuality.verses,
+      reason: 'not asked again at once: a hanging server takes 20 s',
+    );
+    time = time.add(QuranRepositoryImpl.retryAfter);
     expect((await repo.recitation(13, 1)).sync, SyncQuality.words);
   });
 

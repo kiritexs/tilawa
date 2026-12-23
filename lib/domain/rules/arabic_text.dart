@@ -34,12 +34,14 @@ const muqattaatSurahs = {
 /// "الم" takes as long as thirty ordinary letters. Weights are in
 /// ordinary-letter units, fitted to quran.com's word timings of nine
 /// reciters over 21 surahs (2026-12-23): الم 26 units at the median, المص
-/// 46, المر 35, كهيعص 41, حم 16, ص ق ن 15 each.
-double spokenLetterWeight(String letter) => switch (letter) {
-  'ا' || 'ٱ' || 'أ' => 3,
-  'ح' || 'ر' || 'ط' || 'ه' || 'ي' => 4,
-  _ => 13, // ل م ن ق ص ع س ك ش
-};
+/// 46, المر 35, كهيعص 41, حم 16, ص ق ن 15 each. [quick]: as the quickest
+/// of them recites.
+double spokenLetterWeight(String letter, {bool quick = false}) =>
+    switch (letter) {
+      'ا' || 'ٱ' || 'أ' => 3,
+      'ح' || 'ر' || 'ط' || 'ه' || 'ي' => 4,
+      _ => quick ? 8 : 13, // ل م ن ق ص ع س ك ش
+    };
 
 /// Formats a verse for copying to the clipboard:
 /// `﴿<arabic text>﴾ [<surah name>: <verse number>]`

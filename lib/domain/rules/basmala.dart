@@ -29,11 +29,25 @@ int? basmalaEndMs(Recitation rec, List<Verse> verses, {required int surah}) {
   final actual = first.toMs - first.fromMs;
   final surplus = actual - expected;
   final basmala = (_basmalaUnits + _pauseUnits) * pace;
-  // Disjointed letters are held as long as each reciter likes: the slowest
-  // of nine took about 15 units more than the weights say (الم, 41.8), so
-  // there the surplus must be clearer.
-  final needed = muqattaatSurahs.contains(surah) ? 0.65 : 0.45;
-  if (surplus < needed * basmala) return null;
+  // Disjointed letters are held as long as each reciter likes, so with them
+  // a surplus says less: a slow reciter's الم is as long as a quick one's
+  // with a basmala. What the source usually does decides which mistake to
+  // risk. Recordings timed by the word start with the letters (all of nine
+  // reciters', bar those marked [Recitation.foldsBasmala]), so there it
+  // must be clear. Those timed by the verse fold it in (Maher's and
+  // Ghamdi's all do), so there the letters are given their shortest.
+  final bool found;
+  if (rec.foldsBasmala) {
+    found = true;
+  } else if (!muqattaatSurahs.contains(surah)) {
+    found = surplus >= 0.45 * basmala;
+  } else if (rec.sync == SyncQuality.words) {
+    found = surplus >= 0.65 * basmala;
+  } else {
+    final least = (_weight(v1, surah, quick: true) + _pauseUnits) * pace;
+    found = actual - least >= 0.45 * basmala;
+  }
+  if (!found) return null;
 
   // Trust the measured surplus, within reason, and always leave verse 1
   // at least most of its expected time.
@@ -120,12 +134,15 @@ const _pauseUnits = 6.0;
 /// The basmala's 19 letters carry several long madds (ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ).
 const _basmalaUnits = 26.0;
 
-double _weight(Verse v, int surah) {
+double _weight(Verse v, int surah, {bool quick = false}) {
   if (!muqattaatSurahs.contains(surah) || v.number != 1 || v.words.isEmpty) {
     return v.words.fold(0, (a, w) => a + letterCount(w.text));
   }
   final letters = stripMarks(v.words.first.text).split('');
-  return letters.fold<double>(0, (a, l) => a + spokenLetterWeight(l)) +
+  return letters.fold<double>(
+        0,
+        (a, l) => a + spokenLetterWeight(l, quick: quick),
+      ) +
       v.words.skip(1).fold(0, (a, w) => a + letterCount(w.text));
 }
 

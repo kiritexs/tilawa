@@ -44,6 +44,7 @@ class Recitation {
     required this.audioUrl,
     required this.timings,
     this.sync = SyncQuality.words,
+    this.foldsBasmala = false,
   });
 
   final String audioUrl;
@@ -51,4 +52,8 @@ class Recitation {
   /// Empty for [SyncQuality.none] until the audio length is known.
   final List<VerseTiming> timings;
   final SyncQuality sync;
+
+  /// Known to count the opening basmala as part of verse 1, in every surah.
+  /// Otherwise `basmala.dart` measures.
+  final bool foldsBasmala;
 }
