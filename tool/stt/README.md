@@ -68,8 +68,9 @@ The result goes to the folder Tilawa reads from, as
 - `~/Library/Application Support/Tilawa/timings` on macOS;
 - `~/.local/share/tilawa/timings` on Linux.
 
-Tilawa looks there first, so restart the app, or pick the surah again, and the reciter
-is word-synced. Nothing else needs configuring.
+Tilawa looks there first, so restart it and the reciter is word-synced. (A
+recitation it has already loaded is kept until it restarts.) Nothing else
+needs configuring.
 
 | Option | What it does |
 |---|---|

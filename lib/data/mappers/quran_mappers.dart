@@ -1,5 +1,6 @@
 import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
+import 'package:tilawa/domain/rules/verse_windows.dart';
 import 'package:tilawa/data/models/quran_dtos.dart';
 
 extension ChapterDtoMapper on ChapterDto {
@@ -38,7 +39,7 @@ final _spaceBeforeWaqf = RegExp('[  ](?=[ۖ-ۜ])');
 
 extension AudioFileDtoMapper on AudioFileDto {
   Recitation toEntity() {
-    final timings = [for (final t in timestamps) t.toEntity()];
+    final timings = inVerseOrder([for (final t in timestamps) t.toEntity()]);
     return Recitation(
       audioUrl: audioUrl,
       timings: timings,

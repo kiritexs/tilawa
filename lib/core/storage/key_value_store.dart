@@ -24,10 +24,19 @@ class KeyValueStore {
     try {
       return KeyValueStore._(await SharedPreferences.getInstance());
     } on FormatException catch (e) {
-      if (kDebugMode) debugPrint('[settings] unreadable, reset: $e');
-      await _setAsideBrokenFile();
-      return KeyValueStore._(await SharedPreferences.getInstance());
+      return _afterReset(e);
+    } on FileSystemException catch (e) {
+      // dart:io reports bytes that aren't UTF-8 this way, with no OS error;
+      // with one (a locked file, no permission) the file may be fine.
+      if (e.osError != null) rethrow;
+      return _afterReset(e);
     }
+  }
+
+  static Future<KeyValueStore> _afterReset(Object e) async {
+    if (kDebugMode) debugPrint('[settings] unreadable, reset: $e');
+    await _setAsideBrokenFile();
+    return KeyValueStore._(await SharedPreferences.getInstance());
   }
 
   /// Where shared_preferences keeps its file on Windows and Linux.

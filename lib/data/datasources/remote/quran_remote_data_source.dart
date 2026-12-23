@@ -1,7 +1,11 @@
+import 'package:tilawa/core/errors/failure.dart';
 import 'package:tilawa/core/network/api_client.dart';
 import 'package:tilawa/data/models/quran_dtos.dart';
 
 /// quran.com v4 endpoints. Returns DTOs; nothing above data/ sees JSON.
+/// A reply without the shape we read is a [BadResponseFailure]; so is an
+/// empty list where the Qur'an has something, or it would be cached as the
+/// answer.
 class QuranRemoteDataSource {
   QuranRemoteDataSource(this._api);
 
@@ -9,10 +13,13 @@ class QuranRemoteDataSource {
 
   Future<List<ChapterDto>> chapters() async {
     final j = await _api.getJson('/chapters', {'language': 'en'});
-    return [
-      for (final c in j['chapters'] as List)
-        ChapterDto.fromJson(c as Map<String, dynamic>),
-    ];
+    return readShape(
+      'chapters',
+      () => notEmpty([
+        for (final c in j['chapters'] as List)
+          ChapterDto.fromJson(c as Map<String, dynamic>),
+      ]),
+    );
   }
 
   /// One request: the longest surah has 286 verses. Each word comes in two
@@ -24,10 +31,13 @@ class QuranRemoteDataSource {
       'word_fields': 'text_uthmani,text_qpc_hafs',
       'per_page': '300',
     });
-    return [
-      for (final v in j['verses'] as List)
-        VerseDto.fromJson(v as Map<String, dynamic>),
-    ];
+    return readShape(
+      'verses of $surah',
+      () => notEmpty([
+        for (final v in j['verses'] as List)
+          VerseDto.fromJson(v as Map<String, dynamic>),
+      ]),
+    );
   }
 
   /// A translation's text for every verse of [surah], in verse order.
@@ -35,10 +45,13 @@ class QuranRemoteDataSource {
     final j = await _api.getJson('/quran/translations/$id', {
       'chapter_number': '$surah',
     });
-    return [
-      for (final t in j['translations'] as List)
-        (t as Map<String, dynamic>)['text'] as String? ?? '',
-    ];
+    return readShape(
+      'translation $id of $surah',
+      () => notEmpty([
+        for (final t in j['translations'] as List)
+          (t as Map<String, dynamic>)['text'] as String? ?? '',
+      ]),
+    );
   }
 
   /// A tafsir's text for every verse of [surah], by verse key ("2:255").
@@ -46,17 +59,38 @@ class QuranRemoteDataSource {
     final j = await _api.getJson('/tafsirs/$id/by_chapter/$surah', {
       'per_page': '300',
     });
-    return {
-      for (final t in j['tafsirs'] as List)
-        (t as Map<String, dynamic>)['verse_key'] as String:
-            t['text'] as String? ?? '',
-    };
+    return readShape(
+      'tafsir $id of $surah',
+      () => {
+        for (final t in j['tafsirs'] as List)
+          (t as Map<String, dynamic>)['verse_key'] as String:
+              t['text'] as String? ?? '',
+      },
+    );
   }
 
   Future<AudioFileDto> chapterAudio(int reciterId, int surah) async {
     final j = await _api.getJson('/chapter_recitations/$reciterId/$surah', {
       'segments': 'true',
     });
-    return AudioFileDto.fromJson(j);
+    return readShape(
+      'recitation $reciterId of $surah',
+      () => AudioFileDto.fromJson(j),
+    );
   }
 }
+
+/// Runs [read] over decoded JSON; anything it trips on (a missing field, a
+/// wrong type) becomes a [BadResponseFailure] naming [what].
+T readShape<T>(String what, T Function() read) {
+  try {
+    return read();
+  } on Failure {
+    rethrow;
+  } on Object catch (e) {
+    throw BadResponseFailure('$what: $e');
+  }
+}
+
+List<T> notEmpty<T>(List<T> list) =>
+    list.isEmpty ? throw const BadResponseFailure('an empty list') : list;

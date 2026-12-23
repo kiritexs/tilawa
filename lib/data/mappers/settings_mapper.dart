@@ -64,10 +64,11 @@ Map<PlayerAction, Shortcut> _shortcuts(Map<String, dynamic>? raw) {
   if (raw == null) return defaultShortcuts;
   final mods = ShortcutModifier.values.asNameMap();
   final out = <PlayerAction, Shortcut>{};
+  final added = <PlayerAction, Shortcut>{};
   for (final a in PlayerAction.values) {
     if (!raw.containsKey(a.name)) {
       final def = defaultShortcuts[a];
-      if (def != null) out[a] = def; // action added after this blob was saved
+      if (def != null) added[a] = def; // added after this blob was saved
       continue;
     }
     final v = raw[a.name];
@@ -76,6 +77,10 @@ Map<PlayerAction, Shortcut> _shortcuts(Map<String, dynamic>? raw) {
         for (final m in v['mods'] as List) ?mods[m],
       });
     }
+  }
+  // A chord the person already uses stays theirs.
+  for (final MapEntry(:key, :value) in added.entries) {
+    if (!out.containsValue(value)) out[key] = value;
   }
   return out;
 }

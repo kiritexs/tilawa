@@ -6,8 +6,13 @@ library;
 const updateCheckEvery = Duration(hours: 24);
 
 /// Whether the automatic check is due: never checked, or [updateCheckEvery]
-/// has passed since [lastCheckMs] (milliseconds since the epoch).
-bool updateCheckDue(DateTime now, int lastCheckMs) =>
-    lastCheckMs <= 0 ||
-    now.difference(DateTime.fromMillisecondsSinceEpoch(lastCheckMs)) >=
-        updateCheckEvery;
+/// has passed since [lastCheckMs] (milliseconds since the epoch). A last
+/// check in the future means the clock was wrong then: due, or checks would
+/// stop until that date.
+bool updateCheckDue(DateTime now, int lastCheckMs) {
+  if (lastCheckMs <= 0) return true;
+  final since = now.difference(
+    DateTime.fromMillisecondsSinceEpoch(lastCheckMs),
+  );
+  return since.isNegative || since >= updateCheckEvery;
+}

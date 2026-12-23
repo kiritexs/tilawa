@@ -1,3 +1,4 @@
+import 'package:tilawa/core/errors/failure.dart';
 import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
 import 'package:tilawa/domain/repositories/repositories.dart';
@@ -10,7 +11,8 @@ import 'package:tilawa/data/mappers/quran_mappers.dart';
 
 /// Caches every response for the app's lifetime. The largest (Al-Baqarah's
 /// words) is about 1 MB, and the cache makes hopping between reciters and
-/// surahs instant. Failed requests are not cached, so the next call retries.
+/// surahs instant. Failed requests are not cached, so the next call retries;
+/// nor is a recitation that settled for less because of one.
 class QuranRepositoryImpl implements QuranRepository {
   QuranRepositoryImpl(this._remote, {this.qul, this.localTimings});
 
@@ -46,37 +48,48 @@ class QuranRepositoryImpl implements QuranRepository {
   );
 
   @override
-  Future<Recitation> recitation(int reciterId, int surah) =>
-      _memo('rec:$reciterId:$surah', () async {
-        // Timings made on this machine (forced alignment) come first.
-        final local = await localTimings?.read(reciterId, surah);
-        if (local != null) {
-          final rec = local.toEntity();
-          if (rec.sync == SyncQuality.words) return rec;
-        }
-        final q = qul;
-        if (q != null && qulWordTimed.contains(reciterId)) {
-          try {
-            final rec = (await q.surahSegments(reciterId, surah)).toEntity();
-            if (rec.sync == SyncQuality.words) return rec;
-          } catch (_) {
-            // QUL unreachable or odd: quran.com below still works.
-          }
-        }
-        final own = (await _remote.chapterAudio(reciterId, surah)).toEntity();
-        final alt = audioSubstitutes[reciterId];
-        if (alt == null || own.timings.isEmpty) return own;
+  Future<Recitation> recitation(int reciterId, int surah) {
+    final key = 'rec:$reciterId:$surah';
+    // A better source that doesn't have this surah won't have it later; one
+    // that couldn't be reached might, so what stands in for it is used now
+    // but asked for again next time.
+    void ifPassing(Object e) {
+      if (e is! ServerFailure || e.status != 404) _cache.remove(key);
+    }
+
+    return _memo(key, () async {
+      // Timings made on this machine (forced alignment) come first.
+      final local = await localTimings?.read(reciterId, surah);
+      if (local != null) {
+        final rec = local.toEntity();
+        if (rec.sync == SyncQuality.words) return rec;
+      }
+      final q = qul;
+      if (q != null && qulWordTimed.contains(reciterId)) {
         try {
-          final fitting = await _remote.chapterAudio(alt, surah);
-          return Recitation(
-            audioUrl: fitting.audioUrl,
-            timings: own.timings,
-            sync: own.sync,
-          );
-        } catch (_) {
-          return own; // no such surah there: the app's fit check takes over
+          final rec = (await q.surahSegments(reciterId, surah)).toEntity();
+          if (rec.sync == SyncQuality.words) return rec;
+        } catch (e) {
+          // QUL unreachable or odd: quran.com below still works.
+          ifPassing(e);
         }
-      });
+      }
+      final own = (await _remote.chapterAudio(reciterId, surah)).toEntity();
+      final alt = audioSubstitutes[reciterId];
+      if (alt == null || own.timings.isEmpty) return own;
+      try {
+        final fitting = await _remote.chapterAudio(alt, surah);
+        return Recitation(
+          audioUrl: fitting.audioUrl,
+          timings: own.timings,
+          sync: own.sync,
+        );
+      } catch (e) {
+        ifPassing(e);
+        return own; // the app's fit check takes over
+      }
+    });
+  }
 
   @override
   List<Reciter> reciters() => reciterCatalog;

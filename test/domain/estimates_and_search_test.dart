@@ -102,6 +102,12 @@ void main() {
       expect(parseVerseRef('١١٥:١'), isNull, reason: '115');
       expect(parseVerseRef('٢:٠'), isNull, reason: 'verse 0');
     });
+    test('Persian and Urdu keyboard letters find Arabic names', () {
+      expect(matchesSearch('یس', ['يس']), isTrue);
+      expect(matchesSearch('الکهف', ['الكهف']), isTrue);
+      expect(matchesSearch('ہود', ['هود']), isTrue);
+    });
+
     test('search finds numbers typed in Arabic-Indic digits', () {
       expect(matchesSearch('١٨', ['Surah 18']), isTrue);
     });

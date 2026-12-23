@@ -1,0 +1,139 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:tilawa/core/errors/failure.dart';
+import 'package:tilawa/core/network/api_client.dart';
+import 'package:tilawa/data/datasources/remote/qul_remote_data_source.dart';
+import 'package:tilawa/data/datasources/remote/quran_remote_data_source.dart';
+import 'package:tilawa/data/repositories/quran_repository_impl.dart';
+import 'package:tilawa/domain/entities/recitation.dart';
+
+/// The repository over fake servers: what is cached, what is asked again,
+/// and what a strange reply becomes.
+void main() {
+  Map<String, Object?> verse(int n, {bool words = false}) => {
+    'verse_key': '1:$n',
+    'timestamp_from': (n - 1) * 1000,
+    'timestamp_to': n * 1000,
+    'segments': words
+        ? [
+            [1, (n - 1) * 1000, n * 1000],
+          ]
+        : const <Object>[],
+  };
+
+  ApiClient api(http.Response Function(Uri) answer) => ApiClient(
+    baseUrl: 'https://x',
+    client: MockClient((r) async => answer(r.url)),
+  );
+
+  http.Response json(Object body) => http.Response(jsonEncode(body), 200);
+
+  http.Response quranCom(Uri u) => json({
+    'audio_file': {
+      'audio_url': u.path,
+      'timestamps': [verse(1), verse(2)],
+    },
+  });
+
+  test('a passing QUL failure is not kept for the session', () async {
+    var up = false;
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api(quranCom)),
+      qul: QulRemoteDataSource(
+        api(
+          (_) => up
+              ? json({
+                  'audio': {'url': 'qul'},
+                  'segments': {
+                    '1:1': {
+                      'time_from': 0,
+                      'time_to': 1000,
+                      'segments': [
+                        [1, 0, 1000],
+                      ],
+                    },
+                  },
+                })
+              : http.Response('', 503),
+        ),
+      ),
+    );
+    expect((await repo.recitation(13, 1)).sync, SyncQuality.verses);
+    up = true;
+    expect((await repo.recitation(13, 1)).sync, SyncQuality.words);
+  });
+
+  test('a surah QUL does not have is asked for once', () async {
+    var asked = 0;
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api(quranCom)),
+      qul: QulRemoteDataSource(
+        api((_) {
+          asked++;
+          return http.Response('', 404);
+        }),
+      ),
+    );
+    await repo.recitation(13, 1);
+    await repo.recitation(13, 1);
+    expect(asked, 1);
+  });
+
+  test('quran.com timings out of order come out in order', () async {
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(
+        api(
+          (_) => json({
+            'audio_file': {
+              'audio_url': 'a',
+              'timestamps': [
+                for (final n in [3, 4, 1, 2]) verse(n, words: true),
+              ],
+            },
+          }),
+        ),
+      ),
+    );
+    final t = (await repo.recitation(8, 1)).timings;
+    expect([for (final x in t) x.verseNumber], [1, 2, 3, 4]);
+  });
+
+  group('a reply without our shape is a BadResponseFailure, not cached:', () {
+    for (final (name, body) in [
+      ('nothing', <String, Object?>{}),
+      ('null', {'chapters': null}),
+      ('an empty list', {'chapters': <Object>[]}),
+      (
+        'an odd item',
+        {
+          'chapters': [3],
+        },
+      ),
+    ]) {
+      test(name, () async {
+        var good = false;
+        final repo = QuranRepositoryImpl(
+          QuranRemoteDataSource(
+            api(
+              (_) => json(
+                good
+                    ? {
+                        'chapters': [
+                          {'id': 1, 'name_simple': 'Al-Fatihah'},
+                        ],
+                      }
+                    : body,
+              ),
+            ),
+          ),
+        );
+        await expectLater(repo.chapters(), throwsA(isA<BadResponseFailure>()));
+        good = true;
+        expect((await repo.chapters()).single.nameSimple, 'Al-Fatihah');
+      });
+    }
+  });
+}

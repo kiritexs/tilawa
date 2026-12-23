@@ -1,4 +1,5 @@
 import 'package:tilawa/core/network/api_client.dart';
+import 'package:tilawa/data/datasources/remote/quran_remote_data_source.dart';
 import 'package:tilawa/data/models/quran_dtos.dart';
 
 /// Tarteel's Quranic Universal Library (qul.tarteel.ai): word timings for
@@ -16,6 +17,9 @@ class QulRemoteDataSource {
       'chapter': '$surah',
       'per_page': '300',
     });
-    return AudioFileDto.fromQul(j);
+    return readShape(
+      'QUL recitation $reciterId of $surah',
+      () => AudioFileDto.fromQul(j),
+    );
   }
 }

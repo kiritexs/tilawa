@@ -1,7 +1,9 @@
 /// How the pickers match what the user types: case-, punctuation- and
 /// diacritic-blind, with Arabic letter variants folded together, so
-/// "shuraim", "Ash-Shuraym" and "الشريم" all find the same reciter, and
-/// Arabic-Indic digits count as the digits they are ("١٨" is 18).
+/// "shuraim", "Ash-Shuraym" and "الشريم" all find the same reciter, what a
+/// Persian or Urdu keyboard types counts as the Arabic letter it stands for
+/// ("یس", "الکهف"), and Arabic-Indic digits as the digits they are ("١٨" is
+/// 18).
 library;
 
 import 'package:tilawa/domain/rules/arabic_text.dart';
@@ -12,11 +14,12 @@ String normalizeForSearch(String s) {
   var out = westernDigits(s).toLowerCase().replaceAll(arabicMarks, '');
   out = out
       .replaceAll(RegExp('[أإآٱ]'), 'ا')
-      .replaceAll('ى', 'ي')
-      .replaceAll('ة', 'ه')
+      .replaceAll(RegExp('[ىیے]'), 'ي')
+      .replaceAll('ک', 'ك')
+      .replaceAll(RegExp('[ةہھەۀ]'), 'ه')
       .replaceAll('ؤ', 'و')
       .replaceAll('ئ', 'ي');
-  // Common transliteration drift: Shuraim/Shuraym, Abdul/Abdel, al-/ash-.
+  // Common transliteration drift: Shuraim/Shuraym, Naser/Nasar.
   out = out.replaceAll(_noise, '').replaceAll('y', 'i').replaceAll('e', 'a');
   return out;
 }

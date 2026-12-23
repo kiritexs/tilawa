@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
 import 'package:tilawa/domain/rules/arabic_text.dart';
@@ -11,13 +13,14 @@ import 'package:tilawa/domain/rules/arabic_text.dart';
 /// the rest of the file predicts how long verse 1 should take, and a long
 /// surplus at its start is the basmala.
 ///
-/// Returns null when verse 1 looks basmala-free.
+/// Returns null when verse 1 looks basmala-free: also when its window
+/// starts late enough for the basmala to have been before it.
 int? basmalaEndMs(Recitation rec, List<Verse> verses, {required int surah}) {
   if (!opensWithBasmala(surah) || rec.timings.length < 2) return null;
   final byNumber = {for (final v in verses) v.number: v};
   final first = rec.timings.first;
   final v1 = byNumber[first.verseNumber];
-  if (v1 == null) return null;
+  if (v1 == null || first.fromMs >= _roomForBasmala) return null;
 
   final pace = _msPerUnit(rec.timings.skip(1), byNumber);
   if (pace == null) return null;
@@ -26,7 +29,11 @@ int? basmalaEndMs(Recitation rec, List<Verse> verses, {required int surah}) {
   final actual = first.toMs - first.fromMs;
   final surplus = actual - expected;
   final basmala = (_basmalaUnits + _pauseUnits) * pace;
-  if (surplus < 0.45 * basmala) return null;
+  // Disjointed letters are held as long as each reciter likes: the slowest
+  // of nine took about 15 units more than the weights say (الم, 41.8), so
+  // there the surplus must be clearer.
+  final needed = muqattaatSurahs.contains(surah) ? 0.65 : 0.45;
+  if (surplus < needed * basmala) return null;
 
   // Trust the measured surplus, within reason, and always leave verse 1
   // at least most of its expected time.
@@ -36,9 +43,10 @@ int? basmalaEndMs(Recitation rec, List<Verse> verses, {required int surah}) {
   return (end < latest ? end : latest).round();
 }
 
-/// Moves verse 1's words out of the basmala. Exact segments are clipped
-/// (only the first word was stretched over it); estimated ones are
-/// re-spread over what's left, keeping their proportions.
+/// Moves verse 1's words out of the basmala. With exact word timings only
+/// the first word can have been stretched over it, so only its start moves,
+/// and no word is ever dropped; estimated words are re-spread over what's
+/// left, keeping their proportions.
 Recitation carveOutBasmala(
   Recitation rec,
   List<Verse> verses, {
@@ -52,10 +60,18 @@ Recitation carveOutBasmala(
 
   final List<WordSegment> segs;
   if (rec.sync == SyncQuality.words) {
+    final s = t.segments.first;
+    // Said and over well before the estimate: nothing was stretched, so
+    // the surplus is a slow opening, not a basmala.
+    if (s.endMs < end - _slack) return rec;
+    final latest = s.endMs - math.min(_shortestWord, s.endMs - s.startMs);
     segs = [
-      for (final s in t.segments)
-        if (s.endMs > end)
-          WordSegment(s.position, s.startMs < end ? end : s.startMs, s.endMs),
+      WordSegment(
+        s.position,
+        s.startMs >= end ? s.startMs : math.min(end, latest).toInt(),
+        s.endMs,
+      ),
+      ...t.segments.skip(1),
     ];
   } else {
     final from = t.segments.first.startMs, to = t.segments.last.endMs;
@@ -87,6 +103,16 @@ Recitation carveOutBasmala(
     ],
   );
 }
+
+/// A first window starting this late has had time for a basmala before it
+/// (quran.com does that for Dosari's surahs, at 3 to 7.5 s).
+const _roomForBasmala = 2500;
+
+/// How far the estimated end of the basmala can miss.
+const _slack = 1000;
+
+/// The least a clipped first word keeps, unless it was shorter still.
+const _shortestWord = 300;
 
 /// Verse windows include the pause after them, in letter-equivalents.
 const _pauseUnits = 6.0;

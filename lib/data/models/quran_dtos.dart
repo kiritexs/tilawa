@@ -80,7 +80,7 @@ class AudioFileDto {
 
   /// Tarteel QUL's `/audio/surah_segments/{id}?chapter=n`: the same data
   /// keyed by `"s:a"`, with `time_from`/`time_to` per verse. Normalised to
-  /// quran.com's shape (and verse order) so one mapper reads both.
+  /// quran.com's shape so one mapper reads both (and puts both in order).
   AudioFileDto.fromQul(Map<String, dynamic> j)
     : audioUrl = (j['audio'] as Map)['url'] as String,
       timestamps = _qulTimestamps(j['segments']);
@@ -90,13 +90,11 @@ class AudioFileDto {
 
   static List<TimestampDto> _qulTimestamps(Object? raw) {
     if (raw is! Map) return const [];
-    int verse(Object? k) => int.tryParse('$k'.split(':').last) ?? 0;
-    final keys = raw.keys.toList()..sort((a, b) => verse(a) - verse(b));
     return [
-      for (final k in keys)
-        if (raw[k] case final Map v)
+      for (final MapEntry(:key, :value) in raw.entries)
+        if (value case final Map v)
           TimestampDto.fromJson({
-            'verse_key': '$k',
+            'verse_key': '$key',
             'timestamp_from': v['time_from'],
             'timestamp_to': v['time_to'],
             'segments': v['segments'],

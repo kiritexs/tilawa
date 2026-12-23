@@ -148,6 +148,22 @@ void main() {
       );
     });
 
+    test('a new default never takes a chord the person already uses', () {
+      final json = const AppSettings().toDto().json;
+      final shortcuts = json['shortcuts'] as Map;
+      // They gave the lyrics' default chord to Play/Pause before the lyrics
+      // action existed.
+      shortcuts[PlayerAction.playPause.name] = shortcuts.remove(
+        PlayerAction.toggleOverlay.name,
+      );
+      final back = SettingsDto(json).toEntity();
+      expect(
+        back.shortcuts[PlayerAction.playPause],
+        defaultShortcuts[PlayerAction.toggleOverlay],
+      );
+      expect(back.shortcuts.containsKey(PlayerAction.toggleOverlay), isFalse);
+    });
+
     test('settings saved before the screen switch keep the screen on', () {
       final json = const AppSettings().toDto().json..remove('keepScreenOn');
       expect(SettingsDto(json).toEntity().keepScreenOn, isTrue);

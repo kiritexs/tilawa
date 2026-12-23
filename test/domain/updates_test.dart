@@ -11,4 +11,10 @@ void main() {
     expect(updateCheckDue(now, ago(const Duration(hours: 23))), isFalse);
     expect(updateCheckDue(now, ago(const Duration(hours: 24))), isTrue);
   });
+
+  test('a last check in the future (a wrong clock) does not stop checks', () {
+    final now = DateTime(2026, 11, 28, 12);
+    final ahead = now.add(const Duration(days: 400)).millisecondsSinceEpoch;
+    expect(updateCheckDue(now, ahead), isTrue);
+  });
 }

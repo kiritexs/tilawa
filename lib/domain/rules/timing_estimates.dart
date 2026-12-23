@@ -60,20 +60,30 @@ Recitation estimateVerseTimings(
 }
 
 /// [SyncQuality.verses]: verse windows are known, words aren't. Spread the
-/// words inside each verse. Verses that already have segments are kept.
+/// words inside each verse. Verses that already have segments are kept,
+/// unless those count words the text doesn't have: QUL splits "بَعْدَ مَا"
+/// (2:181, 13:37) into two words where quran.com has one, and every word
+/// after it would light one early.
 Recitation withEstimatedWords(
   Recitation rec,
   List<Verse> verses, {
   Map<int, VerseWordShape> shapes = const {},
 }) {
-  if (rec.timings.every((t) => t.segments.isNotEmpty)) return rec;
   final byNumber = {for (final v in verses) v.number: v};
+  bool kept(VerseTiming t) {
+    final v = byNumber[t.verseNumber];
+    if (v == null) return true;
+    return t.segments.isNotEmpty &&
+        t.segments.every((s) => s.position <= v.words.length);
+  }
+
+  if (rec.timings.every(kept)) return rec;
   return Recitation(
     audioUrl: rec.audioUrl,
     sync: rec.sync,
     timings: [
       for (final t in rec.timings)
-        if (t.segments.isNotEmpty || byNumber[t.verseNumber] == null)
+        if (kept(t))
           t
         else
           VerseTiming(

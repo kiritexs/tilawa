@@ -47,6 +47,71 @@ void main() {
     expect(basmalaEndMs(_rec(3750), v, surah: 2), isNull);
   });
 
+  test('slow disjointed letters are not a basmala either', () {
+    // Alafasy's المر lasts 10.9 s, and so it does with eight other
+    // reciters (7 to 11.6 s): 47 units at the most.
+    final v = [_verse(1, 'الٓمٓر'), ...verses.skip(1)];
+    expect(basmalaEndMs(_rec((47 + 6) * _pace), v, surah: 13), isNull);
+  });
+
+  test('a basmala after which they start is still found', () {
+    final v = [_verse(1, 'الٓمٓر'), ...verses.skip(1)];
+    // 32 units of basmala, then 35 of المر and the pause.
+    final end = basmalaEndMs(_rec((32 + 35 + 6) * _pace), v, surah: 13);
+    expect(end, closeTo(32 * _pace, 500));
+  });
+
+  test('a basmala before the first window leaves verse 1 alone', () {
+    // Dosari's An-Naba: verse 1 starts at 7.07 s, after the basmala. The
+    // rule used to cut "عَمَّ" off it.
+    const raw = Recitation(
+      audioUrl: 'x',
+      timings: [
+        VerseTiming(
+          verseNumber: 1,
+          fromMs: 7070,
+          toMs: 13360,
+          segments: [WordSegment(1, 7070, 8170), WordSegment(2, 8170, 13310)],
+        ),
+        VerseTiming(
+          verseNumber: 2,
+          fromMs: 13360,
+          toMs: 15760,
+          segments: [WordSegment(1, 13360, 15500)],
+        ),
+      ],
+    );
+    expect(carveOutBasmala(raw, verses, surah: 78), same(raw));
+  });
+
+  test('no word is dropped, even one ending just before the estimate', () {
+    const raw = Recitation(
+      audioUrl: 'x',
+      timings: [
+        VerseTiming(
+          verseNumber: 1,
+          fromMs: 0,
+          toMs: 7200,
+          segments: [WordSegment(1, 0, 4700), WordSegment(2, 4700, 7000)],
+        ),
+        VerseTiming(
+          verseNumber: 2,
+          fromMs: 7200,
+          toMs: 9600,
+          segments: [WordSegment(1, 7200, 9400)],
+        ),
+      ],
+    );
+    final segs = carveOutBasmala(
+      raw,
+      verses,
+      surah: 112,
+    ).timings.first.segments;
+    expect([for (final s in segs) s.position], [1, 2]);
+    expect(segs.first.startMs, inInclusiveRange(4000, 4400));
+    expect(segs.first.endMs, 4700);
+  });
+
   test('Al-Fatiha and At-Tawbah never get one', () {
     expect(basmalaEndMs(_rec(7200), verses, surah: 1), isNull);
     expect(basmalaEndMs(_rec(7200), verses, surah: 9), isNull);
