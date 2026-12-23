@@ -37,10 +37,32 @@ void main() {
         child: MaterialApp(home: ModeVeil(child: stage)),
       ),
     );
-    return ProviderScope.containerOf(
-      tester.element(find.byWidget(stage)),
-    ).read(modeTransitionProvider);
+    return ProviderScope.containerOf(tester.element(find.byWidget(stage)))
+        .read(modeTransitionProvider);
   }
+
+  testWidgets('a window change that fails still fades back in', (tester) async {
+    for (final shrinking in [true, false]) {
+      final transition = await mount(tester, const Text('stage'));
+      var presented = false;
+      Object? error;
+      await settle(
+        tester,
+        transition
+            .run(
+              shrinking: shrinking,
+              present: () => presented = true,
+              change: () async => throw StateError('refused'),
+            )
+            .catchError((Object e) {
+              error = e;
+            }),
+      );
+      expect(error, isStateError);
+      expect(presented, isTrue);
+      expect(transition.veilOpacity, 1.0, reason: 'stayed at 2% for good');
+    }
+  });
 
   testWidgets('the switch happens while the content is faded out', (
     tester,

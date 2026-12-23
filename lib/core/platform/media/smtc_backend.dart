@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:smtc_windows/smtc_windows.dart';
 import 'package:tilawa/core/platform/media_controls_service.dart';
 
@@ -37,23 +38,43 @@ class SmtcBackend implements MediaBackend {
     _smtc = smtc;
   }
 
+  /// One call after another: each goes to a Rust thread of its own, and two
+  /// at once can land in either order. A quick pause and play could leave
+  /// Windows showing "paused".
+  Future<void> _work = Future.value();
+
+  Future<void> _inOrder(Future<void>? Function(SMTCWindows) call) =>
+      _work = _work.then((_) async {
+        final smtc = _smtc;
+        if (smtc == null) return;
+        try {
+          await call(smtc);
+        } on Object catch (e) {
+          if (kDebugMode) debugPrint('[media] $e');
+        }
+      });
+
   @override
   Future<void> nowPlaying({
     required String title,
     required String artist,
     required String album,
-  }) async => _smtc?.updateMetadata(
-    MusicMetadata(
-      title: title,
-      artist: artist,
-      album: album,
-      albumArtist: artist,
+  }) => _inOrder(
+    (smtc) => smtc.updateMetadata(
+      MusicMetadata(
+        title: title,
+        artist: artist,
+        album: album,
+        albumArtist: artist,
+      ),
     ),
   );
 
   @override
-  Future<void> setPlaying(bool playing) async => _smtc?.setPlaybackStatus(
-    playing ? PlaybackStatus.playing : PlaybackStatus.paused,
+  Future<void> setPlaying(bool playing) => _inOrder(
+    (smtc) => smtc.setPlaybackStatus(
+      playing ? PlaybackStatus.playing : PlaybackStatus.paused,
+    ),
   );
 
   @override

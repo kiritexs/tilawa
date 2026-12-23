@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -66,11 +67,19 @@ class WindowService with WindowListener, ScreenListener {
   static const overlaySize = Size(880, 170);
   static const _minOverlay = Size(320, 90);
 
-  /// Where the normal window was before the overlay, to put it back.
-  Rect? _beforeOverlay;
+  /// Where the normal window was before the overlay, to put it back: on
+  /// which screen, where on it, and in which size.
+  ({String screenId, Rect frame, bool mini})? _beforeOverlay;
+  bool _mini = false;
 
   /// False while the window sits in the tray; animations pause on it.
   final visible = ValueNotifier<bool>(false);
+
+  /// Ticks shortly after the window was moved or resized, by anyone. The
+  /// floating lyrics' place is saved on it: a sign-out ends Tilawa without
+  /// a chance to save anything more.
+  final settled = ValueNotifier<int>(0);
+  Timer? _settle;
 
   /// Ticks when a monitor is plugged in or removed, so lists of screens
   /// (the tray's "Floating lyrics on" menu) can be rebuilt. On Linux the
@@ -84,6 +93,7 @@ class WindowService with WindowListener, ScreenListener {
     bool show = true,
   }) async {
     await windowManager.ensureInitialized();
+    _mini = mini;
     final size = mini ? miniSize : fullSize;
     await windowManager.waitUntilReadyToShow(
       WindowOptions(
@@ -148,8 +158,20 @@ class WindowService with WindowListener, ScreenListener {
   }
 
   Future<void> setMini(bool mini) async {
-    await windowManager.setMinimumSize(mini ? _minMini : _minFull);
-    await windowManager.setSize(mini ? miniSize : fullSize);
+    _mini = mini;
+    final min = mini ? _minMini : _minFull;
+    final size = mini ? miniSize : fullSize;
+    final at = await overlayPlacement();
+    final screen = await _screenFor(at.screenId);
+    await windowManager.setMinimumSize(min);
+    await windowManager.setSize(size);
+    // It grows down and to the right: near the screen's edge the player's
+    // controls ended up below it.
+    final frame = at.frame.topLeft & size;
+    final area = screen.workArea.size;
+    if (frame.right > area.width || frame.bottom > area.height) {
+      await _placeRect(screen, frame, min: min);
+    }
   }
 
   Future<void> setAlwaysOnTop(bool v) => windowManager.setAlwaysOnTop(v);
@@ -177,7 +199,9 @@ class WindowService with WindowListener, ScreenListener {
   /// the one Tilawa's window is on. [frame] is where it was left on that
   /// screen (see [overlayPlacement]); null = bottom-centre.
   Future<void> enterOverlay({required String screenId, Rect? frame}) async {
-    _beforeOverlay = await windowManager.getBounds();
+    await _unminimize();
+    final at = await overlayPlacement();
+    _beforeOverlay = (screenId: at.screenId, frame: at.frame, mini: _mini);
     final screen = await _screenFor(screenId);
     if (Platform.isMacOS) {
       // window_manager's setAsFrameless makes a macOS window opaque, which
@@ -209,7 +233,7 @@ class WindowService with WindowListener, ScreenListener {
     // Through _placeRect, not one setBounds: on Windows the window must
     // reach the target screen and be rescaled before its final bounds.
     if (frame != null) {
-      await _placeRect(screen, frame);
+      await _placeRect(screen, frame, min: _minOverlay, maxHeight: 0.5);
     } else {
       await _placeOn(screen, overlaySize);
     }
@@ -220,6 +244,17 @@ class WindowService with WindowListener, ScreenListener {
       await windowManager.show(inactive: true);
     }
     visible.value = true;
+  }
+
+  /// A minimized window has no place of its own: Windows puts it at
+  /// -32000, -32000 and ignores where it's told to go. Taken for where the
+  /// player was, that left it off every screen until a restart.
+  Future<void> _unminimize() async {
+    if (!await windowManager.isMinimized()) return;
+    await windowManager.restore();
+    for (var i = 0; i < 30 && await windowManager.isMinimized(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
   }
 
   /// Every connected monitor, in Windows' order.
@@ -253,9 +288,9 @@ class WindowService with WindowListener, ScreenListener {
     await _placeOn(screen, await windowManager.getSize());
   }
 
-  /// Which screen the overlay is on and where, relative to that screen's
-  /// work area in its own logical pixels, so it survives restarts and
-  /// screens being rearranged.
+  /// Which screen the window (the overlay, mostly) is on and where,
+  /// relative to that screen's work area in its own logical pixels, so it
+  /// survives restarts and screens being rearranged.
   Future<({String screenId, Rect frame})> overlayPlacement() async {
     final all = await screens();
     final screen = await _screenUnderWindow(all);
@@ -308,25 +343,30 @@ class WindowService with WindowListener, ScreenListener {
         size.width,
         size.height,
       ),
+      min: _minOverlay,
+      maxHeight: 0.5,
     );
   }
 
   /// Puts the window at [frame] (relative to [screen]'s work area, in its
-  /// logical pixels), pulled back inside the screen if it hangs off.
+  /// logical pixels), pulled back inside the screen if it hangs off. No
+  /// smaller than [min], nor taller than [maxHeight] of the work area.
   ///
   /// window_manager converts coordinates with the scale of the screen the
   /// window is on *now*, while [ScreenInfo] is in the target screen's own
   /// scale. So: hop onto the target first, wait for Windows to rescale
   /// the window, then set the final bounds in that screen's units.
-  Future<void> _placeRect(ScreenInfo screen, Rect frame) async {
+  Future<void> _placeRect(
+    ScreenInfo screen,
+    Rect frame, {
+    required Size min,
+    double maxHeight = 1,
+  }) async {
     final area = screen.workArea;
-    final w = frame.width.clamp(
-      _minOverlay.width,
-      math.max(_minOverlay.width, area.width),
-    );
+    final w = frame.width.clamp(min.width, math.max(min.width, area.width));
     final h = frame.height.clamp(
-      _minOverlay.height,
-      math.max(_minOverlay.height, area.height / 2),
+      min.height,
+      math.max(min.height, area.height * maxHeight),
     );
     final topLeft = Offset(
       area.left + frame.left.clamp(0, math.max(0, area.width - w)),
@@ -409,18 +449,31 @@ class WindowService with WindowListener, ScreenListener {
     }
     if (!Platform.isMacOS) await windowManager.setSkipTaskbar(false);
     await windowManager.setAlwaysOnTop(alwaysOnTop);
-    await windowManager.setMinimumSize(mini ? _minMini : _minFull);
+    final min = mini ? _minMini : _minFull;
+    await windowManager.setMinimumSize(min);
 
-    final before = _beforeOverlay;
-    final current = await windowManager.getBounds();
-    final targetSize = mini ? miniSize : fullSize;
-    final targetRect = before ?? (current.topLeft & targetSize);
-
-    await windowManager.setBounds(targetRect);
+    // Its screen may be gone, or scaled differently from the lyrics': placed
+    // like they are, not at the old numbers. The mini view can have been
+    // switched from the tray meanwhile: then its place stays, not its size.
+    final before = _beforeOverlay ?? await _here(mini);
+    _mini = mini;
+    await _placeRect(
+      await _screenFor(before.screenId),
+      before.mini == mini
+          ? before.frame
+          : before.frame.topLeft & (mini ? miniSize : fullSize),
+      min: min,
+    );
     await show();
   }
 
+  Future<({String screenId, Rect frame, bool mini})> _here(bool mini) async {
+    final at = await overlayPlacement();
+    return (screenId: at.screenId, frame: at.frame, mini: !mini);
+  }
+
   Future<void> destroy() async {
+    _settle?.cancel();
     windowManager.removeListener(this);
     screenRetriever.removeListener(this);
     await windowManager.setPreventClose(false);
@@ -429,6 +482,17 @@ class WindowService with WindowListener, ScreenListener {
 
   @override
   void onWindowClose() => hide();
+
+  @override
+  void onWindowMove() => _settling();
+
+  @override
+  void onWindowResize() => _settling();
+
+  void _settling() {
+    _settle?.cancel();
+    _settle = Timer(const Duration(milliseconds: 600), () => settled.value++);
+  }
 
   @override
   void onWindowMinimize() => visible.value = false;

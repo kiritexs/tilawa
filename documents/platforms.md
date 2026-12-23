@@ -33,6 +33,11 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
 
 ## Windows notes
 
+- **Floating lyrics opened while the window is minimized:** Windows reports
+  a minimized window at -32000, -32000, and the player came back there, off
+  every screen. It is restored first now (tested 2026-12-23 with the old
+  and new window code in a small test app: -32000, -32000 before, its own
+  place after).
 - **Quitting** (the tray's Quit) ends the process about 0.1–0.3 s after
   the window goes (tested 2026-12-04: 7 quits, profile and release builds,
   3 to 15 s after start).

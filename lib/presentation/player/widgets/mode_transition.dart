@@ -46,28 +46,36 @@ class ModeTransition {
     bool animate = true,
   }) async {
     final veil = _veil;
-    if (!animate || veil == null || !veil.animates) {
+    // The layout switches even if the window refuses: the settings have
+    // moved on, and either layout works at either size.
+    Future<void> swap() async {
       if (shrinking) present();
-      await change();
-      if (!shrinking) present();
-      return;
+      try {
+        await change();
+      } finally {
+        if (!shrinking) present();
+      }
     }
+
+    if (!animate || veil == null || !veil.animates) return swap();
     await veil.leave(_out);
     // The window jumps here, with the content at 2%: whatever frame the
     // system shows until Flutter's first one at the new size is the
     // window's own background. (Hiding the window for the jump instead let
     // the desktop show through for up to 0.4 s.)
     final resized = veil.nextMetricsChange();
-    if (shrinking) present();
-    await change();
-    if (!shrinking) present();
-    // Let the new size arrive and the new layout draw once at it.
-    await resized.timeout(_settleLimit, onTimeout: () {});
-    await WidgetsBinding.instance.endOfFrame.timeout(
-      _settleLimit,
-      onTimeout: () {},
-    );
-    await veil.arrive(_in);
+    try {
+      await swap();
+      // Let the new size arrive and the new layout draw once at it.
+      await resized.timeout(_settleLimit, onTimeout: () {});
+      await WidgetsBinding.instance.endOfFrame.timeout(
+        _settleLimit,
+        onTimeout: () {},
+      );
+    } finally {
+      // Whatever happened, or Tilawa stays at 2% for good.
+      await veil.arrive(_in);
+    }
   }
 }
 

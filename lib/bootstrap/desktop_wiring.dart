@@ -250,6 +250,13 @@ class DesktopWiring {
       });
     });
 
+    window.settled.addListener(() {
+      if (!_overlayOn || _quitting) return;
+      _queue(() async {
+        if (_overlayOn && !_quitting) await _saveOverlayPlacement();
+      });
+    });
+
     container.listen(sleepProvider, (_, _) => _refreshTray());
     window.screensChanged.addListener(_refreshTray);
     // The tray menu reflects a few things; rebuild only when they change.
@@ -260,7 +267,9 @@ class DesktopWiring {
       (_, _) => _refreshTray(),
     );
     container.listen(
-      playerProvider.select((p) => (p.surah, p.playing, p.surahInfo != null)),
+      playerProvider.select(
+        (p) => (p.surah, p.showsPlaying, p.surahInfo != null),
+      ),
       (_, _) => _refreshTray(),
     );
     // The verse changes every few seconds: tooltip only, never the menu
@@ -312,7 +321,11 @@ class DesktopWiring {
 
   /// Stores the overlay's screen and spot, so it reopens there.
   Future<void> _saveOverlayPlacement() async {
+    String screen() => container.read(settingsProvider).overlayScreen;
+    final chosen = screen();
     final p = await window.overlayPlacement();
+    // Another screen was chosen meanwhile: this is where the lyrics were.
+    if (screen() != chosen) return;
     final f = p.frame;
     container
         .read(settingsProvider.notifier)
@@ -420,7 +433,7 @@ class DesktopWiring {
         ),
         const TrayEntry.separator(),
       ],
-      act(PlayerAction.playPause, p.playing ? l.trayPause : l.trayPlay),
+      act(PlayerAction.playPause, p.showsPlaying ? l.trayPause : l.trayPlay),
       act(PlayerAction.nextVerse),
       act(PlayerAction.prevVerse),
       const TrayEntry.separator(),
