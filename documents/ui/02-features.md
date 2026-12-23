@@ -46,7 +46,8 @@ The graduation-cap button in the footer (left, next to repeat) opens the
 - **Choices:** the end of this surah, or 15, 30, 45, 60 or 90 minutes.
 - **What it shows:** the minutes left beside the moon.
 - **When it ends:** the last 12 seconds fade out, then playback pauses and
-  the volume is put back for next time.
+  the volume is put back for next time. It stays paused: a surah still
+  loading, or the listener's turn while memorising, doesn't start it again.
 - **Not saved:** it belongs to tonight.
 - **Code:** `SleepController` (`presentation/player/providers`), with
   the fade and countdown rules in
@@ -55,7 +56,8 @@ The graduation-cap button in the footer (left, next to repeat) opens the
 ## Translation under the verse
 
 Settings → Display → **Translation**. It shows the meaning of the verse
-being recited under it, in up to 3 lines; hover to read the whole text.
+being recited under it, in up to 3 lines; hover to read the whole text, or
+click to open it (the wheel then scrolls it, not the volume).
 The choices are curated, and each is named in its own language:
 
 | Language | Source (quran.com id) |
@@ -77,15 +79,19 @@ The choices are curated, and each is named in its own language:
   - translations: `/quran/translations/{id}?chapter_number=N`;
   - tafsir: `/tafsirs/{id}/by_chapter/N`.
 - Footnote markers (`<sup>1</sup>`) and other markup are stripped.
-- The line is hidden in the mini view and the floating lyrics.
+- The line is hidden in the mini view and the floating lyrics, and until
+  the current surah's translation is here.
 - To add a source, append it to
   [translation_catalog.dart](../../lib/data/datasources/local/translation_catalog.dart).
 
 ## Arabic interface
 
-Settings → **Language**: Same as Windows, English, or العربية.
+Settings → **Language**: Same as the system, English, or العربية.
 
-- **Right to left:** the whole interface mirrors.
+- **Right to left:** the whole interface mirrors, except what runs left to
+  right in any language: the transport buttons, the timeline and its times.
+- **Names:** surahs, reciters and recitation styles are in Arabic where one
+  name is shown; the surah list, the reciter list and the title show both.
 - **Fonts:** Arabic labels use Noto Kufi Arabic, set as Manrope's
   fallback.
 - **Spacing:** letter-spacing is turned off in Arabic, because it pulls
@@ -104,9 +110,26 @@ Settings → **Language**: Same as Windows, English, or العربية.
   Arabic interface showed those labels in English.
   `test/presentation/l10n_test.dart` checks it.
 
-## Start with Windows
+## Keyboard and screen readers
 
-Settings → Display → **Start with Windows (in the tray)**.
+- **Keys:** the player's own (Space, the arrows, Esc, the letters) work
+  whatever was open before: when a panel, a search field or a shortcut
+  being recorded lets the keyboard go, `KeyboardHome` takes it.
+- **Buttons:** Tab reaches every one, Enter or Space presses it, and it
+  shows a ring. All are built on `Tappable` (`Pressable`,
+  `GlassIconButton`), which also gives screen readers a role and a name.
+- **The verse** is read as one text; the timeline is a slider, by steps of
+  5%.
+- **Text size:** rows, the title and the time label grow with the system's
+  text size (looked at up to 200% in English and Arabic).
+- **Contrast:** 4.5:1 or more for every text colour on every surface of
+  the three themes (`test/core/contrast_test.dart`).
+- **Animations off** in the system: the background, the basmala and the
+  verse change stay still, as the window's mode change does.
+
+## Start at sign-in
+
+Settings → Display → **Start at sign-in (in the tray)**. On Windows:
 - **How it works:** it writes `"…\tilawa.exe" --autostart` under
   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - **At sign-in:** started that way, Tilawa stays in the tray instead of
@@ -114,7 +137,8 @@ Settings → Display → **Start with Windows (in the tray)**.
 - **Windows decides:** at every launch the setting is synced to what
   Windows actually has. That covers the installer's checkbox, or the user
   turning it off in Task Manager → Startup. The entry is also rewritten
-  to point at this copy of the app.
+  to point at this copy of the app. An update leaves it as it is (from the
+  installer script; not tried).
 - **Code:** `StartupService` (core/platform), on the `launch_at_startup`
   package.
 
