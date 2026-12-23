@@ -69,6 +69,7 @@ backup_real() {
   done
   if [ -e "$CONFIG/autostart/Tilawa.desktop" ]; then cp -a "$CONFIG/autostart/Tilawa.desktop" "$BACKUP/"; else touch "$BACKUP/no-autostart"; fi
   if [ -e "$DATA/applications/com.kiritex.tilawa.desktop" ]; then cp -a "$DATA/applications/com.kiritex.tilawa.desktop" "$BACKUP/"; else touch "$BACKUP/no-menu-entry"; fi
+  list_backup
   BACKED_UP=1
   note "backed up: $(ls "$BACKUP" | tr '\n' ' ')"
 }
@@ -77,15 +78,15 @@ restore_real() {
   kill_app
   wait_gone 15 || kill_app_hard
   wait_gone 60 || true
+  backup_intact || return 1
+  local ok=0 d
   for d in tilawa com.kiritex.tilawa; do
-    rm -rf "${DATA:?}/$d"
-    [ -e "$BACKUP/$d" ] && cp -a "$BACKUP/$d" "$DATA/$d"
+    put_back "$BACKUP/$d" "${DATA:?}/$d" "$BACKUP/no-$d" || ok=1
   done
-  rm -f "$CONFIG/autostart/Tilawa.desktop" "$DATA/applications/com.kiritex.tilawa.desktop"
-  [ -e "$BACKUP/Tilawa.desktop" ] && mkdir -p "$CONFIG/autostart" && cp -a "$BACKUP/Tilawa.desktop" "$CONFIG/autostart/"
-  [ -e "$BACKUP/com.kiritex.tilawa.desktop" ] && cp -a "$BACKUP/com.kiritex.tilawa.desktop" "$DATA/applications/"
+  put_back "$BACKUP/Tilawa.desktop" "$CONFIG/autostart/Tilawa.desktop" "$BACKUP/no-autostart" || ok=1
+  put_back "$BACKUP/com.kiritex.tilawa.desktop" "$DATA/applications/com.kiritex.tilawa.desktop" "$BACKUP/no-menu-entry" || ok=1
   command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" 2>/dev/null
-  true
+  return "$ok"
 }
 
 build_versions() {

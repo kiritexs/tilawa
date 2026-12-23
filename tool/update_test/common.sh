@@ -247,10 +247,49 @@ guard_backup() {
 }
 
 # Puts the backup back without running anything (bash <script> --restore).
+# The backup's files, listed when it was made and checked before it's used:
+# a cleaner can empty folders and leave them standing.
+list_backup() { (cd "$BACKUP" && find . -type f | LC_ALL=C sort) >"$WORK/backup.files"; }
+
+backup_intact() {
+  [ -f "$WORK/backup.files" ] || return 0 # made before there was a list
+  local gone
+  gone="$(comm -23 "$WORK/backup.files" <(cd "$BACKUP" && find . -type f | LC_ALL=C sort) | wc -l | tr -d ' ')"
+  [ "$gone" = 0 ] && return 0
+  note "  The backup has lost $gone of its files. Nothing was put back or removed."
+  return 1
+}
+
+# Puts one backed-up file or folder back at $2: copied beside it, compared
+# with the backup, and only then swapped in, so a full disk or an emptied
+# backup can't cost the live copy. $3 is the backup's note that there was
+# nothing there to back up.
+put_back() {
+  local from="$1" to="$2" none="$3" new="$2.restoring"
+  if [ ! -e "$from" ]; then
+    [ -e "$none" ] && { rm -rf "$to"; return; }
+    note "  MISSING from the backup: $from. $to is left as it is."
+    return 1
+  fi
+  rm -rf "$new"
+  mkdir -p "$(dirname "$to")"
+  if ! cp -a "$from" "$new" || ! diff -rq "$from" "$new" >/dev/null; then
+    rm -rf "$new"
+    note "  COULD NOT copy $from back. $to is left as it is."
+    return 1
+  fi
+  rm -rf "$to" && mv "$new" "$to"
+}
+
 restore_only() {
   [ -d "$BACKUP" ] || die "there's no backup in $BACKUP."
   say "Putting your real Tilawa back from $BACKUP"
-  restore_real && touch "$WORK/.restored" && echo "Done: your real Tilawa is back."
+  if restore_real; then
+    touch "$WORK/.restored"
+    echo "Done: your real Tilawa is back."
+  else
+    die "some of it isn't back: see above. The backup stays in $BACKUP."
+  fi
 }
 
 finish() {

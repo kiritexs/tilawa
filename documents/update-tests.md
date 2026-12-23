@@ -208,7 +208,11 @@ turning on Start at sign-in once.
   autostart and menu entries; Mac: `/Applications/Tilawa.app`,
   `~/Library/Application Support/com.kiritex.tilawa`, its preferences and
   LaunchAgent). At the end, also after Ctrl+C or a failure, it puts them
-  back. The backup stays in that folder.
+  back. The backup stays in that folder. Each part is copied beside its
+  place and compared with the backup before it replaces anything, and a
+  backup that has lost files is refused; the script then says what isn't
+  back (tested in a sandbox 2026-12-23: a whole, an incomplete and an
+  emptied backup, and a failing copy).
 - **Test keys:** makes two throwaway Ed25519 keys in `~/tilawa-update-test`
   (a random passphrase it never shows or asks for) and deletes them at the
   end. The test builds trust only the first one; `release_keys.dart` holds
@@ -260,7 +264,8 @@ turning on Start at sign-in once.
 - **The real release path:** GitHub's API and its download redirects, its
   rate limit, a published release, and `sign-github` on a real draft are
   stood in for by the local server.
-- **Real keys:** the owner's main and backup keys don't exist yet.
+- **Real keys:** the test builds trust a throwaway key.
+  `test/core/release_key_signature_test.dart` checks the real ones.
 - **A first install from a browser download** (Gatekeeper's first-open
   warning on the Mac); only updates are tested.
 - **Other machines:** other distributions and desktops (GNOME, a
