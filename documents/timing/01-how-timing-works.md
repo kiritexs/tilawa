@@ -26,7 +26,8 @@ Every recitation ends up as a `Recitation` with a `SyncQuality`:
    quran.com timings actually fit.
 
 Results are cached for the app's lifetime, except one that settled for less
-because a better source couldn't be reached: that one is asked for again.
+because a better source couldn't be reached: that one is asked for again
+at a load more than five minutes later.
 
 **Verse order.** `inVerseOrder` (`verse_windows.dart`) puts every timeline
 in verse order. quran.com sends Minshawi's mujawwad out of order in 93
@@ -35,8 +36,8 @@ wrong: his 67:26 starts before 67:24, and Tunaiji's 13:1 and 13:2 share
 one. A window that starts before the verse before it gets the time its
 neighbours leave, its words placed by estimate. One that ends before it
 starts (Maher's verse-timed 13:42) shares the time up to the next good
-start. Checked on 281 recordings from quran.com, 2026-12-24: 4 had such
-windows, and all 281 came out in rising order.
+start. Checked on 278 recordings from quran.com, 2026-12-24: 4 had such
+windows, and all 278 came out in rising order.
 
 ## 2. What happens on load (`PlayerController`)
 
