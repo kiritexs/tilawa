@@ -57,6 +57,7 @@ class SettingsPanel extends ConsumerWidget {
           for (final a in PlayerAction.values)
             _Row(
               label: actionLabel(l, a),
+              oneControl: true,
               child: ShortcutField(action: a),
             ),
 
@@ -78,7 +79,7 @@ class SettingsPanel extends ConsumerWidget {
                       ),
                       onTap: () => player.setRate(r),
                       child: Text(
-                        '${r}x'.replaceAll('.0x', 'x'),
+                        rateLabel(r),
                         style: AppTypography.ui(
                           11.5,
                           weight: FontWeight.w700,
@@ -210,6 +211,7 @@ class SettingsPanel extends ConsumerWidget {
             ),
           ),
           OverlayPreview(
+            face: QuranFace.byId(s.quranFont),
             text: Color(s.overlayTextColor),
             plate: Color(s.overlayPlateColor),
             opacity: s.overlayPlateOpacity,
@@ -332,25 +334,35 @@ class _Fit extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.child});
+  const _Row({
+    required this.label,
+    required this.child,
+    this.oneControl = false,
+  });
   final String label;
   final Widget child;
 
+  /// [child] is a single control: screen readers call it by [label].
+  final bool oneControl;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 38,
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: AppTypography.ui(13, color: context.colors.textPrimary),
+  Widget build(BuildContext context) {
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 38),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppTypography.ui(13, color: context.colors.textPrimary),
+            ),
           ),
-        ),
-        child,
-      ],
-    ),
-  );
+          child,
+        ],
+      ),
+    );
+    return oneControl ? MergeSemantics(child: row) : row;
+  }
 }
 
 class _SwitchRow extends StatelessWidget {
@@ -366,6 +378,7 @@ class _SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Row(
     label: label,
+    oneControl: true,
     child: Transform.scale(
       scale: 0.72,
       child: Switch(
@@ -399,6 +412,7 @@ class _SliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Row(
     label: label,
+    oneControl: true,
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -408,18 +422,21 @@ class _SliderRow extends StatelessWidget {
             value: value.clamp(min, max),
             min: min,
             max: max,
+            semanticFormatterCallback: (_) => display,
             onChanged: onChanged,
           ),
         ),
         SizedBox(
-          width: 38,
-          child: Text(
-            display,
-            textAlign: TextAlign.end,
-            style: AppTypography.ui(
-              11.5,
-              weight: FontWeight.w600,
-              color: context.colors.textSecondary,
+          width: MediaQuery.textScalerOf(context).scale(38),
+          child: ExcludeSemantics(
+            child: Text(
+              display,
+              textAlign: TextAlign.end,
+              style: AppTypography.ui(
+                11.5,
+                weight: FontWeight.w600,
+                color: context.colors.textSecondary,
+              ),
             ),
           ),
         ),

@@ -7,7 +7,8 @@ import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/widgets/common/frosted_panel.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
-import 'package:tilawa/presentation/widgets/common/search_field.dart';
+import 'package:tilawa/presentation/library/widgets/picker_parts.dart';
+import 'package:tilawa/presentation/player/player_labels.dart';
 
 /// Jump inside the current surah: type a number and press Enter, or click
 /// one in the grid. Typing narrows the grid to numbers that start with it.
@@ -22,6 +23,7 @@ class VersePickerPanel extends ConsumerStatefulWidget {
 class _VersePickerPanelState extends ConsumerState<VersePickerPanel> {
   static const _cell = 50.0;
   static const _rowExtent = 44.0;
+  static const _gap = 4.0;
   String _query = '';
   ScrollController? _scroll;
 
@@ -57,80 +59,77 @@ class _VersePickerPanelState extends ConsumerState<VersePickerPanel> {
     return FrostedPanel(
       title: p.$1 == null
           ? l.versesTitle
-          : l.versesTitleNamed(p.$1!.nameSimple),
+          : l.versesTitleNamed(surahName(l, p.$1!)),
       onClose: widget.onClose,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              AppSpace.xs,
-              AppSpace.lg,
-              AppSpace.sm,
-            ),
-            child: SearchField(
-              hint: l.versesSearchHint(count),
-              keyboardType: TextInputType.number,
-              onChanged: (v) {
-                setState(() => _query = v);
-                final scroll = _scroll;
-                if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
-              },
-              onSubmit: () => valid
-                  ? _go(typed)
-                  : (verses.length == 1 ? _go(verses.first) : null),
-            ),
+          PickerSearch(
+            hint: l.versesSearchHint(count),
+            keyboardType: TextInputType.number,
+            onChanged: (v) {
+              setState(() => _query = v);
+              final scroll = _scroll;
+              if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
+            },
+            onSubmit: () => valid
+                ? _go(typed)
+                : (verses.length == 1 ? _go(verses.first) : null),
           ),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final cols = ((box.maxWidth - 2 * AppSpace.md) / _cell)
-                    .floor()
-                    .clamp(1, 99);
-                _scroll ??= ScrollController(
-                  initialScrollOffset: (((p.$2 - 1) ~/ cols - 2) * _rowExtent)
-                      .clamp(0, 1e9),
-                );
-                return GridView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpace.md,
-                    0,
-                    AppSpace.md,
-                    AppSpace.md,
-                  ),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: cols,
-                    mainAxisExtent: _rowExtent,
-                    crossAxisSpacing: 4,
-                    mainAxisSpacing: 4,
-                  ),
-                  itemCount: verses.length,
-                  itemBuilder: (_, i) {
-                    final v = verses[i];
-                    final current = v == p.$2;
-                    return Pressable(
-                      selected: current,
-                      radius: AppRadius.sm,
-                      padding: EdgeInsets.zero,
-                      onTap: () => _go(v),
-                      child: Center(
-                        child: Text(
-                          '$v',
-                          style: AppTypography.ui(
-                            13,
-                            weight: current ? FontWeight.w800 : FontWeight.w600,
-                            color: current
-                                ? glow
-                                : context.colors.textSecondary,
-                          ),
+            child: count > 0 && verses.isEmpty
+                ? PickerMessage(l.surahsFewerVerses)
+                : LayoutBuilder(
+                    builder: (context, box) {
+                      final cols = ((box.maxWidth - 2 * AppSpace.md) / _cell)
+                          .floor()
+                          .clamp(1, 99);
+                      _scroll ??= ScrollController(
+                        initialScrollOffset:
+                            (((p.$2 - 1) ~/ cols - 2) * (_rowExtent + _gap))
+                                .clamp(0, 1e9),
+                      );
+                      return GridView.builder(
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpace.md,
+                          0,
+                          AppSpace.md,
+                          AppSpace.md,
                         ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          mainAxisExtent: _rowExtent,
+                          crossAxisSpacing: _gap,
+                          mainAxisSpacing: _gap,
+                        ),
+                        itemCount: verses.length,
+                        itemBuilder: (_, i) {
+                          final v = verses[i];
+                          final current = v == p.$2;
+                          return Pressable(
+                            selected: current,
+                            radius: AppRadius.sm,
+                            padding: EdgeInsets.zero,
+                            onTap: () => _go(v),
+                            child: Center(
+                              child: Text(
+                                '$v',
+                                style: AppTypography.ui(
+                                  13,
+                                  weight: current
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: current
+                                      ? glow
+                                      : context.colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
           ),
         ],
       ),

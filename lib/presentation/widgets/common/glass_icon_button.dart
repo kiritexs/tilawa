@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/presentation/widgets/common/tappable.dart';
 
 /// A round, borderless icon button with a soft hover disc. [active] tints
-/// it with [activeColor] for toggles (repeat, pin).
-class GlassIconButton extends StatefulWidget {
+/// it with [activeColor] for toggles (repeat, pin). [tooltip] is also its
+/// name for screen readers.
+class GlassIconButton extends StatelessWidget {
   const GlassIconButton({
     super.key,
     required this.icon,
     required this.onTap,
-    this.tooltip,
+    required this.tooltip,
     this.size = 34,
     this.iconSize = 18,
     this.active = false,
@@ -18,7 +20,7 @@ class GlassIconButton extends StatefulWidget {
 
   final IconData icon;
   final VoidCallback? onTap;
-  final String? tooltip;
+  final String tooltip;
   final double size;
   final double iconSize;
   final bool active;
@@ -26,49 +28,45 @@ class GlassIconButton extends StatefulWidget {
   final Color? color;
 
   @override
-  State<GlassIconButton> createState() => _GlassIconButtonState();
-}
-
-class _GlassIconButtonState extends State<GlassIconButton> {
-  bool _hover = false;
-  bool _down = false;
-
-  @override
   Widget build(BuildContext context) {
-    final fg = widget.active
-        ? (widget.activeColor ?? context.colors.accent)
-        : (_hover
-              ? context.colors.textPrimary
-              : (widget.color ?? context.colors.textSecondary));
-    final button = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? 0.88 : 1,
+    final colors = context.colors;
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Tappable(
+        onTap: onTap,
+        label: tooltip,
+        selected: active,
+        builder: (_, look) => AnimatedScale(
+          scale: look.down ? 0.88 : 1,
           duration: AppMotion.fast,
           curve: Curves.easeOut,
           child: AnimatedContainer(
             duration: AppMotion.fast,
-            width: widget.size,
-            height: widget.size,
+            width: size,
+            height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: _hover ? context.colors.glassStrong : Colors.transparent,
+              color: look.hover ? colors.glassStrong : Colors.transparent,
+              border: Border.all(
+                color: look.focus
+                    ? colors.accent.withValues(alpha: 0.6)
+                    : Colors.transparent,
+                width: 1.5,
+              ),
             ),
-            child: Icon(widget.icon, size: widget.iconSize, color: fg),
+            child: Icon(
+              icon,
+              size: iconSize,
+              color: active
+                  ? (activeColor ?? colors.accent)
+                  : (look.hover
+                        ? colors.textPrimary
+                        : (color ?? colors.textSecondary)),
+            ),
           ),
         ),
       ),
     );
-    return widget.tooltip == null
-        ? button
-        : Tooltip(message: widget.tooltip!, child: button);
   }
 }

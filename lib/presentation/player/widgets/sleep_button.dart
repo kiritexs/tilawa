@@ -6,6 +6,7 @@ import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/domain/rules/sleep_timer.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
+import 'package:tilawa/presentation/widgets/common/keyboard_home.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
 
 /// The sleep timer: a moon that shows the minutes left (or "surah") while
@@ -57,17 +58,16 @@ class _SleepButtonState extends ConsumerState<SleepButton> {
                   bindings: {
                     const SingleActivator(LogicalKeyboardKey.escape): _close,
                   },
-                  child: Focus(
-                    autofocus: true,
-                    child: _SleepPanel(onDone: _close),
-                  ),
+                  child: FocusOnOpen(child: _SleepPanel(onDone: _close)),
                 ),
               ),
             ),
           ),
           child: Tooltip(
             message: context.l10n.sleepTooltip,
+            excludeFromSemantics: true,
             child: Pressable(
+              label: context.l10n.sleepTooltip,
               onTap: () => setState(_portal.toggle),
               selected: _portal.isShowing,
               radius: AppRadius.pill,

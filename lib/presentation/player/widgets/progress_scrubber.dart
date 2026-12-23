@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
@@ -102,7 +103,7 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 16,
+              height: MediaQuery.textScalerOf(context).scale(16),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -126,16 +127,19 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
                 ],
               ),
             ),
-            bar,
+            _forReaders(bar, time, total),
             if (widget.showTimes)
               ValueListenableBuilder<int>(
                 valueListenable: time,
+                // Like the bar, from left to right in any language.
                 builder: (_, ms, _) => Row(
+                  textDirection: TextDirection.ltr,
                   children: [
                     Text(formatTime(ms), style: timeStyle),
                     const Spacer(),
                     Text(
                       '-${formatTime((total - ms).clamp(0, total))}',
+                      textDirection: TextDirection.ltr,
                       style: timeStyle,
                     ),
                   ],
@@ -144,6 +148,33 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
           ],
         );
       },
+    );
+  }
+}
+
+extension on _ProgressScrubberState {
+  /// A slider for screen readers, by steps of 5%. Its value isn't read out
+  /// as it moves: that would talk over the recitation.
+  Widget _forReaders(Widget bar, ValueListenable<int> time, int total) {
+    void step(double by) {
+      if (total <= 0) return;
+      ref
+          .read(playerProvider.notifier)
+          .seekFraction((time.value / total + by).clamp(0.0, 1.0));
+    }
+
+    String at(double by) => formatTime(
+      (time.value + total * by).round().clamp(0, total > 0 ? total : 0),
+    );
+    return Semantics(
+      slider: true,
+      label: context.l10n.scrubberLabel,
+      value: at(0),
+      increasedValue: at(0.05),
+      decreasedValue: at(-0.05),
+      onIncrease: () => step(0.05),
+      onDecrease: () => step(-0.05),
+      child: ExcludeSemantics(child: bar),
     );
   }
 }

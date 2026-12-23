@@ -179,13 +179,19 @@ class SelfUpdater {
   /// Opens [releasesPage].
   Future<void> openReleasesPage() => openPage(releasesPage.toString());
 
+  /// Opens [url] in the browser. Without one (`xdg-open` missing) nothing
+  /// opens; the click that asked has nowhere to report an error.
   Future<void> openPage(String url) async {
     final (exe, args) = Platform.isWindows
         ? ('explorer.exe', [url])
         : Platform.isMacOS
         ? ('open', [url])
         : ('xdg-open', [url]);
-    await Process.start(exe, args, mode: ProcessStartMode.detached);
+    try {
+      await Process.start(exe, args, mode: ProcessStartMode.detached);
+    } on ProcessException catch (e) {
+      _log('could not open $url: ${e.message}');
+    }
   }
 
   void _log(String message) {

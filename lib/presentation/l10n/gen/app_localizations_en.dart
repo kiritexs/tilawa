@@ -156,6 +156,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versesTitle => 'Verses';
 
   @override
+  String get surahsLoadFailed => 'Couldn\'t load the list of surahs';
+
+  @override
+  String get reciterStyleMurattal => 'Murattal';
+
+  @override
+  String get reciterStyleMujawwad => 'Mujawwad';
+
+  @override
+  String get reciterStyleMuallim => 'Muallim';
+
+  @override
+  String get reciterStyleRadio => 'Radio';
+
+  @override
+  String get scrubberLabel => 'Position in the surah';
+
+  @override
+  String get startErrorTitle => 'Tilawa couldn\'t start';
+
+  @override
+  String get startErrorMpv =>
+      'The audio library (libmpv) is missing. Install it, then start Tilawa again:';
+
+  @override
+  String get startErrorCopy => 'Copy error';
+
+  @override
+  String get startErrorQuit => 'Quit';
+
+  @override
   String versesTitleNamed(String surah) {
     return '$surah · Verses';
   }
@@ -582,8 +613,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overlayColorPaper => 'Paper';
 
   @override
-  String trayScreen(int number, int width, int height) {
-    return 'Screen $number · $width×$height';
+  String trayScreen(int number, String size) {
+    return 'Screen $number · $size';
   }
 
   @override

@@ -160,6 +160,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get versesTitle => 'الآيات';
 
   @override
+  String get surahsLoadFailed => 'تعذّر تحميل قائمة السور';
+
+  @override
+  String get reciterStyleMurattal => 'مرتّل';
+
+  @override
+  String get reciterStyleMujawwad => 'مجوّد';
+
+  @override
+  String get reciterStyleMuallim => 'معلّم';
+
+  @override
+  String get reciterStyleRadio => 'إذاعة';
+
+  @override
+  String get scrubberLabel => 'الموضع في السورة';
+
+  @override
+  String get startErrorTitle => 'تعذّر تشغيل تلاوة';
+
+  @override
+  String get startErrorMpv =>
+      'مكتبة الصوت (libmpv) غير موجودة. ثبّتها ثم شغّل تلاوة من جديد:';
+
+  @override
+  String get startErrorCopy => 'نسخ الخطأ';
+
+  @override
+  String get startErrorQuit => 'إنهاء';
+
+  @override
   String versesTitleNamed(String surah) {
     return '$surah · الآيات';
   }
@@ -593,8 +624,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get overlayColorPaper => 'ورقي';
 
   @override
-  String trayScreen(int number, int width, int height) {
-    return 'شاشة $number · $width×$height';
+  String trayScreen(int number, String size) {
+    return 'شاشة $number · $size';
   }
 
   @override

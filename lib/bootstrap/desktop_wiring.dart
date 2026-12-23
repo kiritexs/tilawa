@@ -377,26 +377,22 @@ class DesktopWiring {
         .reciters
         .where((r) => r.id == p.reciterId)
         .firstOrNull;
-    final arabic =
-        l10nFor(container.read(settingsProvider).language).localeName == 'ar';
+    final l = l10nFor(container.read(settingsProvider).language);
     return media.nowPlaying(
       title: info == null
           ? 'Tilawa'
-          : '${arabic ? info.nameArabic : info.nameSimple} '
-                '${p.surah}:${p.verseNumber}',
-      artist: reciter == null
-          ? ''
-          : (arabic && reciter.arabicName.isNotEmpty
-                ? reciter.arabicName
-                : reciter.name),
-      album: arabic ? 'تلاوة' : 'Tilawa',
+          : '${surahName(l, info)} ${p.surah}:${p.verseNumber}',
+      artist: reciter == null ? '' : reciterName(l, reciter),
+      album: l.localeName == 'ar' ? 'تلاوة' : 'Tilawa',
     );
   }
 
   Future<void> _refreshTooltip() {
     final p = container.read(playerProvider);
-    final name = p.surahInfo?.nameSimple ?? 'Tilawa';
-    return _tray.setTooltip('Tilawa — $name ${p.surah}:${p.verseNumber}');
+    final l = l10nFor(container.read(settingsProvider).language);
+    final info = p.surahInfo;
+    final name = info == null ? '' : '${surahName(l, info)} ';
+    return _tray.setTooltip('Tilawa — $name${p.surah}:${p.verseNumber}');
   }
 
   Future<void> _refreshTray() async {

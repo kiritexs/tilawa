@@ -37,7 +37,9 @@ class _PlaybackTimeState extends ConsumerState<PlaybackTime>
   late final ValueListenable<bool> _visible;
   late final ValueListenable<int> _moved;
 
-  void _publish() => _ms.value = ref.read(playerProvider.notifier).clock.ms;
+  void _publish() {
+    if (mounted) _ms.value = ref.read(playerProvider.notifier).clock.ms;
+  }
 
   void _sync() {
     final p = ref.read(playerProvider);

@@ -198,6 +198,46 @@
   "@versesTitle": {
     "description": "Title of the verse picker panel when no surah is loaded."
   },
+  "surahsLoadFailed": "Couldn't load the list of surahs",
+  "@surahsLoadFailed": {
+    "description": "Surah picker, when quran.com couldn't be read; a Try again button follows."
+  },
+  "reciterStyleMurattal": "Murattal",
+  "@reciterStyleMurattal": {
+    "description": "Recitation style: measured, plain."
+  },
+  "reciterStyleMujawwad": "Mujawwad",
+  "@reciterStyleMujawwad": {
+    "description": "Recitation style: melodic."
+  },
+  "reciterStyleMuallim": "Muallim",
+  "@reciterStyleMuallim": {
+    "description": "Recitation style: slow, for teaching."
+  },
+  "reciterStyleRadio": "Radio",
+  "@reciterStyleRadio": {
+    "description": "Recitation style tag: recorded for the radio."
+  },
+  "scrubberLabel": "Position in the surah",
+  "@scrubberLabel": {
+    "description": "Screen readers: the name of the progress bar."
+  },
+  "startErrorTitle": "Tilawa couldn't start",
+  "@startErrorTitle": {
+    "description": "Title of the window shown when Tilawa can't start."
+  },
+  "startErrorMpv": "The audio library (libmpv) is missing. Install it, then start Tilawa again:",
+  "@startErrorMpv": {
+    "description": "Linux only; the install commands follow."
+  },
+  "startErrorCopy": "Copy error",
+  "@startErrorCopy": {
+    "description": "Button that copies the error's text."
+  },
+  "startErrorQuit": "Quit",
+  "@startErrorQuit": {
+    "description": "Button that closes the start error window."
+  },
   "versesTitleNamed": "{surah} · Verses",
   "@versesTitleNamed": {
     "description": "Title of the verse picker panel, with the surah's name.",
@@ -788,21 +828,19 @@
   "@overlayColorPaper": {
     "description": "Name of a floating lyrics text or background colour, shown as the swatch tooltip."
   },
-  "trayScreen": "Screen {number} · {width}×{height}",
+  "trayScreen": "Screen {number} · {size}",
   "@trayScreen": {
-    "description": "Monitor entry in the tray: number as Windows lists it, then its pixel size.",
+    "description": "Monitor entry in the tray: number as Windows lists it, then its pixel size (2560×1440).",
     "placeholders": {
       "number": {
         "type": "int"
       },
-      "width": {
-        "type": "int"
-      },
-      "height": {
-        "type": "int"
+      "size": {
+        "type": "String"
       }
     }
   },
+
   "trayScreenMain": "{screen} (main)",
   "@trayScreenMain": {
     "description": "A monitor entry for the main display.",

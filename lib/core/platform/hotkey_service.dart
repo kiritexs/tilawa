@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
 
@@ -13,7 +14,8 @@ typedef KeyChord = ({int keyId, Set<String> modifiers});
 class HotkeyService {
   Map<Object, KeyChord> _chords = const {};
   void Function(Object id)? _onPressed;
-  bool _suspended = false;
+  int _suspensions = 0;
+  Future<void> _work = Future.value();
 
   static const _mods = {
     'control': HotKeyModifier.control,
@@ -28,19 +30,30 @@ class HotkeyService {
   ) async {
     _chords = chords;
     _onPressed = onPressed;
-    if (!_suspended) await _register();
+    await _refresh();
   }
 
-  /// Lets the shortcut editor hear chords that are currently bound.
-  Future<void> suspend() async {
-    _suspended = true;
-    await hotKeyManager.unregisterAll();
+  /// Lets the shortcut editor hear chords that are currently bound, until
+  /// as many [resume]s: going straight from one shortcut to the next starts
+  /// the second before the first is over.
+  Future<void> suspend() {
+    _suspensions++;
+    return _refresh();
   }
 
-  Future<void> resume() async {
-    _suspended = false;
-    await _register();
+  Future<void> resume() {
+    if (_suspensions > 0) _suspensions--;
+    return _refresh();
   }
+
+  /// One change at a time, each ending in what is wanted by then.
+  Future<void> _refresh() => _work = _work.then((_) async {
+    try {
+      await (_suspensions > 0 ? hotKeyManager.unregisterAll() : _register());
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('[hotkeys] $e');
+    }
+  });
 
   Future<void> dispose() => hotKeyManager.unregisterAll();
 
@@ -62,7 +75,8 @@ class HotkeyService {
   };
 
   /// Each chord once: system-wide where possible, else only while Tilawa
-  /// has focus (also when another app already owns the chord).
+  /// has focus. A chord another app has already taken goes to that app
+  /// everywhere, and hotkey_manager doesn't report it.
   Future<void> _register() async {
     await hotKeyManager.unregisterAll();
     final systemOk = !_systemKeysUnavailable;
@@ -83,7 +97,7 @@ class HotkeyService {
           );
           continue;
         } catch (_) {
-          // Another app owns the chord: fall back to in-window.
+          // Refused by the system: in-window, then.
         }
       }
       try {

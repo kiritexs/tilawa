@@ -280,7 +280,7 @@ class _NextScreenButtonState extends ConsumerState<_NextScreenButton> {
 
   Future<void> _next() async {
     final id = await ref.read(windowServiceProvider).nextScreenId();
-    if (id != null) ref.read(overlayProvider.notifier).showOn(id);
+    if (id != null && mounted) ref.read(overlayProvider.notifier).showOn(id);
   }
 
   @override

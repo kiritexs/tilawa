@@ -59,8 +59,10 @@ class TilawaColors extends ThemeExtension<TilawaColors> {
 
   /// The spoken word's halo for a surah's palette: its bright glow on
   /// dark themes, a deeper tone on paper.
-  Color glowFor(SurahPalette p) =>
-      brightness == Brightness.dark ? p.glow : Color.lerp(p.mid, accent, 0.35)!;
+  Color glowFor(SurahPalette p) => brightness == Brightness.dark
+      ? p.glow
+      // Deep enough to read as text (a chosen row's number).
+      : Color.lerp(Color.lerp(p.mid, accent, 0.35), wordActive, 0.22)!;
 
   /// The default: the verse is the brightest thing on screen.
   static const night = TilawaColors(
@@ -68,8 +70,8 @@ class TilawaColors extends ThemeExtension<TilawaColors> {
     brightness: Brightness.dark,
     background: Color(0xFF07080C),
     textPrimary: Color(0xF5FFFFFF),
-    textSecondary: Color(0x9EFFFFFF),
-    textTertiary: Color(0x61FFFFFF),
+    textSecondary: Color(0xB0FFFFFF),
+    textTertiary: Color(0x7DFFFFFF),
     wordActive: Color(0xFFFFFFFF),
     wordPast: Color(0xEBFFFFFF),
     wordUpcoming: Color(0x47FFFFFF),
@@ -91,8 +93,8 @@ class TilawaColors extends ThemeExtension<TilawaColors> {
     brightness: Brightness.light,
     background: Color(0xFFF6F4EF),
     textPrimary: Color(0xF01A1A1C),
-    textSecondary: Color(0x991A1A1C),
-    textTertiary: Color(0x661A1A1C),
+    textSecondary: Color(0xBE1A1A1C),
+    textTertiary: Color(0xA31A1A1C),
     wordActive: Color(0xFF111114),
     wordPast: Color(0xE6111114),
     wordUpcoming: Color(0x40111114),
@@ -101,7 +103,7 @@ class TilawaColors extends ThemeExtension<TilawaColors> {
     stroke: Color(0x1A000000),
     panel: Color(0xE6FBFAF7),
     tooltip: Color(0xF2FFFFFF),
-    accent: Color(0xFF9A6A12),
+    accent: Color(0xFF82590F),
     playFill: Color(0xFF16161A),
     playIcon: Color(0xFFFFFFFF),
     auroraStrength: 0.35,
@@ -114,8 +116,8 @@ class TilawaColors extends ThemeExtension<TilawaColors> {
     brightness: Brightness.light,
     background: Color(0xFFF2E6CC),
     textPrimary: Color(0xF52A1C0C),
-    textSecondary: Color(0xA62A1C0C),
-    textTertiary: Color(0x732A1C0C),
+    textSecondary: Color(0xC42A1C0C),
+    textTertiary: Color(0xAA2A1C0C),
     wordActive: Color(0xFF1E1408),
     wordPast: Color(0xE61E1408),
     wordUpcoming: Color(0x472A1C0C),
@@ -124,7 +126,7 @@ class TilawaColors extends ThemeExtension<TilawaColors> {
     stroke: Color(0x295C3A12),
     panel: Color(0xEEF5EBD5),
     tooltip: Color(0xF5F8F0DE),
-    accent: Color(0xFF9C6B1E),
+    accent: Color(0xFF7C5518),
     playFill: Color(0xFF3A2610),
     playIcon: Color(0xFFF2E6CC),
     auroraStrength: 0,
@@ -208,8 +210,8 @@ abstract final class OverlayStyle {
       brightness: dark ? Brightness.dark : Brightness.light,
       background: Colors.transparent,
       textPrimary: text.withValues(alpha: 0.96),
-      textSecondary: text.withValues(alpha: 0.62),
-      textTertiary: text.withValues(alpha: 0.4),
+      textSecondary: text.withValues(alpha: 0.72),
+      textTertiary: text.withValues(alpha: 0.58),
       wordActive: text,
       wordPast: text.withValues(alpha: 0.9),
       wordUpcoming: text.withValues(alpha: 0.36),

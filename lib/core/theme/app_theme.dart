@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/core/theme/app_typography.dart';
 
 abstract final class AppTheme {
   /// Material theme for one of [TilawaColors]' palettes; the palette itself
@@ -29,7 +30,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(color: c.stroke),
         ),
-        textStyle: GoogleFonts.manrope(fontSize: 11, color: c.textPrimary),
+        textStyle: AppTypography.ui(11, color: c.textPrimary),
       ),
       scrollbarTheme: ScrollbarThemeData(
         thickness: WidgetStateProperty.all(4),
@@ -47,9 +48,12 @@ abstract final class AppTheme {
       textSelectionTheme: TextSelectionThemeData(cursorColor: c.accent),
     );
     return base.copyWith(
-      textTheme: GoogleFonts.manropeTextTheme(
-        base.textTheme,
-      ).apply(bodyColor: c.textPrimary, displayColor: c.textPrimary),
+      textTheme: GoogleFonts.manropeTextTheme(base.textTheme).apply(
+        bodyColor: c.textPrimary,
+        displayColor: c.textPrimary,
+        // Manrope has no Arabic letters (AppTypography.ui).
+        fontFamilyFallback: [GoogleFonts.notoKufiArabic().fontFamily!],
+      ),
     );
   }
 }

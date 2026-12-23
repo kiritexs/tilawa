@@ -339,6 +339,66 @@ abstract class AppLocalizations {
   /// **'Verses'**
   String get versesTitle;
 
+  /// Surah picker, when quran.com couldn't be read; a Try again button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the list of surahs'**
+  String get surahsLoadFailed;
+
+  /// Recitation style: measured, plain.
+  ///
+  /// In en, this message translates to:
+  /// **'Murattal'**
+  String get reciterStyleMurattal;
+
+  /// Recitation style: melodic.
+  ///
+  /// In en, this message translates to:
+  /// **'Mujawwad'**
+  String get reciterStyleMujawwad;
+
+  /// Recitation style: slow, for teaching.
+  ///
+  /// In en, this message translates to:
+  /// **'Muallim'**
+  String get reciterStyleMuallim;
+
+  /// Recitation style tag: recorded for the radio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get reciterStyleRadio;
+
+  /// Screen readers: the name of the progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in the surah'**
+  String get scrubberLabel;
+
+  /// Title of the window shown when Tilawa can't start.
+  ///
+  /// In en, this message translates to:
+  /// **'Tilawa couldn\'t start'**
+  String get startErrorTitle;
+
+  /// Linux only; the install commands follow.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio library (libmpv) is missing. Install it, then start Tilawa again:'**
+  String get startErrorMpv;
+
+  /// Button that copies the error's text.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy error'**
+  String get startErrorCopy;
+
+  /// Button that closes the start error window.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get startErrorQuit;
+
   /// Title of the verse picker panel, with the surah's name.
   ///
   /// In en, this message translates to:
@@ -1089,11 +1149,11 @@ abstract class AppLocalizations {
   /// **'Paper'**
   String get overlayColorPaper;
 
-  /// Monitor entry in the tray: number as Windows lists it, then its pixel size.
+  /// Monitor entry in the tray: number as Windows lists it, then its pixel size (2560×1440).
   ///
   /// In en, this message translates to:
-  /// **'Screen {number} · {width}×{height}'**
-  String trayScreen(int number, int width, int height);
+  /// **'Screen {number} · {size}'**
+  String trayScreen(int number, String size);
 
   /// A monitor entry for the main display.
   ///

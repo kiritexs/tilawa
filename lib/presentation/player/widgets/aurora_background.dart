@@ -110,7 +110,9 @@ class _AuroraBackgroundState extends ConsumerState<AuroraBackground>
       _fade.forward(from: 0);
     });
     final colors = context.colors;
-    final animate = colors.auroraStrength > 0.01;
+    final animate =
+        colors.auroraStrength > 0.01 &&
+        !MediaQuery.disableAnimationsOf(context);
     if (animate != _animate) {
       _animate = animate;
       WidgetsBinding.instance.addPostFrameCallback((_) {

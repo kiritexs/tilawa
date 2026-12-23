@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
+import 'package:tilawa/presentation/widgets/common/tappable.dart';
 
 /// A hoverable, clickable row surface used by list items and chips.
-class Pressable extends StatefulWidget {
+class Pressable extends StatelessWidget {
   const Pressable({
     super.key,
     required this.child,
     required this.onTap,
+    this.label,
     this.selected = false,
     this.highlighted = false,
     this.radius = AppRadius.md,
@@ -18,52 +20,43 @@ class Pressable extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
+
+  /// What screen readers call it, when it holds no text (a colour dot).
+  final String? label;
   final bool selected;
+
+  /// The row the arrow keys are on; looks the same as keyboard focus.
   final bool highlighted;
   final double radius;
   final EdgeInsetsGeometry padding;
 
   @override
-  State<Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<Pressable> {
-  bool _hover = false;
-
-  @override
   Widget build(BuildContext context) {
-    final bg = widget.selected
-        ? context.colors.glassStrong
-        : (widget.highlighted || _hover
-              ? context.colors.glass
-              : Colors.transparent);
-    return MouseRegion(
-      cursor: widget.onTap == null
-          ? MouseCursor.defer
-          : SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedContainer(
+    final colors = context.colors;
+    return Tappable(
+      onTap: onTap,
+      label: label,
+      selected: selected,
+      builder: (_, look) {
+        final marked = highlighted || look.focus;
+        return AnimatedContainer(
           duration: AppMotion.fast,
-          padding: widget.padding,
+          padding: padding,
           decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(widget.radius),
+            color: selected
+                ? colors.glassStrong
+                : (marked || look.hover ? colors.glass : Colors.transparent),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(
-              color: widget.highlighted
-                  ? context.colors.accent.withValues(alpha: 0.6)
-                  : (widget.selected
-                        ? context.colors.stroke
-                        : Colors.transparent),
-              width: widget.highlighted ? 1.5 : 1.0,
+              color: marked
+                  ? colors.accent.withValues(alpha: 0.6)
+                  : (selected ? colors.stroke : Colors.transparent),
+              width: marked ? 1.5 : 1.0,
             ),
           ),
-          child: widget.child,
-        ),
-      ),
+          child: child,
+        );
+      },
     );
   }
 }

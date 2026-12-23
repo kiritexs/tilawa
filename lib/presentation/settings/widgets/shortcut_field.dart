@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tilawa/core/platform/hotkey_service.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/domain/entities/player_action.dart';
@@ -24,20 +27,27 @@ class ShortcutField extends ConsumerStatefulWidget {
 
 class _ShortcutFieldState extends ConsumerState<ShortcutField> {
   final _focus = FocusNode();
+
+  /// Held, not read when needed: `ref` no longer works in [dispose], and
+  /// without its [HotkeyService.resume] every global hotkey stayed off.
+  late final HotkeyService _hotkeys;
   bool _recording = false;
   Set<ShortcutModifier> _held = {};
 
   @override
   void initState() {
     super.initState();
+    _hotkeys = ref.read(hotkeyServiceProvider);
     _focus.addListener(() {
+      if (!mounted) return;
       if (!_focus.hasFocus && _recording) _stop();
+      setState(() {}); // the keyboard's ring
     });
   }
 
   @override
   void dispose() {
-    if (_recording) ref.read(hotkeyServiceProvider).resume();
+    if (_recording) unawaited(_hotkeys.resume());
     _focus.dispose();
     super.dispose();
   }
@@ -48,13 +58,12 @@ class _ShortcutFieldState extends ConsumerState<ShortcutField> {
       _held = {};
     });
     _focus.requestFocus();
-    await ref.read(hotkeyServiceProvider).suspend();
+    await _hotkeys.suspend();
   }
 
   void _stop() {
     setState(() => _recording = false);
-    ref.read(hotkeyServiceProvider).resume();
-    _focus.unfocus();
+    unawaited(_hotkeys.resume());
   }
 
   Set<ShortcutModifier> _modifiersNow() {
@@ -79,7 +88,16 @@ class _ShortcutFieldState extends ConsumerState<ShortcutField> {
   };
 
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
-    if (!_recording) return KeyEventResult.ignored;
+    if (!_recording) {
+      final start =
+          e is KeyDownEvent &&
+          (e.logicalKey == LogicalKeyboardKey.enter ||
+              e.logicalKey == LogicalKeyboardKey.numpadEnter ||
+              e.logicalKey == LogicalKeyboardKey.space);
+      if (!start) return KeyEventResult.ignored;
+      _start();
+      return KeyEventResult.handled;
+    }
     setState(() => _held = _modifiersNow());
     if (e is! KeyDownEvent) return KeyEventResult.handled;
     if (_modifierKeys.contains(e.logicalKey)) return KeyEventResult.handled;
@@ -150,27 +168,37 @@ class _ShortcutFieldState extends ConsumerState<ShortcutField> {
       );
     }
 
+    final ring =
+        _focus.hasFocus &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     return Focus(
       focusNode: _focus,
       onKeyEvent: _onKey,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: _recording ? _stop : _start,
-          child: AnimatedContainer(
-            duration: AppMotion.fast,
-            height: 30,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: _recording
-                  ? context.colors.accent.withValues(alpha: 0.1)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(
-                color: _recording ? context.colors.accent : Colors.transparent,
+      child: Semantics(
+        button: true,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: _recording ? _stop : _start,
+            child: AnimatedContainer(
+              duration: AppMotion.fast,
+              constraints: const BoxConstraints(minHeight: 30),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: _recording
+                    ? context.colors.accent.withValues(alpha: 0.1)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(
+                  color: _recording
+                      ? context.colors.accent
+                      : ring
+                      ? context.colors.accent.withValues(alpha: 0.6)
+                      : Colors.transparent,
+                ),
               ),
+              child: Center(widthFactor: 1, child: content),
             ),
-            child: Center(widthFactor: 1, child: content),
           ),
         ),
       ),

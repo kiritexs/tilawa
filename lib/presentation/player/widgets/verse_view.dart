@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,8 @@ import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/widgets/word_view.dart';
 import 'package:tilawa/presentation/widgets/common/quran_text.dart';
+import 'package:tilawa/presentation/widgets/common/tappable.dart';
+import 'package:tilawa/presentation/widgets/common/wheel_stop.dart';
 
 /// One verse, laid out right-to-left and centred. Long verses scroll by
 /// themselves to keep the spoken line in view, like synced lyrics.
@@ -24,6 +28,7 @@ class VerseView extends StatefulWidget {
     required this.glow,
     required this.onWordTap,
     this.onCopy,
+    this.scrollable = false,
   });
 
   final Verse verse;
@@ -36,6 +41,9 @@ class VerseView extends StatefulWidget {
   final Color glow;
   final void Function(int position) onWordTap;
   final VoidCallback? onCopy;
+
+  /// The reader scrolls it (no timings: nothing follows the voice).
+  final bool scrollable;
 
   @override
   State<VerseView> createState() => _VerseViewState();
@@ -61,7 +69,11 @@ class _VerseViewState extends State<VerseView> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverflow());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkOverflow();
+      // Opened in the middle of a long verse (from the mini view, say).
+      if (widget.activeWord > 0) _follow(at: Duration.zero);
+    });
   }
 
   GlobalKey _keyFor(int pos) => _keys.putIfAbsent(pos, GlobalKey.new);
@@ -74,14 +86,14 @@ class _VerseViewState extends State<VerseView> {
     }
   }
 
-  void _follow() {
+  void _follow({Duration at = AppMotion.slow}) {
     final ctx = _keys[widget.activeWord]?.currentContext;
-    if (ctx == null || !_scroll.hasClients) return;
+    if (!mounted || ctx == null || !_scroll.hasClients) return;
     if (_scroll.position.maxScrollExtent <= 0) return;
     Scrollable.ensureVisible(
       ctx,
       alignment: 0.38,
-      duration: AppMotion.slow,
+      duration: at,
       curve: AppMotion.emphasized,
     );
   }
@@ -116,17 +128,19 @@ class _VerseViewState extends State<VerseView> {
       spacing: w.fontSize * 0.26,
       children: [
         for (final word in w.verse.words)
-          WordView(
-            key: main ? _keyFor(word.position) : ValueKey(word.position),
-            text: word.textFor(w.face),
-            meaning: main ? word.meaning : null,
-            state: _stateOf(word.position),
-            progress: w.progress,
-            fontSize: w.fontSize,
-            face: w.face,
-            glow: w.glow,
-            layer: layer,
-            onTap: main ? () => w.onWordTap(word.position) : null,
+          ExcludeSemantics(
+            child: WordView(
+              key: main ? _keyFor(word.position) : ValueKey(word.position),
+              text: word.textFor(w.face),
+              meaning: main ? word.meaning : null,
+              state: _stateOf(word.position),
+              progress: w.progress,
+              fontSize: w.fontSize,
+              face: w.face,
+              glow: w.glow,
+              layer: layer,
+              onTap: main ? () => w.onWordTap(word.position) : null,
+            ),
           ),
         if (main)
           VerseMarker(
@@ -182,29 +196,46 @@ class _VerseViewState extends State<VerseView> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverflow());
       return false;
     },
-    child: SingleChildScrollView(
-      controller: _scroll,
-      // Auto-follow only; the wheel belongs to the volume.
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpace.xl,
-        vertical: box.maxHeight * 0.08,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: box.maxHeight * 0.84),
-        child: Center(
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            // Three identical layouts (the same constraints, the same
-            // words): see WordLayer. Each faded copy is one layer.
-            child: Stack(
-              children: [
-                _words(WordLayer.main),
-                if (states.contains(WordState.past))
-                  _faded(WordLayer.past, colors.wordPast.a),
-                if (states.contains(WordState.upcoming))
-                  _faded(WordLayer.upcoming, colors.wordUpcoming.a),
-              ],
+    child: WheelStop(
+      // Past its end too, or the last notch would turn the volume.
+      enabled: widget.scrollable && _overflows,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        // Auto-follow only; the wheel belongs to the volume. Without timings
+        // nothing follows, so a long verse is the reader's to scroll.
+        physics: widget.scrollable
+            ? const ClampingScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpace.xl,
+          vertical: box.maxHeight * 0.08,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight * 0.84),
+          child: Center(
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              // Three identical layouts (the same constraints, the same
+              // words): see WordLayer. Each faded copy is one layer.
+              //
+              // Screen readers get the verse as one text: word by word, they
+              // heard only the word being recited, twice.
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label: [for (final word in widget.verse.words) word.textFor(widget.face)]
+                    .join(' '),
+                textDirection: TextDirection.rtl,
+                child: Stack(
+                  children: [
+                    _words(WordLayer.main),
+                    if (states.contains(WordState.past))
+                      _faded(WordLayer.past, colors.wordPast.a),
+                    if (states.contains(WordState.upcoming))
+                      _faded(WordLayer.upcoming, colors.wordUpcoming.a),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -256,19 +287,21 @@ class _VerseMarkerState extends State<VerseMarker> {
   Widget build(BuildContext context) {
     final size = widget.size;
     final l = context.l10n;
+    final name = _copied ? l.verseCopied : l.copyVerse;
     return Tooltip(
-      message: _copied ? l.verseCopied : l.copyVerse,
-      child: MouseRegion(
-        cursor: widget.onCopy != null
-            ? SystemMouseCursors.click
-            : MouseCursor.defer,
-        child: GestureDetector(
-          onTap: widget.onCopy != null ? _trigger : null,
+      message: name,
+      excludeFromSemantics: true,
+      child: Tappable(
+        onTap: widget.onCopy != null ? _trigger : null,
+        label: name,
+        builder: (context, look) => ExcludeSemantics(
           child: SizedBox.square(
             dimension: size,
             child: CustomPaint(
               painter: _StarPainter(
-                widget.glow.withValues(alpha: _copied ? 0.95 : 0.55),
+                widget.glow.withValues(
+                  alpha: _copied || look.focus ? 0.95 : 0.55,
+                ),
               ),
               child: Center(
                 child: AnimatedSwitcher(

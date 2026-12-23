@@ -103,7 +103,9 @@ class WindowBar extends ConsumerWidget {
 
     final verseChip = Tooltip(
       message: l.windowGoToVerse,
+      excludeFromSemantics: true,
       child: Pressable(
+        label: l.windowGoToVerse,
         onTap: () => ref.read(panelProvider.notifier).open(PlayerPanel.verses),
         radius: AppRadius.pill,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -122,7 +124,8 @@ class WindowBar extends ConsumerWidget {
       behavior: HitTestBehavior.translucent,
       onPanStart: (_) => window.startDragging(),
       child: SizedBox(
-        height: compact ? 34 : 54,
+        // Two lines of text in the full view: as tall as they are.
+        height: compact ? 34 : 22 + MediaQuery.textScalerOf(context).scale(32),
         child: Padding(
           padding: const EdgeInsetsDirectional.only(
             start: AppSpace.sm,

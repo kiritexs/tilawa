@@ -12,7 +12,7 @@ import 'package:tilawa/presentation/widgets/common/pressable.dart';
 
 /// The verse stage's other faces: the opening basmala, loading, problems,
 /// and the sync status line.
-class BasmalaCard extends StatefulWidget {
+class BasmalaCard extends ConsumerStatefulWidget {
   const BasmalaCard({
     super.key,
     required this.fontSize,
@@ -24,15 +24,22 @@ class BasmalaCard extends StatefulWidget {
   final QuranFace face;
 
   @override
-  State<BasmalaCard> createState() => _BasmalaCardState();
+  ConsumerState<BasmalaCard> createState() => _BasmalaCardState();
 }
 
-class _BasmalaCardState extends State<BasmalaCard>
+class _BasmalaCardState extends ConsumerState<BasmalaCard>
     with SingleTickerProviderStateMixin {
   late final _breath = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2600),
-  )..repeat(reverse: true);
+  );
+
+  /// Breathes with the recitation; still while paused, when a frame a
+  /// 60th of a second would be drawn for nobody listening.
+  void _breathe(bool on) {
+    if (on == _breath.isAnimating) return;
+    on ? _breath.repeat(reverse: true) : _breath.stop();
+  }
 
   @override
   void dispose() {
@@ -42,6 +49,10 @@ class _BasmalaCardState extends State<BasmalaCard>
 
   @override
   Widget build(BuildContext context) {
+    _breathe(
+      ref.watch(playerProvider.select((p) => p.playing)) &&
+          !MediaQuery.disableAnimationsOf(context),
+    );
     return Center(
       child: AnimatedBuilder(
         animation: _breath,
@@ -110,6 +121,44 @@ class StageLoading extends StatelessWidget {
   }
 }
 
+/// A message in the verse's place, with one thing to do about it. In the
+/// mini view and the floating lyrics there is room for the [short] of it
+/// and the button; with larger text the rest scrolls.
+class _StageMessage extends StatelessWidget {
+  const _StageMessage({
+    required this.full,
+    required this.short,
+    required this.action,
+  });
+
+  final List<Widget> full;
+  final Widget short;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final small = box.maxHeight < 250;
+      return Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpace.xl,
+            vertical: small ? AppSpace.sm : AppSpace.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (small) short else ...full,
+              SizedBox(height: small ? AppSpace.sm : AppSpace.lg),
+              action,
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class StageProblem extends StatelessWidget {
   const StageProblem({super.key, required this.problem, required this.onRetry});
   final PlayerProblem problem;
@@ -138,36 +187,32 @@ class StageProblem extends StatelessWidget {
         l.stageTryAgain,
       ),
     };
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: context.colors.textTertiary, size: 28),
-            const SizedBox(height: AppSpace.md),
-            Text(title, style: AppTypography.ui(15, weight: FontWeight.w700)),
-            const SizedBox(height: AppSpace.xs),
-            Text(
-              body,
-              textAlign: TextAlign.center,
-              style: AppTypography.ui(
-                12.5,
-                color: context.colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpace.lg),
-            Pressable(
-              onTap: onRetry,
-              selected: true,
-              radius: AppRadius.pill,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              child: Text(
-                action,
-                style: AppTypography.ui(12.5, weight: FontWeight.w700),
-              ),
-            ),
-          ],
+    final heading = Text(
+      title,
+      textAlign: TextAlign.center,
+      style: AppTypography.ui(15, weight: FontWeight.w700),
+    );
+    return _StageMessage(
+      full: [
+        Icon(icon, color: context.colors.textTertiary, size: 28),
+        const SizedBox(height: AppSpace.md),
+        heading,
+        const SizedBox(height: AppSpace.xs),
+        Text(
+          body,
+          textAlign: TextAlign.center,
+          style: AppTypography.ui(12.5, color: context.colors.textSecondary),
+        ),
+      ],
+      short: heading,
+      action: Pressable(
+        onTap: onRetry,
+        selected: true,
+        radius: AppRadius.pill,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        child: Text(
+          action,
+          style: AppTypography.ui(12.5, weight: FontWeight.w700),
         ),
       ),
     );
@@ -190,65 +235,60 @@ class AudioOnlyView extends ConsumerWidget {
         .reciters
         .where((r) => r.id == p.$2)
         .firstOrNull;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.xl),
-        child: Column(
+    final surah = p.$1 == null
+        ? const SizedBox.shrink()
+        : Text(
+            p.$1!.nameArabic,
+            textDirection: TextDirection.rtl,
+            style: AppTypography.arabicUi(30, weight: FontWeight.w600),
+          );
+    return _StageMessage(
+      full: [
+        AnimatedOpacity(
+          opacity: p.$3 ? 1 : 0.55,
+          duration: AppMotion.slow,
+          child: Icon(
+            Icons.graphic_eq_rounded,
+            size: 30,
+            color: context.colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        surah,
+        if (reciter != null) ...[
+          const SizedBox(height: AppSpace.xs),
+          Text(
+            reciter.arabicName,
+            textDirection: TextDirection.rtl,
+            style: AppTypography.arabicUi(14)
+                .copyWith(color: context.colors.textSecondary),
+          ),
+        ],
+        const SizedBox(height: AppSpace.md),
+        Text(
+          context.l10n.stageAudioOnly,
+          textAlign: TextAlign.center,
+          style: AppTypography.ui(12, color: context.colors.textTertiary),
+        ),
+      ],
+      short: surah,
+      action: Pressable(
+        onTap: ref.read(settingsProvider.notifier).toggleUntimedText,
+        selected: true,
+        radius: AppRadius.pill,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedOpacity(
-              opacity: p.$3 ? 1 : 0.55,
-              duration: AppMotion.slow,
-              child: Icon(
-                Icons.graphic_eq_rounded,
-                size: 30,
-                color: context.colors.textSecondary,
-              ),
+            Icon(
+              Icons.menu_book_rounded,
+              size: 15,
+              color: context.colors.textPrimary,
             ),
-            const SizedBox(height: AppSpace.md),
-            if (p.$1 != null)
-              Text(
-                p.$1!.nameArabic,
-                textDirection: TextDirection.rtl,
-                style: AppTypography.arabicUi(30, weight: FontWeight.w600),
-              ),
-            if (reciter != null) ...[
-              const SizedBox(height: AppSpace.xs),
-              Text(
-                reciter.arabicName,
-                textDirection: TextDirection.rtl,
-                style: AppTypography.arabicUi(
-                  14,
-                ).copyWith(color: context.colors.textSecondary),
-              ),
-            ],
-            const SizedBox(height: AppSpace.md),
+            const SizedBox(width: 8),
             Text(
-              context.l10n.stageAudioOnly,
-              textAlign: TextAlign.center,
-              style: AppTypography.ui(12, color: context.colors.textTertiary),
-            ),
-            const SizedBox(height: AppSpace.lg),
-            Pressable(
-              onTap: ref.read(settingsProvider.notifier).toggleUntimedText,
-              selected: true,
-              radius: AppRadius.pill,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.menu_book_rounded,
-                    size: 15,
-                    color: context.colors.textPrimary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    context.l10n.stageShowText,
-                    style: AppTypography.ui(12.5, weight: FontWeight.w700),
-                  ),
-                ],
-              ),
+              context.l10n.stageShowText,
+              style: AppTypography.ui(12.5, weight: FontWeight.w700),
             ),
           ],
         ),

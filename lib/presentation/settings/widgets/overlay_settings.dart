@@ -2,30 +2,47 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
+import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
+import 'package:tilawa/presentation/widgets/common/quran_text.dart';
 
 /// What the floating lyrics will look like, drawn over a busy stand-in
 /// for the desktop so the background's transparency shows.
 class OverlayPreview extends StatelessWidget {
   const OverlayPreview({
     super.key,
+    required this.face,
     required this.text,
     required this.plate,
     required this.opacity,
     required this.textScale,
   });
 
+  /// The Qur'an font in use, as in the lyrics themselves.
+  final QuranFace face;
   final Color text;
   final Color plate;
   final double opacity;
   final double textScale;
 
+  static const _past = Word(
+    position: 1,
+    text: 'ٱلْحَمْدُ لِلَّهِ',
+    textQpc: 'ٱلۡحَمۡدُ لِلَّهِ',
+  );
+  static const _active = Word(position: 2, text: 'رَبِّ', textQpc: 'رَبِّ');
+  static const _upcoming = Word(
+    position: 3,
+    text: 'ٱلْعَـٰلَمِينَ',
+    textQpc: 'ٱلۡعَٰلَمِينَ',
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = OverlayStyle.palette(text: text, plate: plate, opacity: opacity);
-    // Spelled for the default face (King Fahd encoding).
     final base = AppTypography.quran(
       (17 * textScale).clamp(12.0, 30.0),
+      face,
     ).copyWith(shadows: OverlayStyle.outline(text, opacity));
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -44,15 +61,15 @@ class OverlayPreview extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: 'ٱلۡحَمۡدُ لِلَّهِ ',
+                    text: '${_past.textFor(face)} ',
                     style: base.copyWith(color: c.wordPast),
                   ),
                   TextSpan(
-                    text: 'رَبِّ ',
+                    text: '${_active.textFor(face)} ',
                     style: base.copyWith(color: c.wordActive),
                   ),
                   TextSpan(
-                    text: 'ٱلۡعَٰلَمِينَ',
+                    text: _upcoming.textFor(face),
                     style: base.copyWith(color: c.wordUpcoming),
                   ),
                 ],
@@ -153,7 +170,9 @@ class SwatchPicker extends StatelessWidget {
         for (final (name, color) in options)
           Tooltip(
             message: _colourName(l, name),
+            excludeFromSemantics: true,
             child: Pressable(
+              label: _colourName(l, name),
               selected: color.toARGB32() == value,
               radius: AppRadius.pill,
               padding: const EdgeInsets.all(3),

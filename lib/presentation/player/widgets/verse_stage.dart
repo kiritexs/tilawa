@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +43,11 @@ class VerseStage extends ConsumerStatefulWidget {
 
 class _VerseStageState extends ConsumerState<VerseStage> {
   final _pos = ValueNotifier<TimelinePosition?>(null);
-  final _progress = ValueNotifier<double>(0);
+
+  /// Through the word being said. A new one for each verse: the verse
+  /// before is still dissolving, its last word lit, when the next starts
+  /// from nothing.
+  var _progress = ValueNotifier<double>(0);
   ValueListenable<int>? _time;
 
   void _locate() {
@@ -69,6 +74,9 @@ class _VerseStageState extends ConsumerState<VerseStage> {
       hasBasmala: opensWithBasmala(p.surah),
     );
     final cur = _pos.value;
+    if (cur != null && cur.verseIndex != at.verseIndex) {
+      _progress = ValueNotifier(at.wordProgress);
+    }
     if (cur == null || !cur.sameWord(at)) _pos.value = at;
     _progress.value = at.wordProgress;
   }
@@ -169,6 +177,7 @@ class _VerseStageState extends ConsumerState<VerseStage> {
                 fontSize: widget.fontSize,
                 face: face,
                 glow: glow,
+                scrollable: untimed,
                 onWordTap: (w) => ref
                     .read(playerProvider.notifier)
                     .seekToWord(pos.verseIndex, w),
@@ -191,8 +200,9 @@ class _VerseStageState extends ConsumerState<VerseStage> {
                 duration: const Duration(milliseconds: 700),
                 switchInCurve: AppMotion.emphasized,
                 switchOutCurve: Curves.easeIn,
-                transitionBuilder: (child, anim) =>
-                    _verseTransition(child, anim, body.key),
+                transitionBuilder: MediaQuery.disableAnimationsOf(context)
+                    ? AnimatedSwitcher.defaultTransitionBuilder
+                    : (child, anim) => _verseTransition(child, anim, body.key),
                 layoutBuilder: (cur, prev) => Stack(
                   alignment: Alignment.center,
                   fit: StackFit.expand,

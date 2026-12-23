@@ -28,6 +28,7 @@ import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/settings/widgets/settings_panel.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
+import 'package:tilawa/presentation/widgets/common/keyboard_home.dart';
 import 'package:tilawa/presentation/widgets/common/resize_grips.dart';
 import 'package:tilawa/presentation/updates/widgets/update_banner.dart';
 
@@ -133,16 +134,26 @@ class PlayerScreen extends ConsumerWidget {
                             ? ref.read(panelProvider.notifier).close()
                             : ref.read(windowServiceProvider).hide(),
                       },
-                      child: Focus(
-                        autofocus: true,
+                      child: KeyboardHome(
                         child: Listener(
+                          // The wheel is the volume, unless what is under
+                          // the cursor scrolls (a long translation): it
+                          // registers first, and the first one wins.
                           onPointerSignal: (e) {
-                            if (e is PointerScrollEvent &&
-                                panel == PlayerPanel.none) {
-                              ref
-                                  .read(playerProvider.notifier)
-                                  .nudgeVolume(e.scrollDelta.dy < 0 ? 4 : -4);
+                            if (e is! PointerScrollEvent ||
+                                e.scrollDelta.dy == 0 ||
+                                panel != PlayerPanel.none) {
+                              return;
                             }
+                            GestureBinding.instance.pointerSignalResolver
+                                .register(
+                                  e,
+                                  (_) => ref
+                                      .read(playerProvider.notifier)
+                                      .nudgeVolume(
+                                        e.scrollDelta.dy < 0 ? 4 : -4,
+                                      ),
+                                );
                           },
                           child: Stack(
                             children: [
@@ -153,22 +164,25 @@ class PlayerScreen extends ConsumerWidget {
                                 ),
                               ),
                               Positioned.fill(
-                                child: TickerMode(
-                                  enabled: !covered,
-                                  child: LayoutBuilder(
-                                    builder: (context, box) {
-                                      final isMini =
-                                          mini || box.maxHeight < 260;
-                                      // Also when a too-small window still
-                                      // says "full" (the size fallback).
-                                      return isMini
-                                          ? const _MiniLayout(
-                                              key: ValueKey('mini'),
-                                            )
-                                          : const _FullLayout(
-                                              key: ValueKey('full'),
-                                            );
-                                    },
+                                child: ExcludeFocus(
+                                  excluding: covered,
+                                  child: TickerMode(
+                                    enabled: !covered,
+                                    child: LayoutBuilder(
+                                      builder: (context, box) {
+                                        final isMini =
+                                            mini || box.maxHeight < 260;
+                                        // Also when a too-small window still
+                                        // says "full" (the size fallback).
+                                        return isMini
+                                            ? const _MiniLayout(
+                                                key: ValueKey('mini'),
+                                              )
+                                            : const _FullLayout(
+                                                key: ValueKey('full'),
+                                              );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),

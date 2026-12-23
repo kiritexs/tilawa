@@ -11,7 +11,7 @@ import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/widgets/common/frosted_panel.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
-import 'package:tilawa/presentation/widgets/common/search_field.dart';
+import 'package:tilawa/presentation/library/widgets/picker_parts.dart';
 
 /// Choose a voice — search in English or Arabic. Grouped by how precisely
 /// the light can follow each reciter. Switching keeps your place.
@@ -83,7 +83,12 @@ class _ReciterPickerPanelState extends ConsumerState<ReciterPickerPanel> {
     final glow = context.colors.glowFor(SurahPalette.forSurah(p.$2));
     final found = [
       for (final r in player.reciters)
-        if (matchesSearch(_query, [r.name, r.arabicName, r.style ?? ''])) r,
+        if (matchesSearch(_query, [
+          r.name,
+          r.arabicName,
+          if (r.style case final s?) ...[s, reciterStyle(l, s)],
+        ]))
+          r,
     ];
 
     // Flatten into headers + rows so the list stays lazily built.
@@ -107,68 +112,29 @@ class _ReciterPickerPanelState extends ConsumerState<ReciterPickerPanel> {
       onClose: widget.onClose,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              AppSpace.xs,
-              AppSpace.lg,
-              AppSpace.sm,
-            ),
-            child: SearchField(
-              hint: l.recitersSearchHint(player.reciters.length),
-              onChanged: (v) {
-                setState(() {
-                  _query = v;
-                  _selectedIndex = -1;
-                });
-                if (_scroll.hasClients) _scroll.jumpTo(0);
-              },
-              onArrowDown: () {
-                if (visible.isNotEmpty) {
-                  setState(() {
-                    if (_selectedIndex == -1) {
-                      _selectedIndex = 0;
-                    } else if (_selectedIndex < visible.length - 1) {
-                      _selectedIndex++;
-                    }
-                  });
-                  _scrollToSelected(rows, visible[_selectedIndex], down: true);
-                }
-              },
-              onArrowUp: () {
-                if (visible.isNotEmpty) {
-                  setState(() {
-                    if (_selectedIndex == -1) {
-                      _selectedIndex = visible.length - 1;
-                    } else if (_selectedIndex > 0) {
-                      _selectedIndex--;
-                    }
-                  });
-                  _scrollToSelected(rows, visible[_selectedIndex], down: false);
-                }
-              },
-              onSubmit: () {
-                if (visible.isNotEmpty) {
-                  final idx =
-                      _selectedIndex >= 0 && _selectedIndex < visible.length
-                      ? _selectedIndex
-                      : 0;
-                  _pick(visible[idx]);
-                }
-              },
-            ),
+          PickerSearch(
+            hint: l.recitersSearchHint(player.reciters.length),
+            count: visible.length,
+            selected: _selectedIndex,
+            onMove: (row, {required down}) {
+              setState(() => _selectedIndex = row);
+              _scrollToSelected(rows, visible[row], down: down);
+            },
+            onChanged: (v) {
+              setState(() {
+                _query = v;
+                _selectedIndex = -1;
+              });
+              if (_scroll.hasClients) _scroll.jumpTo(0);
+            },
+            onSubmit: () {
+              if (visible.isEmpty) return;
+              _pick(visible[_selectedIndex < 0 ? 0 : _selectedIndex]);
+            },
           ),
           Expanded(
             child: rows.isEmpty
-                ? Center(
-                    child: Text(
-                      l.recitersNoMatch(_query),
-                      style: AppTypography.ui(
-                        12.5,
-                        color: context.colors.textTertiary,
-                      ),
-                    ),
-                  )
+                ? PickerMessage(l.recitersNoMatch(_query))
                 : ListView.builder(
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(
@@ -283,16 +249,15 @@ class _ReciterRow extends StatelessWidget {
                       ),
                       if (r.style != null) ...[
                         const SizedBox(width: AppSpace.sm),
-                        _Tag(r.style!),
+                        _Tag(reciterStyle(context.l10n, r.style!)),
                       ],
                     ],
                   ),
                   Text(
                     r.arabicName,
                     textDirection: TextDirection.rtl,
-                    style: AppTypography.arabicUi(
-                      12,
-                    ).copyWith(color: context.colors.textTertiary),
+                    style: AppTypography.arabicUi(12)
+                        .copyWith(color: context.colors.textTertiary),
                   ),
                 ],
               ),

@@ -9,7 +9,7 @@ import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/widgets/common/frosted_panel.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
-import 'package:tilawa/presentation/widgets/common/search_field.dart';
+import 'package:tilawa/presentation/library/widgets/picker_parts.dart';
 
 /// All 114 surahs. Type a name (Latin or Arabic), a meaning or a number —
 /// or a reference like `2:255` to jump straight to a verse. Enter accepts
@@ -23,17 +23,36 @@ class SurahPickerPanel extends ConsumerStatefulWidget {
 }
 
 class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
-  static const _rowHeight = 58.0;
   String _query = '';
   int _selectedIndex = -1;
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: ((ref.read(playerProvider).surah - 3) * _rowHeight)
-        .clamp(0, 1e9),
-  );
+  ScrollController? _controller;
+  ScrollController get _scroll => _controller!;
+
+  /// Two lines of text and the space around them.
+  late double _rowHeight;
+
+  @override
+  void initState() {
+    super.initState();
+    // Usually here already; if not, this is where it's missed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(playerProvider.notifier).ensureChapters();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _rowHeight = 25 + MediaQuery.textScalerOf(context).scale(33);
+    _controller ??= ScrollController(
+      initialScrollOffset: ((ref.read(playerProvider).surah - 3) * _rowHeight)
+          .clamp(0, 1e9),
+    );
+  }
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -75,7 +94,9 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final p = ref.watch(playerProvider.select((s) => (s.chapters, s.surah)));
+    final p = ref.watch(
+      playerProvider.select((s) => (s.chapters, s.surah, s.chaptersFailed)),
+    );
     final ref_ = parseVerseRef(_query);
     final target = ref_ != null && p.$1.length >= ref_.$1
         ? p.$1[ref_.$1 - 1]
@@ -90,58 +111,28 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
       onClose: widget.onClose,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              AppSpace.xs,
-              AppSpace.lg,
-              AppSpace.sm,
-            ),
-            child: SearchField(
-              hint: l.surahsSearchHint,
-              onChanged: (v) {
-                setState(() {
-                  _query = v;
-                  _selectedIndex = -1;
-                });
-                if (_scroll.hasClients) _scroll.jumpTo(0);
-              },
-              onArrowDown: () {
-                if (list.isNotEmpty) {
-                  setState(() {
-                    if (_selectedIndex == -1) {
-                      _selectedIndex = 0;
-                    } else if (_selectedIndex < list.length - 1) {
-                      _selectedIndex++;
-                    }
-                  });
-                  _scrollToIndex(_selectedIndex);
-                }
-              },
-              onArrowUp: () {
-                if (list.isNotEmpty) {
-                  setState(() {
-                    if (_selectedIndex == -1) {
-                      _selectedIndex = list.length - 1;
-                    } else if (_selectedIndex > 0) {
-                      _selectedIndex--;
-                    }
-                  });
-                  _scrollToIndex(_selectedIndex);
-                }
-              },
-              onSubmit: () {
-                if (jump != null) {
-                  _jump(jump.surah.number, jump.verse);
-                } else if (list.isNotEmpty) {
-                  final idx =
-                      _selectedIndex >= 0 && _selectedIndex < list.length
-                      ? _selectedIndex
-                      : 0;
-                  _pick(list[idx]);
-                }
-              },
-            ),
+          PickerSearch(
+            hint: l.surahsSearchHint,
+            count: list.length,
+            selected: _selectedIndex,
+            onMove: (row, {required down}) {
+              setState(() => _selectedIndex = row);
+              _scrollToIndex(row);
+            },
+            onChanged: (v) {
+              setState(() {
+                _query = v;
+                _selectedIndex = -1;
+              });
+              if (_scroll.hasClients) _scroll.jumpTo(0);
+            },
+            onSubmit: () {
+              if (jump != null) {
+                _jump(jump.surah.number, jump.verse);
+              } else if (list.isNotEmpty) {
+                _pick(list[_selectedIndex < 0 ? 0 : _selectedIndex]);
+              }
+            },
           ),
           if (jump != null)
             Padding(
@@ -151,15 +142,19 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
                 onTap: () => _jump(jump.surah.number, jump.verse),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.subdirectory_arrow_right_rounded,
-                      size: 18,
-                      color: context.colors.accent,
+                    // This icon doesn't turn with the text by itself.
+                    Transform.flip(
+                      flipX: Directionality.of(context) == TextDirection.rtl,
+                      child: Icon(
+                        Icons.subdirectory_arrow_right_rounded,
+                        size: 18,
+                        color: context.colors.accent,
+                      ),
                     ),
                     const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Text(
-                        l.surahsGoTo(jump.surah.nameSimple, jump.verse),
+                        l.surahsGoTo(surahName(l, jump.surah), jump.verse),
                         style: AppTypography.ui(13.5, weight: FontWeight.w700),
                       ),
                     ),
@@ -175,17 +170,30 @@ class _SurahPickerPanelState extends ConsumerState<SurahPickerPanel> {
               ),
             ),
           Expanded(
-            child: list.isEmpty && jump == null
-                ? Center(
-                    child: Text(
-                      ref_ != null
-                          ? l.surahsFewerVerses
-                          : l.surahsNoMatch(_query),
-                      style: AppTypography.ui(
-                        12.5,
-                        color: context.colors.textTertiary,
-                      ),
-                    ),
+            child: p.$1.isEmpty
+                ? (p.$3
+                      ? PickerMessage(
+                          l.surahsLoadFailed,
+                          action: l.stageTryAgain,
+                          onAction: ref
+                              .read(playerProvider.notifier)
+                              .ensureChapters,
+                        )
+                      : Center(
+                          child: SizedBox(
+                            width: 72,
+                            child: LinearProgressIndicator(
+                              minHeight: 2,
+                              backgroundColor: context.colors.glass,
+                              color: context.colors.textSecondary,
+                            ),
+                          ),
+                        ))
+                : list.isEmpty && jump == null
+                ? PickerMessage(
+                    ref_ != null
+                        ? l.surahsFewerVerses
+                        : l.surahsNoMatch(_query),
                   )
                 : ListView.builder(
                     controller: _scroll,

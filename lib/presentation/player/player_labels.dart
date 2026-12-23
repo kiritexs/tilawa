@@ -81,13 +81,33 @@ extension IfEmpty on String {
 
 /// "Screen 2 · 2560×1440 (main)".
 String screenLabel(AppLocalizations l, ScreenInfo s) {
+  final size = '${s.pixels.width.round()}×${s.pixels.height.round()}';
+  // Isolated in Arabic, or the two numbers trade places around the ×.
   final name = l.trayScreen(
     s.number,
-    s.pixels.width.round(),
-    s.pixels.height.round(),
+    l.localeName == 'ar' ? '\u2066$size\u2069' : size,
   );
   return s.primary ? l.trayScreenMain(name) : name;
 }
+
+/// A surah's name where one is shown, in the interface's language.
+String surahName(AppLocalizations l, Surah s) =>
+    l.localeName == 'ar' && s.nameArabic.isNotEmpty
+    ? s.nameArabic
+    : s.nameSimple;
+
+/// A reciter's name where one is shown, in the interface's language.
+String reciterName(AppLocalizations l, Reciter r) =>
+    l.localeName == 'ar' && r.arabicName.isNotEmpty ? r.arabicName : r.name;
+
+/// How a recording was recited, from the catalogue's English word.
+String reciterStyle(AppLocalizations l, String style) => switch (style) {
+  'Murattal' => l.reciterStyleMurattal,
+  'Mujawwad' => l.reciterStyleMujawwad,
+  'Muallim' => l.reciterStyleMuallim,
+  'Radio' => l.reciterStyleRadio,
+  _ => style,
+};
 
 /// The line under a surah's name: its English meaning, or, in Arabic
 /// (where the meaning would repeat the name), Meccan / Medinan.

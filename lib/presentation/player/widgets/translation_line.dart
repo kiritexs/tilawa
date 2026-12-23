@@ -6,6 +6,7 @@ import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
+import 'package:tilawa/presentation/widgets/common/wheel_stop.dart';
 
 /// The chosen translation (or tafsir) source; null when none is chosen.
 final translationSourceProvider = Provider<TranslationSource?>((ref) {
@@ -121,15 +122,17 @@ class _TranslationLineState extends ConsumerState<TranslationLine> {
                       child: _expanded
                           ? ConstrainedBox(
                               constraints: const BoxConstraints(maxHeight: 110),
-                              child: SingleChildScrollView(
-                                physics: const BouncingScrollPhysics(),
-                                child: Text(
-                                  text,
-                                  textAlign: TextAlign.center,
-                                  textDirection: source.rtl
-                                      ? TextDirection.rtl
-                                      : TextDirection.ltr,
-                                  style: style.copyWith(height: 1.45),
+                              child: WheelStop(
+                                child: SingleChildScrollView(
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Text(
+                                    text,
+                                    textAlign: TextAlign.center,
+                                    textDirection: source.rtl
+                                        ? TextDirection.rtl
+                                        : TextDirection.ltr,
+                                    style: style.copyWith(height: 1.45),
+                                  ),
                                 ),
                               ),
                             )

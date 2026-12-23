@@ -4,6 +4,7 @@ import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/domain/rules/hifz.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
+import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/widgets/common/frosted_panel.dart';
@@ -28,21 +29,35 @@ class _HifzPanelState extends ConsumerState<HifzPanel> {
   @override
   void initState() {
     super.initState();
-    final p = ref.read(playerProvider);
     final s = ref.read(settingsProvider);
-    final count = p.surahInfo?.versesCount ?? 1;
-    final plan = p.hifz;
-    _from = plan?.fromVerse ?? p.verseNumber;
-    _to = plan?.toVerse ?? (p.verseNumber + 4).clamp(1, count);
+    final plan = ref.read(playerProvider).hifz;
+    _startHere();
     _each = plan?.verseRepeats ?? s.hifzVerseRepeats;
     _passes = plan?.rangeRepeats ?? s.hifzRangeRepeats;
     _gap = plan?.gap ?? s.hifzGap;
+  }
+
+  /// The range in practice, or five verses from the current one.
+  void _startHere() {
+    final p = ref.read(playerProvider);
+    final count = p.surahInfo?.versesCount ?? p.verses?.length;
+    final from = p.hifz?.fromVerse ?? p.verseNumber;
+    _from = count == null ? from : from.clamp(1, count);
+    _to =
+        p.hifz?.toVerse ??
+        (count == null ? _from + 4 : (_from + 4).clamp(1, count));
   }
 
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(
       playerProvider.select((s) => (s.surahInfo, s.surah, s.hifz != null)),
+    );
+    // Another surah (it can move on by itself), or its verses are known
+    // now: the range chosen before means nothing here.
+    ref.listen(
+      playerProvider.select((s) => (s.surah, s.surahInfo != null)),
+      (_, _) => setState(_startHere),
     );
     final player = ref.read(playerProvider.notifier);
     final count = p.$1?.versesCount ?? 1;
@@ -62,7 +77,9 @@ class _HifzPanelState extends ConsumerState<HifzPanel> {
         ),
         children: [
           Text(
-            can ? l.hifzIntro(p.$1?.nameSimple ?? '', count) : l.hifzNoTimings,
+            can
+                ? l.hifzIntro(p.$1 == null ? '' : surahName(l, p.$1!), count)
+                : l.hifzNoTimings,
             style: AppTypography.ui(12, color: colors.textSecondary),
           ),
           const SizedBox(height: AppSpace.md),
@@ -205,8 +222,8 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return SizedBox(
-      height: 40,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
       child: Row(
         children: [
           Expanded(

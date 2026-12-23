@@ -4,7 +4,7 @@ import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
 
 /// The pickers' search box: glass fill, focus on open, Enter to accept.
-class SearchField extends StatelessWidget {
+class SearchField extends StatefulWidget {
   const SearchField({
     super.key,
     required this.hint,
@@ -23,38 +23,63 @@ class SearchField extends StatelessWidget {
   final TextInputType? keyboardType;
 
   @override
+  State<SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<SearchField> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Asked for, not `autofocus`: that gives way to whatever has the
+    // keyboard already, and in the player something always does.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    // Held down, an arrow keeps moving.
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final move = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => widget.onArrowDown,
+      LogicalKeyboardKey.arrowUp => widget.onArrowUp,
+      _ => null,
+    };
+    if (move == null) return KeyEventResult.ignored;
+    move();
+    return KeyEventResult.handled;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: BorderSide.none,
     );
     return Focus(
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent) {
-          if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
-              onArrowDown != null) {
-            onArrowDown!();
-            return KeyEventResult.handled;
-          }
-          if (event.logicalKey == LogicalKeyboardKey.arrowUp &&
-              onArrowUp != null) {
-            onArrowUp!();
-            return KeyEventResult.handled;
-          }
-        }
-        return KeyEventResult.ignored;
-      },
+      onKeyEvent: _onKey,
+      skipTraversal: true,
       child: TextField(
-        autofocus: true,
-        onChanged: onChanged,
-        onSubmitted: (_) => onSubmit?.call(),
-        keyboardType: keyboardType,
+        focusNode: _focus,
+        onChanged: widget.onChanged,
+        // Enter with nothing to pick keeps the field, to type on.
+        onEditingComplete: () {},
+        onSubmitted: (_) => widget.onSubmit?.call(),
+        keyboardType: widget.keyboardType,
         cursorColor: context.colors.accent,
         style: AppTypography.ui(13.5),
         inputFormatters: [LengthLimitingTextInputFormatter(40)],
         decoration: InputDecoration(
           isDense: true,
-          hintText: hint,
+          hintText: widget.hint,
           hintStyle: AppTypography.ui(13, color: context.colors.textTertiary),
           prefixIcon: Icon(
             Icons.search_rounded,

@@ -16,6 +16,7 @@ import 'package:tilawa/presentation/player/widgets/sleep_button.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
+import 'package:tilawa/presentation/widgets/common/tappable.dart';
 
 /// The full view's footer, like a music player's: who is reciting (tap to
 /// change), the timeline, then repeat · transport · speed. The reciter has
@@ -116,7 +117,7 @@ class _ReciterLine extends ConsumerWidget {
         ref.watch(playerProvider.select((s) => s.recitation?.sync)) ??
         reciter?.sync;
     final note = [
-      ?reciter?.style,
+      if (reciter?.style case final s?) reciterStyle(l, s),
       if (sync != null && syncShort(l, sync).isNotEmpty) syncShort(l, sync),
     ].join(' · ');
 
@@ -270,9 +271,6 @@ class _PlayButton extends StatefulWidget {
 }
 
 class _PlayButtonState extends State<_PlayButton> {
-  bool _down = false;
-  bool _hover = false;
-
   /// The ring shows only when the wait outlasts [_ringDelay], so a quick
   /// buffer doesn't flash it.
   static const _ringDelay = Duration(milliseconds: 250);
@@ -311,79 +309,76 @@ class _PlayButtonState extends State<_PlayButton> {
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? 0.9 : (_hover ? 1.05 : 1),
-          duration: AppMotion.fast,
-          curve: Curves.easeOut,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: context.colors.playFill,
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.colors.playFill.withValues(
-                        alpha: _hover ? 0.28 : 0.14,
-                      ),
-                      blurRadius: 22,
+    final l = context.l10n;
+    return Tappable(
+      onTap: widget.onTap,
+      label: widget.playing ? l.trayPause : l.trayPlay,
+      builder: (context, look) => AnimatedScale(
+        scale: look.down ? 0.9 : (look.hover ? 1.05 : 1),
+        duration: AppMotion.fast,
+        curve: Curves.easeOut,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.colors.playFill,
+                border: look.focus
+                    ? Border.all(color: context.colors.accent, width: 3)
+                    : null,
+                boxShadow: [
+                  BoxShadow(
+                    color: context.colors.playFill.withValues(
+                      alpha: look.hover ? 0.28 : 0.14,
                     ),
-                  ],
-                ),
-                child: AnimatedSwitcher(
-                  duration: AppMotion.fast,
-                  transitionBuilder: (c, a) => ScaleTransition(
-                    scale: a,
-                    child: FadeTransition(opacity: a, child: c),
+                    blurRadius: 22,
                   ),
-                  // The icon stays tappable while it waits: pause cancels.
-                  child: AnimatedOpacity(
-                    key: ValueKey(widget.playing),
-                    opacity: _ring ? 0.55 : 1,
-                    duration: AppMotion.fast,
-                    child: Icon(
-                      widget.playing
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      size: size * 0.56,
-                      color: context.colors.playIcon,
-                    ),
-                  ),
-                ),
+                ],
               ),
-              // Waiting for sound: the surah loading, the network catching
-              // up, or a recording pressed play on that hasn't started.
-              IgnorePointer(
+              child: AnimatedSwitcher(
+                duration: AppMotion.fast,
+                transitionBuilder: (c, a) => ScaleTransition(
+                  scale: a,
+                  child: FadeTransition(opacity: a, child: c),
+                ),
+                // The icon stays tappable while it waits: pause cancels.
                 child: AnimatedOpacity(
-                  opacity: _ring ? 1 : 0,
+                  key: ValueKey(widget.playing),
+                  opacity: _ring ? 0.55 : 1,
                   duration: AppMotion.fast,
-                  child: SizedBox(
-                    width: size + 10,
-                    height: size + 10,
-                    child: _ring
-                        ? CircularProgressIndicator(
-                            strokeWidth: size * 0.05,
-                            strokeCap: StrokeCap.round,
-                            color: context.colors.playFill,
-                          )
-                        : null,
+                  child: Icon(
+                    widget.playing
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    size: size * 0.56,
+                    color: context.colors.playIcon,
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+            // Waiting for sound: the surah loading, the network catching
+            // up, or a recording pressed play on that hasn't started.
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _ring ? 1 : 0,
+                duration: AppMotion.fast,
+                child: SizedBox(
+                  width: size + 10,
+                  height: size + 10,
+                  child: _ring
+                      ? CircularProgressIndicator(
+                          strokeWidth: size * 0.05,
+                          strokeCap: StrokeCap.round,
+                          color: context.colors.playFill,
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
