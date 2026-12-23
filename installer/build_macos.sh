@@ -57,6 +57,13 @@ if [ -z "$identity" ]; then
   cp "installer/macos/How to open Tilawa.txt" "$stage/"
 fi
 
+# The licence and the notices, as in the other systems' packages (the
+# player bundles LGPL libmpv and FFmpeg), with the fonts' own licences
+# where the notices' links point.
+mkdir -p "$stage/Licences/assets/fonts"
+cp LICENSE THIRD_PARTY_NOTICES.md "$stage/Licences/"
+cp assets/fonts/*.txt "$stage/Licences/assets/fonts/"
+
 mkdir -p installer/Output
 out="installer/Output/Tilawa-$version.dmg"
 rm -f "$out"

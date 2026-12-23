@@ -181,7 +181,7 @@ The installer:
   one for the person (read from the script, not tried);
 - has an English or Arabic wizard, with the licence page;
 - adds a Start-menu entry; a desktop icon and "Start with Windows" are
-  optional;
+  optional, and left as they are by an update (from the script, not tried);
 - before upgrading a running Tilawa:
   - with its wizard, asks the person to quit Tilawa from its tray icon,
     with OK (asked again while Tilawa still runs) or Cancel (the setup

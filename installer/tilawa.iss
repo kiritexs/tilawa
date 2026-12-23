@@ -66,18 +66,23 @@ Name: "autostart"; Description: "Start Tilawa with Windows (in the tray)"; Group
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+; Where the notices' links point.
+Source: "..\assets\fonts\*.txt"; DestDir: "{app}\assets\fonts"; Flags: ignoreversion
 
 [Icons]
 ; AppUserModelID matches the one the app sets at startup
 ; (windows/runner/main.cpp), so Windows ties the window, the taskbar and
 ; the media flyout to these shortcuts and their name.
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "{#AppUserModelId}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "{#AppUserModelId}"; Tasks: desktopicon
+; Not on an update: Inno repeats the choices of the first setup, which would
+; bring back an icon deleted since.
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; AppUserModelID: "{#AppUserModelId}"; Tasks: desktopicon; Check: not HasSwitch('/UPDATE')
 
 [Registry]
 ; The same value Tilawa writes from Settings → "Start with Windows", so the
-; app's switch shows it as on. Removed on uninstall either way.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Tilawa"; ValueData: """{app}\{#AppExe}"" --autostart"; Tasks: autostart; Flags: uninsdeletevalue
+; app's switch shows it as on. Removed on uninstall either way. Not on an
+; update: it would turn a switch the person has turned off back on.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Tilawa"; ValueData: """{app}\{#AppExe}"" --autostart"; Tasks: autostart; Flags: uninsdeletevalue; Check: not HasSwitch('/UPDATE')
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Tilawa"; Flags: dontcreatekey uninsdeletevalue
 
 [Run]

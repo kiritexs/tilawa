@@ -32,6 +32,9 @@ cp -R "build/linux/$arch/release/bundle/." "$stage/"
 cp installer/linux/tilawa.desktop "$stage/"
 cp installer/linux/install.sh "$stage/"
 cp LICENSE THIRD_PARTY_NOTICES.md "$stage/"
+# Where the notices' links point.
+mkdir -p "$stage/assets/fonts"
+cp assets/fonts/*.txt "$stage/assets/fonts/"
 chmod +x "$stage/install.sh" "$stage/tilawa"
 
 mkdir -p installer/Output
