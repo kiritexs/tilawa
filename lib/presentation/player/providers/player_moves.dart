@@ -81,10 +81,11 @@ mixin _Moves on _HifzPractice {
         clock.ms - timings.first.fromMs <= restartThresholdMs;
     if (atVeryStart && state.surah > 1) {
       final prev = state.surah - 1;
-      final last = state.chapters.length >= prev
-          ? state.chapters[prev - 1].versesCount
-          : 1;
-      return load(prev, startVerse: last, autoplay: state.playing);
+      return load(
+        prev,
+        startVerse: verseCountOf(prev),
+        autoplay: state.playing,
+      );
     }
     await seekToVerse(target);
   }

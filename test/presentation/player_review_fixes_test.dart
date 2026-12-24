@@ -18,6 +18,7 @@ import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
 import 'package:tilawa/presentation/player/widgets/playback_time.dart';
 import 'package:tilawa/presentation/player/widgets/translation_line.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
+import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 
 /// What the 2026-12-23 review found in the player, and what the review of
 /// its fixes found in those.
@@ -196,6 +197,15 @@ void main() {
       expect(c.read(playerProvider).problem, isNull);
       expect(c.read(playerProvider).ready, isTrue);
     });
+  });
+
+  test('previous before the list of surahs is here: the last verse', () async {
+    repo.failChapters = true;
+    final c = await opened(const AppSettings(surah: 3));
+    expect(c.read(playerProvider).chapters, isEmpty);
+    await c.read(playerProvider.notifier).prevVerse();
+    expect(c.read(settingsProvider).surah, 2);
+    expect(c.read(settingsProvider).verse, 286);
   });
 
   test('previous pressed again while the longer surah before loads', () async {

@@ -15,6 +15,7 @@ import 'package:tilawa/domain/rules/basmala.dart';
 import 'package:tilawa/domain/rules/hifz.dart';
 import 'package:tilawa/domain/rules/timeline.dart';
 import 'package:tilawa/domain/rules/timing_estimates.dart';
+import 'package:tilawa/domain/rules/verse_counts.dart';
 import 'package:tilawa/domain/rules/word_pacing.dart';
 import 'package:tilawa/presentation/player/providers/player_state.dart';
 import 'package:tilawa/presentation/player/providers/reference_guide.dart';

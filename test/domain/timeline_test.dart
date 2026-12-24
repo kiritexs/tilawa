@@ -3,6 +3,7 @@ import 'package:tilawa/domain/entities/player_action.dart';
 import 'package:tilawa/domain/entities/recitation.dart';
 import 'package:tilawa/domain/entities/shortcut.dart';
 import 'package:tilawa/domain/rules/timeline.dart';
+import 'package:tilawa/domain/rules/verse_counts.dart';
 
 // Al-Fatiha 1–2 as Alafasy recites them (real quran.com timings).
 const _rec = Recitation(
@@ -29,6 +30,17 @@ const _rec = Recitation(
 );
 
 void main() {
+  test('every surah has its number of verses', () {
+    expect(verseCountOf(1), 7);
+    expect(verseCountOf(2), 286);
+    expect(verseCountOf(9), 129);
+    expect(verseCountOf(114), 6);
+    expect(
+      [for (var s = 1; s <= 114; s++) verseCountOf(s)].reduce((a, b) => a + b),
+      6236,
+    );
+  });
+
   group('locate', () {
     test('finds the verse, the word, and how far through it', () {
       final at = locate(_rec, 1000, hasBasmala: false);
