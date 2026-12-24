@@ -127,7 +127,7 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
                 ],
               ),
             ),
-            _forReaders(bar, time, total),
+            _ForReaders(time: time, total: total, child: bar),
             if (widget.showTimes)
               ValueListenableBuilder<int>(
                 valueListenable: time,
@@ -152,10 +152,55 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
   }
 }
 
-extension on _ProgressScrubberState {
-  /// A slider for screen readers, by steps of 5%. Its value isn't read out
-  /// as it moves: that would talk over the recitation.
-  Widget _forReaders(Widget bar, ValueListenable<int> time, int total) {
+/// A slider for screen readers, by steps of 5%. Its value follows the
+/// playback, a few seconds at a time and not by the frame.
+class _ForReaders extends ConsumerStatefulWidget {
+  const _ForReaders({
+    required this.time,
+    required this.total,
+    required this.child,
+  });
+
+  final ValueListenable<int> time;
+  final int total;
+  final Widget child;
+
+  @override
+  ConsumerState<_ForReaders> createState() => _ForReadersState();
+}
+
+class _ForReadersState extends ConsumerState<_ForReaders> {
+  static const _everyMs = 5000;
+  int _said = 0;
+
+  void _follow() {
+    if ((widget.time.value - _said).abs() >= _everyMs) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.time.addListener(_follow);
+  }
+
+  @override
+  void didUpdateWidget(_ForReaders old) {
+    super.didUpdateWidget(old);
+    if (old.time == widget.time) return;
+    old.time.removeListener(_follow);
+    widget.time.addListener(_follow);
+  }
+
+  @override
+  void dispose() {
+    widget.time.removeListener(_follow);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final time = widget.time, total = widget.total;
+    _said = time.value;
     void step(double by) {
       if (total <= 0) return;
       ref
@@ -164,9 +209,10 @@ extension on _ProgressScrubberState {
     }
 
     String at(double by) => formatTime(
-      (time.value + total * by).round().clamp(0, total > 0 ? total : 0),
+      (_said + total * by).round().clamp(0, total > 0 ? total : 0),
     );
     return Semantics(
+      container: true, // not one text with the times below it
       slider: true,
       label: context.l10n.scrubberLabel,
       value: at(0),
@@ -174,7 +220,7 @@ extension on _ProgressScrubberState {
       decreasedValue: at(-0.05),
       onIncrease: () => step(0.05),
       onDecrease: () => step(-0.05),
-      child: ExcludeSemantics(child: bar),
+      child: ExcludeSemantics(child: widget.child),
     );
   }
 }

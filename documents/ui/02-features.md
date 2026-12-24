@@ -122,8 +122,14 @@ Settings → **Language**: Same as the system, English, or العربية.
   5%.
 - **Text size:** rows, the title and the time label grow with the system's
   text size (looked at up to 200% in English and Arabic).
-- **Contrast:** 4.5:1 or more for every text colour on every surface of
-  the three themes (`test/core/contrast_test.dart`).
+- **Mini view and floating lyrics:** their controls show under the cursor
+  or while the keyboard is on one of them, and screen readers find them
+  either way.
+- **Contrast:** 4.5:1 or more for every text colour on every flat surface
+  of the three themes (`test/core/contrast_test.dart`). Over the moving
+  background, measured on one still frame per theme (2026-12-24), Night and
+  Mushaf stay above it; in Light the faintest text falls to 4.3 and the
+  accent colour to 4.0 at the worst spot.
 - **Animations off** in the system: the background, the basmala and the
   verse change stay still, as the window's mode change does.
 

@@ -30,6 +30,7 @@ import 'package:tilawa/presentation/settings/widgets/settings_panel.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
 import 'package:tilawa/presentation/widgets/common/keyboard_home.dart';
 import 'package:tilawa/presentation/widgets/common/resize_grips.dart';
+import 'package:tilawa/presentation/widgets/common/reveal.dart';
 import 'package:tilawa/presentation/updates/widgets/update_banner.dart';
 
 class PlayerScreen extends ConsumerWidget {
@@ -164,24 +165,27 @@ class PlayerScreen extends ConsumerWidget {
                                 ),
                               ),
                               Positioned.fill(
-                                child: ExcludeFocus(
+                                child: ExcludeSemantics(
                                   excluding: covered,
-                                  child: TickerMode(
-                                    enabled: !covered,
-                                    child: LayoutBuilder(
-                                      builder: (context, box) {
-                                        final isMini =
-                                            mini || box.maxHeight < 260;
-                                        // Also when a too-small window still
-                                        // says "full" (the size fallback).
-                                        return isMini
-                                            ? const _MiniLayout(
-                                                key: ValueKey('mini'),
-                                              )
-                                            : const _FullLayout(
-                                                key: ValueKey('full'),
-                                              );
-                                      },
+                                  child: ExcludeFocus(
+                                    excluding: covered,
+                                    child: TickerMode(
+                                      enabled: !covered,
+                                      child: LayoutBuilder(
+                                        builder: (context, box) {
+                                          final isMini =
+                                              mini || box.maxHeight < 260;
+                                          // Also when a too-small window still
+                                          // says "full" (the size fallback).
+                                          return isMini
+                                              ? const _MiniLayout(
+                                                  key: ValueKey('mini'),
+                                                )
+                                              : const _FullLayout(
+                                                  key: ValueKey('full'),
+                                                );
+                                        },
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -239,7 +243,8 @@ class _FullLayout extends ConsumerWidget {
   }
 }
 
-/// Just the verse. Controls surface only while the cursor is over it.
+/// Just the verse. Controls surface only while the cursor is over it, or
+/// the keyboard on one of them.
 class _MiniLayout extends ConsumerStatefulWidget {
   const _MiniLayout({super.key});
 
@@ -248,7 +253,7 @@ class _MiniLayout extends ConsumerStatefulWidget {
 }
 
 class _MiniLayoutState extends ConsumerState<_MiniLayout> {
-  bool _hover = false;
+  bool _wanted = false;
 
   @override
   Widget build(BuildContext context) {
@@ -260,11 +265,10 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
     final hoverUnlock = ref.watch(
       settingsProvider.select((s) => s.unlockOnHover),
     );
-    final hover = _hover && !locked;
+    final show = _wanted && !locked;
     return ClipRect(
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
+      child: RevealArea(
+        onChanged: (v) => setState(() => _wanted = v),
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onPanStart: locked ? null : (_) => window.startDragging(),
@@ -272,7 +276,7 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
             children: [
               Positioned.fill(
                 child: AnimatedOpacity(
-                  opacity: hover ? 0.35 : 1,
+                  opacity: show ? 0.35 : 1,
                   duration: AppMotion.medium,
                   child: VerseStage(
                     fontSize: 25 * scale,
@@ -284,8 +288,10 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
                 left: 0,
                 right: 0,
                 top: 0,
-                child: _Reveal(
-                  show: hover,
+                child: Reveal(
+                  show: show,
+                  locked: locked,
+                  slide: const Offset(0, 0.15),
                   child: const WindowBar(compact: true),
                 ),
               ),
@@ -310,8 +316,10 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
                 left: 0,
                 right: 0,
                 bottom: 2,
-                child: _Reveal(
-                  show: hover,
+                child: Reveal(
+                  show: show,
+                  locked: locked,
+                  slide: const Offset(0, 0.15),
                   child: const Center(child: TransportButtons(scale: 0.78)),
                 ),
               ),
@@ -320,7 +328,7 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
                 right: AppSpace.lg,
                 bottom: -6,
                 child: AnimatedOpacity(
-                  opacity: hover ? 1 : 0.55,
+                  opacity: show ? 1 : 0.55,
                   duration: AppMotion.medium,
                   child: const ProgressScrubber(showTimes: false),
                 ),
@@ -331,27 +339,6 @@ class _MiniLayoutState extends ConsumerState<_MiniLayout> {
       ),
     );
   }
-}
-
-class _Reveal extends StatelessWidget {
-  const _Reveal({required this.show, required this.child});
-  final bool show;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    ignoring: !show,
-    child: AnimatedOpacity(
-      opacity: show ? 1 : 0,
-      duration: AppMotion.medium,
-      child: AnimatedSlide(
-        offset: show ? Offset.zero : const Offset(0, 0.15),
-        duration: AppMotion.medium,
-        curve: AppMotion.emphasized,
-        child: child,
-      ),
-    ),
-  );
 }
 
 class _PanelHost extends ConsumerWidget {

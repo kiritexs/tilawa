@@ -112,11 +112,16 @@ class _SleepPanel extends ConsumerWidget {
       onDone();
     }
 
-    Widget chip(String label, bool selected, VoidCallback onTap) => Pressable(
+    Widget chip(
+      String label,
+      bool selected,
+      VoidCallback onTap, {
+      double side = 10,
+    }) => Pressable(
       onTap: () => pick(onTap),
       selected: selected,
       radius: AppRadius.sm,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: side, vertical: 8),
       child: Text(
         label,
         textAlign: TextAlign.center,
@@ -185,19 +190,20 @@ class _SleepPanel extends ConsumerWidget {
                   sleep.afterSurah,
                 ),
                 const SizedBox(height: 4),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 4,
-                  crossAxisSpacing: 4,
-                  childAspectRatio: 2.1,
+                // Three in a row; fewer, and none cut off, in larger text.
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
                   children: [
                     for (final m in SleepButton.minutes)
-                      chip(
-                        l.sleepChipMinutes(m),
-                        false,
-                        () => sleep.inMinutes(m),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 70),
+                        child: chip(
+                          l.sleepChipMinutes(m),
+                          false,
+                          () => sleep.inMinutes(m),
+                          side: 4, // three Arabic ones fit
+                        ),
                       ),
                   ],
                 ),

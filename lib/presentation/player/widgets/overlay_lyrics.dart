@@ -15,6 +15,7 @@ import 'package:tilawa/presentation/settings/providers/settings_controller.dart'
 import 'package:tilawa/domain/entities/player_action.dart';
 import 'package:tilawa/presentation/settings/widgets/shortcut_labels.dart';
 import 'package:tilawa/presentation/widgets/common/glass_icon_button.dart';
+import 'package:tilawa/presentation/widgets/common/reveal.dart';
 
 /// The floating lyrics: only the verse, in the user's text colour on the
 /// user's plate (Settings → Floating lyrics), never the app theme.
@@ -83,10 +84,9 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
         shadows: outline,
         child: DefaultTextStyle.merge(
           style: TextStyle(shadows: outline),
-          child: MouseRegion(
+          child: RevealArea(
             cursor: unlocked ? SystemMouseCursors.move : MouseCursor.defer,
-            onEnter: (_) => setState(() => _hover = true),
-            onExit: (_) => setState(() => _hover = false),
+            onChanged: (v) => setState(() => _hover = v),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onPanStart: unlocked ? (_) => window.startDragging() : null,
@@ -124,7 +124,7 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
                           // Locked, the same toolbar, its lock closed, shows
                           // when the cursor rests on it.
                           child: unlocked
-                              ? _Reveal(show: showBar, child: const _Toolbar())
+                              ? Reveal(show: showBar, child: const _Toolbar())
                               : st.$5
                               ? const UnlockCorner(
                                   child: _Toolbar(locked: true),
@@ -134,8 +134,9 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
                         Positioned(
                           right: 2,
                           bottom: 2,
-                          child: _Reveal(
+                          child: Reveal(
                             show: showBar,
+                            locked: !unlocked,
                             child: window.canResizeFromCorner
                                 ? const _ResizeGrip()
                                 : const SizedBox.shrink(),
@@ -152,22 +153,6 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
       ),
     );
   }
-}
-
-class _Reveal extends StatelessWidget {
-  const _Reveal({required this.show, required this.child});
-  final bool show;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    ignoring: !show,
-    child: AnimatedOpacity(
-      opacity: show ? 1 : 0,
-      duration: AppMotion.medium,
-      child: child,
-    ),
-  );
 }
 
 /// Next screen · lock · close, on its own dark pill so it reads over any
