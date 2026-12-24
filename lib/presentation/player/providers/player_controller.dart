@@ -75,6 +75,16 @@ class PlayerController extends Notifier<PlayerState>
   /// not a recording that failed. Playing again reopens it where it was.
   bool _reopen = false;
 
+  /// An error on a recording that opened but hasn't sounded can be a few
+  /// broken frames mpv gets past: it has failed if it's still silent when
+  /// this runs out.
+  Timer? _silence;
+  static const _silenceTime = Duration(seconds: 4);
+
+  /// Where an audio-only recording was lost. No verse tells, so [retry]
+  /// goes back by the time.
+  ({String url, int ms})? _lost;
+
   /// Holds (or releases) the clock for a new recording, and lets the UI
   /// show that the listener is waiting for sound.
   set _hold(bool v) {
@@ -146,6 +156,7 @@ class PlayerController extends Notifier<PlayerState>
     ref.onDispose(() {
       _loadGen++; // a load still running has nowhere to report
       _durationSettle?.cancel();
+      _silence?.cancel();
       _hifzTurn?.cancel();
       for (final sub in _subs) {
         sub.cancel();
@@ -169,13 +180,16 @@ class PlayerController extends Notifier<PlayerState>
     int? reciterId,
     int startVerse = 1,
     bool autoplay = true,
+    bool resume = false,
   }) async {
     final gen = ++_loadGen;
+    if (!resume) _lost = null;
     _playWhenLoaded = autoplay;
     _seekWhenOpen = null;
     // A length still settling belongs to the recording being replaced;
     // judged later, it would be held against the new one.
     _durationSettle?.cancel();
+    _silence?.cancel();
     final rid = reciterId ?? state.reciterId;
     _loopIndex = null;
     // The old recording stops now, and its text goes with it: kept, a
@@ -222,7 +236,10 @@ class PlayerController extends Notifier<PlayerState>
       );
       _pending = (gen: gen, verses: verses, startVerse: startVerse);
       final idx = _indexOfVerse(rec, startVerse);
-      final startMs = idx == 0 ? 0 : rec.timings[idx].fromMs;
+      final startMs = _lost?.url == rec.audioUrl
+          ? _lost!.ms
+          : (idx == 0 ? 0 : rec.timings[idx].fromMs);
+      _lost = null;
       state = state.copyWith(
         verses: verses,
         recitation: rec,
@@ -243,12 +260,18 @@ class PlayerController extends Notifier<PlayerState>
         start: Duration(milliseconds: startMs),
         // Untimed and resuming mid-surah: start once the rough position of
         // that verse is known (needs the audio's length).
-        play: _playWhenLoaded && (rec.timings.isNotEmpty || startVerse <= 1),
+        play:
+            _playWhenLoaded &&
+            (rec.timings.isNotEmpty || startVerse <= 1 || startMs > 0),
       );
     } catch (e) {
       if (gen != _loadGen) return;
+      // Nothing to wait for, and the times on the bar were the old surah's.
+      _hold = false;
+      clock.jump(0);
       state = state.copyWith(
         loading: false,
+        duration: Duration.zero,
         problem: switch (causeOf(e)) {
           UnreachableFailure() => PlayerProblem.offline,
           ServerFailure(status: 404) => PlayerProblem.missing,
@@ -339,6 +362,9 @@ class PlayerController extends Notifier<PlayerState>
           if (_playWhenLoaded && w.gen == _loadGen) _play();
         }),
       );
+    } else if (rec.timings.isEmpty && w.startVerse > 1 && _playWhenLoaded) {
+      // Opened paused to land on its verse, and moved elsewhere meanwhile.
+      if (!_engine.isPlaying) unawaited(_play());
     }
   }
 
@@ -356,7 +382,16 @@ class PlayerController extends Notifier<PlayerState>
       _reopen = true;
       return;
     }
-    _fail(PlayerProblem.server);
+    if (!_opened) return _fail(PlayerProblem.server);
+    if (_silence?.isActive ?? false) return;
+    _silence = Timer(_silenceTime, () {
+      if (!_holding) return; // it sounds: mpv got past it
+      if (!_engine.isPlaying) {
+        _reopen = true;
+      } else {
+        _fail(PlayerProblem.server);
+      }
+    });
   }
 
   /// The recording can't go on. It is let go, so that nothing plays on
@@ -365,7 +400,11 @@ class PlayerController extends Notifier<PlayerState>
   void _fail(PlayerProblem problem) {
     _hold = false;
     clock.running = false;
+    _silence?.cancel();
+    unawaited(_engine.pause());
     stopHifz();
+    final url = state.recitation?.audioUrl;
+    _lost = _following && url != null ? (url: url, ms: clock.ms) : null;
     state = state.copyWith(
       loading: false,
       playing: false,
@@ -384,7 +423,8 @@ class PlayerController extends Notifier<PlayerState>
     return i < 0 ? 0 : i;
   }
 
-  Future<void> retry() => load(state.surah, startVerse: state.verseNumber);
+  Future<void> retry() =>
+      load(state.surah, startVerse: state.verseNumber, resume: true);
 
   // ───────────────────────────── playback ────────────────────────────
 
@@ -447,7 +487,7 @@ class PlayerController extends Notifier<PlayerState>
   }
 
   Future<void> _onCompleted() async {
-    if (_advancing || state.loading) return;
+    if (_advancing || !state.ready) return;
     if (_cutShort) return _fail(PlayerProblem.offline);
     final timings = state.recitation?.timings;
     if (state.hifz != null && timings != null && timings.isNotEmpty) {
@@ -488,17 +528,8 @@ class PlayerController extends Notifier<PlayerState>
     await _engine.seek(Duration(milliseconds: ms));
   }
 
-  Future<void> togglePlay() async {
-    if (state.loading) {
-      _playWhenLoaded = !_playWhenLoaded;
-      return;
-    }
-    if (state.problem != null) return retry();
-    if (!state.ready) return;
-    _playWhenLoaded = !state.playing;
-    if (_reopen && !state.playing) return _play();
-    await _engine.playOrPause();
-  }
+  /// Does what the button shows.
+  Future<void> togglePlay() => state.showsPlaying ? pause() : play();
 
   /// Plays, whatever it did before (a toggle can't promise that: the
   /// engine may be about to say it plays already).
@@ -525,6 +556,7 @@ class PlayerController extends Notifier<PlayerState>
     if (!_reopen) return _engine.play();
     _reopen = false;
     _opened = false;
+    _silence?.cancel();
     _seekWhenOpen = null;
     _hold = true;
     _holdFrom = clock.ms;

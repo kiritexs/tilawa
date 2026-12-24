@@ -574,8 +574,6 @@ class _FakeEngine implements AudioEngine {
   @override
   Future<void> pause() async => pauses++;
   @override
-  Future<void> playOrPause() async {}
-  @override
   Future<void> setVolume(double volume) async {}
   @override
   Future<void> setRate(double rate) async {}

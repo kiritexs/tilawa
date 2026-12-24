@@ -19,7 +19,6 @@ abstract interface class AudioEngine {
   Future<void> open(String url, {Duration start, bool play});
   Future<void> play();
   Future<void> pause();
-  Future<void> playOrPause();
   Future<void> seek(Duration to);
 
   /// 0..100.
@@ -73,8 +72,6 @@ class MediaKitAudioEngine implements AudioEngine {
   Future<void> play() => _p.play();
   @override
   Future<void> pause() => _p.pause();
-  @override
-  Future<void> playOrPause() => _p.playOrPause();
   @override
   Future<void> seek(Duration to) => _p.seek(to);
   @override

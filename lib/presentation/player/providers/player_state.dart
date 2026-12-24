@@ -45,16 +45,18 @@ class PlayerState {
   /// doesn't mean the listener hears anything.
   final bool waitingForSound;
 
-  /// The recording being loaded will sound once it's here.
+  /// The recording being loaded, or opened and not sounding yet, will sound
+  /// by itself.
   final bool willPlay;
 
-  /// What the play button shows, and so what pressing it undoes: while a
-  /// surah loads, whether it's going to play.
-  bool get showsPlaying => loading ? willPlay : playing;
+  /// What the play button shows, and so what pressing it undoes: until the
+  /// sound flows, whether it's going to.
+  bool get showsPlaying =>
+      loading ? willPlay : playing || (waitingForSound && willPlay);
 
   /// The listener is waiting on something: the surah loading, the network
   /// catching up, or pressed play on a recording that hasn't started.
-  bool get busy => loading || buffering || (playing && waitingForSound);
+  bool get busy => loading || buffering || (showsPlaying && waitingForSound);
 
   /// Index into `recitation.timings` (and `verses`); updated at the player's
   /// position-report rate. Per-frame state comes from the clock instead.
