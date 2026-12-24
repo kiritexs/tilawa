@@ -45,6 +45,7 @@ class Recitation {
     required this.timings,
     this.sync = SyncQuality.words,
     this.foldsBasmala = false,
+    this.evenBitrate = false,
   });
 
   final String audioUrl;
@@ -56,4 +57,16 @@ class Recitation {
   /// Known to count the opening basmala as part of verse 1, in every surah.
   /// Otherwise `basmala.dart` measures.
   final bool foldsBasmala;
+
+  /// Known to have one bitrate throughout: the player can go straight to
+  /// any moment of it instead of reading up to there.
+  final bool evenBitrate;
+
+  Recitation withEvenBitrate() => Recitation(
+    audioUrl: audioUrl,
+    timings: timings,
+    sync: sync,
+    foldsBasmala: foldsBasmala,
+    evenBitrate: true,
+  );
 }

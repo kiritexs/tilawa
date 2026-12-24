@@ -16,7 +16,9 @@ abstract interface class AudioEngine {
   Duration get currentPosition;
   bool get isPlaying;
 
-  Future<void> open(String url, {Duration start, bool play});
+  /// [evenBitrate]: the file has one bitrate throughout, so [start] and
+  /// every [seek] can go straight to their place in it.
+  Future<void> open(String url, {Duration start, bool play, bool evenBitrate});
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration to);
@@ -27,8 +29,10 @@ abstract interface class AudioEngine {
   Future<void> dispose();
 }
 
-/// libmpv via media_kit: streams over HTTP with range requests, so seeking
-/// inside a 100 MB surah is instant.
+/// libmpv via media_kit: streams over HTTP with range requests. Most of the
+/// recordings carry no index, and then it reads all of the file up to the
+/// moment asked for (16 s for 55 minutes in, 2026-12-24), unless it may
+/// calculate the place, which is wrong by seconds where the bitrate varies.
 class MediaKitAudioEngine implements AudioEngine {
   MediaKitAudioEngine()
     : _p = Player(configuration: const PlayerConfiguration(title: 'Tilawa')) {
@@ -67,7 +71,25 @@ class MediaKitAudioEngine implements AudioEngine {
     String url, {
     Duration start = Duration.zero,
     bool play = false,
-  }) => _p.open(Media(url, start: start), play: play);
+    bool evenBitrate = false,
+  }) async {
+    final native = _p.platform;
+    if (native is NativePlayer) {
+      await native.command([
+        'change-list',
+        'demuxer-lavf-o',
+        if (evenBitrate) ...[
+          'add',
+          'fflags=+fastseek',
+        ] else ...[
+          'remove',
+          'fflags',
+        ],
+      ]);
+    }
+    await _p.open(Media(url, start: start), play: play);
+  }
+
   @override
   Future<void> play() => _p.play();
   @override

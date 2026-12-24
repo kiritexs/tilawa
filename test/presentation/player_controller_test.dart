@@ -45,6 +45,18 @@ void main() {
     expect(c.read(playerProvider).verseNumber, 3);
   });
 
+  test('the player learns whether it may calculate places', () async {
+    final c = make(const AppSettings(surah: 2, verse: 3));
+    c.read(playerProvider);
+    await settle();
+    expect(engine.even, isFalse);
+    repo.even = true;
+    // Verse timed: its timeline is rebuilt on the way.
+    await c.read(playerProvider.notifier).selectReciter(159);
+    expect(engine.opened, ('rec-159-2', 2000, true));
+    expect(engine.even, isTrue);
+  });
+
   test('repeat-verse loops back to the start of the verse', () async {
     final c = make(
       const AppSettings(surah: 2, verse: 2, repeat: LoopMode.verse),
@@ -462,6 +474,8 @@ class _FakeRepo implements QuranRepository {
             ),
         ];
 
+  bool even = false;
+
   @override
   Future<Recitation> recitation(int reciterId, int surah) async {
     if (fail) throw const UnreachableFailure();
@@ -477,6 +491,7 @@ class _FakeRepo implements QuranRepository {
     final verseTimed = reciterId == 159;
     return Recitation(
       audioUrl: 'rec-$reciterId-$surah',
+      evenBitrate: even,
       sync: verseTimed ? SyncQuality.verses : SyncQuality.words,
       timings: [
         for (var v = 1; v <= 3; v++)
@@ -511,6 +526,7 @@ class _FakeEngine implements AudioEngine {
 
   void emitDuration(int ms) => _duration.add(Duration(milliseconds: ms));
   (String, int, bool)? opened;
+  bool? even;
   final seeks = <int>[];
   Duration _now = Duration.zero;
 
@@ -556,8 +572,10 @@ class _FakeEngine implements AudioEngine {
     String url, {
     Duration start = Duration.zero,
     bool play = false,
+    bool evenBitrate = false,
   }) async {
     opened = (url, start.inMilliseconds, play);
+    even = evenBitrate;
     _now = start;
   }
 

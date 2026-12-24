@@ -87,6 +87,61 @@ void main() {
     expect((await repo.recitation(13, 1)).sync, SyncQuality.words);
   });
 
+  group('whether a long recording has one bitrate', () {
+    late List<String> asked;
+    late bool? answer;
+    late QuranRepositoryImpl repo;
+
+    setUp(() {
+      asked = [];
+      answer = true;
+      repo = QuranRepositoryImpl(
+        QuranRemoteDataSource(
+          api(
+            (u) => json({
+              'audio_file': {
+                'audio_url': u.path,
+                'timestamps': [
+                  verse(1),
+                  if (u.path.endsWith('/2'))
+                    {...verse(2), 'timestamp_to': 7200000},
+                ],
+              },
+            }),
+          ),
+        ),
+        evenBitrate: (url) async {
+          asked.add(url);
+          return answer;
+        },
+      );
+    });
+
+    test('is asked once, and not for a short one', () async {
+      expect((await repo.recitation(7, 2)).evenBitrate, isTrue);
+      expect((await repo.recitation(7, 2)).evenBitrate, isTrue);
+      expect(asked, ['/chapter_recitations/7/2']);
+      expect((await repo.recitation(7, 1)).evenBitrate, isFalse);
+      expect(asked, hasLength(1));
+    });
+
+    test('is no when it varies', () async {
+      answer = false;
+      expect((await repo.recitation(7, 2)).evenBitrate, isFalse);
+    });
+
+    test("is no for a while when it can't be told", () async {
+      var time = DateTime(2026);
+      repo.now = () => time;
+      answer = null;
+      expect((await repo.recitation(7, 2)).evenBitrate, isFalse);
+      answer = true;
+      expect((await repo.recitation(7, 2)).evenBitrate, isFalse);
+      time = time.add(QuranRepositoryImpl.retryAfter);
+      expect((await repo.recitation(7, 2)).evenBitrate, isTrue);
+    });
+  });
+
   test('a fallback serves on when asking again fails', () async {
     var up = true;
     final repo = QuranRepositoryImpl(

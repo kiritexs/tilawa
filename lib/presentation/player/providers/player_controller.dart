@@ -258,6 +258,7 @@ class PlayerController extends Notifier<PlayerState>
       await _engine.open(
         rec.audioUrl,
         start: Duration(milliseconds: startMs),
+        evenBitrate: raw.evenBitrate,
         // Untimed and resuming mid-surah: start once the rough position of
         // that verse is known (needs the audio's length).
         play:

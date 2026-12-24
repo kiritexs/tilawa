@@ -47,7 +47,7 @@ lib/
   bootstrap/   bootstrap.dart (startup order, which timing sources exist),
                desktop_wiring.dart (tray, hotkeys, window ← state;
                OS events → PlayerActions)
-  core/        errors/failure.dart · network/api_client.dart ·
+  core/        errors/failure.dart · network/{api_client,mp3_probe}.dart ·
                storage/key_value_store.dart (+ StorageKeys) ·
                platform/{audio_engine,window_service,tray_service,hotkey_service}.dart ·
                theme/app_tokens.dart (TilawaColors themes, SurahPalette,
@@ -149,8 +149,21 @@ tool/   dev probes: resolve_probe (which source a reciter/surah uses),
   the GPU in the surah, verse and reciter panels (2026-11-19).
 - **`AudioEngine` is an interface** because the controller is tested
   against a fake. Nothing else got an interface it didn't need.
-- **media_kit (libmpv)** for audio: streams with range requests, so seeking
-  inside a 100 MB surah is instant, and Windows is first-class.
+- **media_kit (libmpv)** for audio: streams with range requests, and
+  Windows is first-class.
+- **A start partway into a surah goes straight there** where the recording
+  keeps to one bitrate (`Mp3Probe` reads up to seven small parts of it
+  while the surah loads). Otherwise libmpv reads the file up to that
+  moment. Measured on 2026-12-24, An-Nisa from 4:123 by Mahmoud Ali
+  al-Banna, 55 minutes in: sound after 1.4 s against 16.2 s. The check
+  took 0.3 s (median of 144 recordings, 36 reciters, surahs 3, 18, 36 and
+  55; at most 1.7 s) and allowed 138 of them. What was then heard was
+  within 40 ms of the exact place in 8 of 9 recordings compared, and
+  0.13 s off in Husary's teaching one. Not allowed: variable bitrates
+  (as-Sudais 3 and 4: calculated, 4 started in the wrong place), files
+  marked as such (al-Juhany 3), and
+  Muhammad Jibreel's, whose frames are all cut a little short (4 s off at
+  the end of surah 18).
 - **Global hotkeys pause while recording** a new one, so the old chord
   doesn't fire while you're replacing it.
 - **Single instance**: a second launch surfaces the first window instead

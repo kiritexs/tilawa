@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/bootstrap/desktop_wiring.dart';
 import 'package:tilawa/core/network/api_client.dart';
+import 'package:tilawa/core/network/mp3_probe.dart';
 import 'package:tilawa/core/platform/audio_engine.dart';
 import 'package:tilawa/core/platform/hotkey_service.dart';
 import 'package:tilawa/core/platform/media_controls_service.dart';
@@ -57,6 +58,7 @@ class Bootstrap {
       qul: QulRemoteDataSource(
         ApiClient(baseUrl: 'https://qul.tarteel.ai/api/v1'),
       ),
+      evenBitrate: Mp3Probe().evenBitrate,
     );
     final engine = MediaKitAudioEngine();
     final hotkeys = HotkeyService();

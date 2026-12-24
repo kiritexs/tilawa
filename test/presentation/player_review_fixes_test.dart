@@ -603,6 +603,7 @@ class _Engine implements AudioEngine {
     String url, {
     Duration start = Duration.zero,
     bool play = false,
+    bool evenBitrate = false,
   }) async {
     opened = (url, start.inMilliseconds, play);
     _now = start;

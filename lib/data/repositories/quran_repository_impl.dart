@@ -17,12 +17,23 @@ import 'package:tilawa/data/mappers/quran_mappers.dart';
 /// server's timeout each time, and throw away what was fetched ahead. If
 /// asking again then fails, what was kept serves on.
 class QuranRepositoryImpl implements QuranRepository {
-  QuranRepositoryImpl(this._remote, {this.qul, this.localTimings});
+  QuranRepositoryImpl(
+    this._remote, {
+    this.qul,
+    this.localTimings,
+    this.evenBitrate,
+  });
 
   final QuranRemoteDataSource _remote;
   final QulRemoteDataSource? qul;
   final LocalTimingsSource? localTimings;
+
+  /// Whether the recording at a URL has one bitrate; null if unknown.
+  final Future<bool?> Function(String url)? evenBitrate;
   final _cache = <String, Future<Object>>{};
+
+  /// Shorter recordings are read through in a moment anyway.
+  static const _longMs = 120000;
 
   static const retryAfter = Duration(minutes: 5);
   final _passing = <String, DateTime>{};
@@ -84,7 +95,7 @@ class QuranRepositoryImpl implements QuranRepository {
       if (e is! ServerFailure || e.status != 404) _passing[key] = now();
     }
 
-    return _memo(key, () async {
+    Future<Recitation> find() async {
       // Timings made on this machine (forced alignment) come first.
       final local = await localTimings?.read(reciterId, surah);
       if (local != null) {
@@ -121,6 +132,16 @@ class QuranRepositoryImpl implements QuranRepository {
         ifPassing(e);
         return own; // the app's fit check takes over
       }
+    }
+
+    return _memo(key, () async {
+      final rec = await find();
+      final probe = evenBitrate;
+      if (probe == null) return rec;
+      if (rec.timings.isNotEmpty && rec.timings.last.toMs < _longMs) return rec;
+      final even = await probe(rec.audioUrl);
+      if (even == null) _passing[key] = now(); // plays; ask again later
+      return even ?? false ? rec.withEvenBitrate() : rec;
     });
   }
 
