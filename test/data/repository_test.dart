@@ -156,6 +156,16 @@ void main() {
     expect((await repo.recitation(13, 1)).sync, SyncQuality.verses);
   });
 
+  test("QUL times the one surah that quran.com's timings don't fit", () async {
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api(quranCom)),
+      qul: QulRemoteDataSource(api((_) => qulReply())),
+    );
+    expect((await repo.recitation(2, 2)).audioUrl, 'qul');
+    expect((await repo.recitation(2, 3)).audioUrl, isNot('qul'));
+    expect((await repo.recitation(7, 2)).audioUrl, isNot('qul'));
+  });
+
   test('QUL recordings known to fold the basmala in are marked', () async {
     final repo = QuranRepositoryImpl(
       QuranRemoteDataSource(api(quranCom)),

@@ -103,7 +103,9 @@ class QuranRepositoryImpl implements QuranRepository {
         if (rec.sync == SyncQuality.words) return rec;
       }
       final q = qul;
-      if (q != null && qulWordTimed.contains(reciterId)) {
+      if (q != null &&
+          (qulWordTimed.contains(reciterId) ||
+              qulWordTimedSurahs.contains((reciterId, surah)))) {
         try {
           final rec = (await q.surahSegments(reciterId, surah)).toEntity();
           if (rec.sync == SyncQuality.words) {

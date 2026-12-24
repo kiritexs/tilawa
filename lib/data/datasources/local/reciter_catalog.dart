@@ -340,6 +340,12 @@ const audioSubstitutes = <int, int>{159: 65};
 /// quran.com (checked on surahs 2 and 67, every verse, 2026-10-09).
 const qulWordTimed = <int>{13, 14, 129, 159};
 
+/// Single surahs, as (reciter, surah), whose quran.com timings were made
+/// for another recording: AbdulBaset's murattal al-Baqarah has 8656 s of
+/// timings and 9685 s of audio. QUL's fit it to the second; his other 113
+/// surahs fit within 5 s on quran.com (checked 2026-12-24).
+const qulWordTimedSurahs = <(int, int)>{(2, 2)};
+
 /// Of those, the ones whose first word starts at 0 with the basmala inside
 /// it: Fares Abbad's and al-Banna's, in all 20 surahs checked (2026-12-23;
 /// "قل" of 112 lasts 6.3 s). Maher's verse 1 starts after it, and Ghamdi's

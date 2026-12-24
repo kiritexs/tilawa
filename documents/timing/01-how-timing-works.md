@@ -21,6 +21,11 @@ Every recitation ends up as a `Recitation` with a `SyncQuality`:
 2. **Tarteel QUL** — only for `qulWordTimed` (Maher 159, Ghamdi 13, Fares
    Abbad 14, al-Banna 129): word timings quran.com lacks. The audio played
    is the URL QUL returns (Ghamdi's is Tarteel's own copy).
+   And for `qulWordTimedSurahs`: AbdulBaset's murattal al-Baqarah, where
+   quran.com has 8656 s of timings for 9685 s of audio. QUL's end with the
+   audio, and 285 of its 285 verse starts after the first fall on a pause
+   in the sound (78 with quran.com's, 18% of moments picked at random;
+   2026-12-24). His other 113 surahs fit on quran.com within 5 s.
 3. **quran.com** — `/chapter_recitations`. For Maher, if QUL is down,
    `audioSubstitutes` plays his `maher_256` recording (id 65), the one his
    quran.com timings actually fit.
