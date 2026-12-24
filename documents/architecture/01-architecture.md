@@ -48,7 +48,7 @@ lib/
                desktop_wiring.dart (tray, hotkeys, window ← state;
                OS events → PlayerActions)
   core/        errors/failure.dart · network/{api_client,mp3_probe}.dart ·
-               storage/key_value_store.dart (+ StorageKeys) ·
+               storage/{key_value_store,kept_copy}.dart (+ StorageKeys) ·
                platform/{audio_engine,window_service,tray_service,hotkey_service}.dart ·
                theme/app_tokens.dart (TilawaColors themes, SurahPalette,
                spacing/radius/motion) · app_typography.dart (QuranFace
@@ -164,6 +164,11 @@ tool/   dev probes: resolve_probe (which source a reciter/surah uses),
   marked as such (al-Juhany 3), and
   Muhammad Jibreel's, whose frames are all cut a little short (4 s off at
   the end of surah 18).
+- **Settings are saved twice on Windows and Linux**: in
+  shared_preferences' file, which is rewritten in place and so can be cut
+  short by a power cut, and in `settings-copy.json` beside it, which is
+  written whole and then put in place of the last one. A start that finds
+  the first broken or empty takes them from the copy.
 - **Global hotkeys pause while recording** a new one, so the old chord
   doesn't fire while you're replacing it.
 - **Single instance**: a second launch surfaces the first window instead
