@@ -62,7 +62,7 @@ class QuranRemoteDataSource {
     return readShape(
       'tafsir $id of $surah',
       () => {
-        for (final t in j['tafsirs'] as List)
+        for (final t in notEmpty(j['tafsirs'] as List))
           (t as Map<String, dynamic>)['verse_key'] as String:
               t['text'] as String? ?? '',
       },

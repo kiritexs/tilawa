@@ -38,28 +38,25 @@ void main() {
     },
   });
 
+  http.Response qulReply() => json({
+    'audio': {'url': 'qul'},
+    'segments': {
+      '1:1': {
+        'time_from': 0,
+        'time_to': 1000,
+        'segments': [
+          [1, 0, 1000],
+        ],
+      },
+    },
+  });
+  http.Response down() => http.Response('', 503);
+
   test('a passing QUL failure is not kept for the session', () async {
     var up = false;
     final repo = QuranRepositoryImpl(
       QuranRemoteDataSource(api(quranCom)),
-      qul: QulRemoteDataSource(
-        api(
-          (_) => up
-              ? json({
-                  'audio': {'url': 'qul'},
-                  'segments': {
-                    '1:1': {
-                      'time_from': 0,
-                      'time_to': 1000,
-                      'segments': [
-                        [1, 0, 1000],
-                      ],
-                    },
-                  },
-                })
-              : http.Response('', 503),
-        ),
-      ),
+      qul: QulRemoteDataSource(api((_) => up ? qulReply() : down())),
     );
     var time = DateTime(2026);
     repo.now = () => time;
@@ -72,6 +69,55 @@ void main() {
     );
     time = time.add(QuranRepositoryImpl.retryAfter);
     expect((await repo.recitation(13, 1)).sync, SyncQuality.words);
+  });
+
+  test('an old failure does not cost a good answer', () async {
+    var up = false;
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api((u) => up ? quranCom(u) : down())),
+      qul: QulRemoteDataSource(api((_) => up ? qulReply() : down())),
+    );
+    var time = DateTime(2026);
+    repo.now = () => time;
+    await expectLater(repo.recitation(13, 1), throwsA(isA<ServerFailure>()));
+    up = true;
+    expect((await repo.recitation(13, 1)).sync, SyncQuality.words);
+    up = false;
+    time = time.add(QuranRepositoryImpl.retryAfter * 2);
+    expect((await repo.recitation(13, 1)).sync, SyncQuality.words);
+  });
+
+  test('a fallback serves on when asking again fails', () async {
+    var up = true;
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api((u) => up ? quranCom(u) : down())),
+      qul: QulRemoteDataSource(api((_) => down())),
+    );
+    var time = DateTime(2026);
+    repo.now = () => time;
+    expect((await repo.recitation(13, 1)).sync, SyncQuality.verses);
+    up = false;
+    time = time.add(QuranRepositoryImpl.retryAfter);
+    expect((await repo.recitation(13, 1)).sync, SyncQuality.verses);
+  });
+
+  test('QUL recordings known to fold the basmala in are marked', () async {
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api(quranCom)),
+      qul: QulRemoteDataSource(api((_) => qulReply())),
+    );
+    expect((await repo.recitation(129, 1)).foldsBasmala, isTrue);
+    expect((await repo.recitation(13, 1)).foldsBasmala, isFalse);
+  });
+
+  test('an empty tafsir is a bad reply, not an answer', () async {
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api((_) => json({'tafsirs': <Object>[]}))),
+    );
+    await expectLater(
+      repo.translation(16, 1),
+      throwsA(isA<BadResponseFailure>()),
+    );
   });
 
   test('a surah QUL does not have is asked for once', () async {

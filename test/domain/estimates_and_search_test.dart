@@ -65,6 +65,28 @@ void main() {
       );
       expect(out.timings[1].segments.single.startMs, 3100);
     });
+
+    test('places the words again when the source counts others', () {
+      // QUL splits a word of 2:181 and 13:37 that the text has as one.
+      const rec = Recitation(
+        audioUrl: 'x',
+        timings: [
+          VerseTiming(
+            verseNumber: 1,
+            fromMs: 0,
+            toMs: 3000,
+            segments: [
+              WordSegment(1, 0, 500),
+              WordSegment(2, 500, 1000),
+              WordSegment(3, 1000, 3000),
+            ],
+          ),
+        ],
+      );
+      final v1 = withEstimatedWords(rec, _verses).timings.single.segments;
+      expect(v1.map((s) => s.position), [1, 2]);
+      expect(v1.last.endMs, inInclusiveRange(1001, 3000));
+    });
   });
 
   group('search', () {

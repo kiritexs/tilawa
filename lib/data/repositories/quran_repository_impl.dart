@@ -14,7 +14,8 @@ import 'package:tilawa/data/mappers/quran_mappers.dart';
 /// surahs instant. Failed requests are not cached, so the next call retries;
 /// a recitation that settled for less because of one is kept for a while
 /// ([retryAfter]): asking again at every surah would wait out a slow
-/// server's timeout each time, and throw away what was fetched ahead.
+/// server's timeout each time, and throw away what was fetched ahead. If
+/// asking again then fails, what was kept serves on.
 class QuranRepositoryImpl implements QuranRepository {
   QuranRepositoryImpl(this._remote, {this.qul, this.localTimings});
 
@@ -31,13 +32,13 @@ class QuranRepositoryImpl implements QuranRepository {
 
   Future<T> _memo<T extends Object>(String key, Future<T> Function() load) {
     final since = _passing[key];
-    if (since != null && now().difference(since).abs() >= retryAfter) {
-      _passing.remove(key);
-      _cache.remove(key);
-    }
+    final expired =
+        since != null && now().difference(since).abs() >= retryAfter;
     final hit = _cache[key];
-    if (hit != null) return hit.then((v) => v as T);
-    final f = load();
+    if (hit != null && !expired) return hit.then((v) => v as T);
+    // Says something about this answer only, not about an earlier one.
+    _passing.remove(key);
+    final f = hit == null ? load() : _again(key, load, hit);
     _cache[key] = f;
     f.then(
       (_) {},
@@ -46,6 +47,19 @@ class QuranRepositoryImpl implements QuranRepository {
       },
     );
     return f;
+  }
+
+  Future<T> _again<T extends Object>(
+    String key,
+    Future<T> Function() load,
+    Future<Object> kept,
+  ) async {
+    try {
+      return await load();
+    } catch (_) {
+      _passing[key] = now();
+      return await kept as T;
+    }
   }
 
   @override
