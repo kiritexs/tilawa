@@ -246,7 +246,6 @@ guard_backup() {
   fi
 }
 
-# Puts the backup back without running anything (bash <script> --restore).
 # The backup's files, listed when it was made and checked before it's used:
 # a cleaner can empty folders and leave them standing.
 list_backup() { (cd "$BACKUP" && find . -type f | LC_ALL=C sort) >"$WORK/backup.files"; }
@@ -281,6 +280,7 @@ put_back() {
   rm -rf "$to" && mv "$new" "$to"
 }
 
+# Puts the backup back without running anything (bash <script> --restore).
 restore_only() {
   [ -d "$BACKUP" ] || die "there's no backup in $BACKUP."
   say "Putting your real Tilawa back from $BACKUP"
