@@ -172,7 +172,8 @@ class DesktopWiring {
       (_, _) => _refreshNowPlaying(),
     );
     container.listen(
-      playerProvider.select((p) => p.playing),
+      // As the play button: the media key then offers what it would.
+      playerProvider.select((p) => p.showsPlaying),
       (_, playing) => media.setPlaying(playing),
       fireImmediately: true,
     );
@@ -321,6 +322,7 @@ class DesktopWiring {
 
   /// Stores the overlay's screen and spot, so it reopens there.
   Future<void> _saveOverlayPlacement() async {
+    if (await window.isMinimized) return; // it has no place now
     String screen() => container.read(settingsProvider).overlayScreen;
     final chosen = screen();
     final p = await window.overlayPlacement();

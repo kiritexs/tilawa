@@ -40,7 +40,8 @@ class SmtcBackend implements MediaBackend {
 
   /// One call after another: each goes to a Rust thread of its own, and two
   /// at once can land in either order. A quick pause and play could leave
-  /// Windows showing "paused".
+  /// Windows showing "paused". One that never answers doesn't hold up the
+  /// rest.
   Future<void> _work = Future.value();
 
   Future<void> _inOrder(Future<void>? Function(SMTCWindows) call) =>
@@ -48,7 +49,7 @@ class SmtcBackend implements MediaBackend {
         final smtc = _smtc;
         if (smtc == null) return;
         try {
-          await call(smtc);
+          await call(smtc)?.timeout(const Duration(seconds: 5));
         } on Object catch (e) {
           if (kDebugMode) debugPrint('[media] $e');
         }
