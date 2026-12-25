@@ -322,9 +322,9 @@ class DesktopWiring {
 
   /// Stores the overlay's screen and spot, so it reopens there.
   Future<void> _saveOverlayPlacement() async {
-    if (await window.isMinimized) return; // it has no place now
     String screen() => container.read(settingsProvider).overlayScreen;
     final chosen = screen();
+    if (await window.isMinimized) return; // it has no place now
     final p = await window.overlayPlacement();
     // Another screen was chosen meanwhile: this is where the lyrics were.
     if (screen() != chosen) return;
