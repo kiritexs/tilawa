@@ -732,9 +732,9 @@
   "@settingsBackgroundOpacity": {
     "description": "Settings slider label: opacity of the floating lyrics background."
   },
-  "settingsCredit": "Text, audio and word timings: quran.com",
+  "settingsCredit": "Quran data provided by Quran Foundation (quran.com)\nSome recitations and word timings: Tarteel",
   "@settingsCredit": {
-    "description": "Credit line at the bottom of Settings."
+    "description": "Credit lines at the bottom of Settings. The Quran Foundation asks for the first one; keep its name."
   },
   "settingsPressKeys": "Press keys…",
   "@settingsPressKeys": {

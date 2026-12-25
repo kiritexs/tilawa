@@ -1005,10 +1005,10 @@ abstract class AppLocalizations {
   /// **'Background opacity'**
   String get settingsBackgroundOpacity;
 
-  /// Credit line at the bottom of Settings.
+  /// Credit lines at the bottom of Settings. The Quran Foundation asks for the first one; keep its name.
   ///
   /// In en, this message translates to:
-  /// **'Text, audio and word timings: quran.com'**
+  /// **'Quran data provided by Quran Foundation (quran.com)\nSome recitations and word timings: Tarteel'**
   String get settingsCredit;
 
   /// Shown in a shortcut field while recording a new shortcut.

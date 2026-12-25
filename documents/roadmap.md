@@ -67,9 +67,21 @@
   - When: build it once the open endpoint shows signs of closing, or
     before a wide public release, whichever comes first. `ApiClient`'s
     `baseUrl` is the only thing the app needs changed.
+  - The open endpoint is deprecated since 2026-12-01; it still answers,
+    and no closing date is announced
+    ([migration page](https://api-docs.quran.foundation/docs/quickstart/migration/),
+    read 2026-12-25). On the new API, Dosari is reciter 174 instead of 97,
+    with other files and timings.
 - **Licences/terms:**
+  - Quran Foundation's
+    [developer terms](https://api-docs.quran.foundation/legal/developer-terms/)
+    (2026-11-20, read 2026-12-25): free, with credit, a privacy policy and
+    terms of use. Content may be kept a week at most, or longer through
+    their Content Sync. Audio a listener asks to download may stay on
+    their device. Rehosting the audio isn't allowed.
   - Tarteel QUL: no published licence found for the timing data we read
-    live.
+    live (4 reciters and 17 single surahs). Decided 2026-12-25: make these
+    timings with the STT tool instead; it needs chunked alignment first.
   - quranicaudio and Tarteel CDN audio.
   - The STT model is Apache-2.0.
   - The fonts are covered in THIRD_PARTY_NOTICES.md.

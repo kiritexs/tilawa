@@ -279,6 +279,7 @@ class SettingsPanel extends ConsumerWidget {
           Center(
             child: Text(
               l.settingsCredit,
+              textAlign: TextAlign.center,
               style: AppTypography.ui(10.5, color: context.colors.textTertiary),
             ),
           ),

@@ -550,7 +550,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsBackgroundOpacity => 'عتامة الخلفية';
 
   @override
-  String get settingsCredit => 'النص والصوت وتوقيت الكلمات: quran.com';
+  String get settingsCredit =>
+      'بيانات القرآن مقدَّمة من مؤسسة القرآن (Quran Foundation)\nبعض التلاوات وتوقيت الكلمات: Tarteel';
 
   @override
   String get settingsPressKeys => 'اضغط المفاتيح…';

@@ -184,6 +184,9 @@ Space, the arrows, G (go to verse), S (surahs), F (reciters), H
 
 ## Data and credits
 
+Quran data provided by [Quran Foundation](https://quran.foundation/).
+[Privacy policy](PRIVACY.md) · [Terms of use](TERMS.md)
+
 - **Qur'an text, word glosses, translations and Tafsir al-Muyassar:**
   [quran.com](https://quran.com) API v4, fetched at run time.
 - **Recitation audio:** quran.com, [quranicaudio.com](https://quranicaudio.com)

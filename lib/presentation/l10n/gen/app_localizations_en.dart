@@ -539,7 +539,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBackgroundOpacity => 'Background opacity';
 
   @override
-  String get settingsCredit => 'Text, audio and word timings: quran.com';
+  String get settingsCredit =>
+      'Quran data provided by Quran Foundation (quran.com)\nSome recitations and word timings: Tarteel';
 
   @override
   String get settingsPressKeys => 'Press keys…';
