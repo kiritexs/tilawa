@@ -56,7 +56,11 @@ class Bootstrap {
       QuranRemoteDataSource(api),
       localTimings: _localTimings(),
       qul: QulRemoteDataSource(
-        ApiClient(baseUrl: 'https://qul.tarteel.ai/api/v1'),
+        // It answers within a second (2026-12-25); quran.com stands in.
+        ApiClient(
+          baseUrl: 'https://qul.tarteel.ai/api/v1',
+          timeout: const Duration(seconds: 8),
+        ),
       ),
       evenBitrate: Mp3Probe().evenBitrate,
     );

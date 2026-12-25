@@ -14,12 +14,16 @@ shortcuts, the place of the lyrics window, and the update choices. What
 you read or listen to can say something about your beliefs, so it is
 never sent to the author or kept anywhere else.
 
-- **Windows:** `%APPDATA%\Kiritex\Tilawa`
-- **Linux:** `~/.local/share/tilawa`
-- **macOS:** the app's preferences in your user folder
+Uninstalling Tilawa leaves the settings. To delete them, uninstall it (or
+quit it), then delete:
 
-To delete it all, quit Tilawa and delete that folder. Uninstalling Tilawa
-leaves it there.
+- **Windows:** the folder `%APPDATA%\Kiritex\Tilawa`
+- **Linux:** the files `shared_preferences.json` and `settings-copy.json`
+  in `~/.local/share/tilawa` or `~/.local/share/com.kiritex.tilawa`
+- **macOS:** the file `~/Library/Preferences/com.kiritex.tilawa.plist`
+
+Beside them, Tilawa keeps the interface's fonts and any update it is
+downloading. Neither says anything about you.
 
 ## What goes over the internet
 
@@ -33,7 +37,7 @@ surah, reciter or translation, for example). All of it goes over HTTPS.
 | Quran Foundation: quran.com, quranicaudio.com | Qur'an text, translations, word timings, recitations | [quran.com/privacy](https://quran.com/privacy) |
 | Tarteel: qul.tarteel.ai, audio-cdn.tarteel.ai | word timings and recitations of some reciters | [tarteel.ai/privacy](https://tarteel.ai/privacy) |
 | Google Fonts | the interface's fonts, the first time | [policies.google.com/privacy](https://policies.google.com/privacy) |
-| GitHub | whether there is a new version, at most once a day by itself, and its download | [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) |
+| GitHub | whether there is a new version (once a day; sooner again if a check fails), and its download | [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) |
 
 The update check can be turned off in Settings. Tilawa sends no name,
 email address, or identifier for you or your computer to any of them.
