@@ -259,7 +259,7 @@ class PlayerController extends Notifier<PlayerState>
       await _engine.open(
         rec.audioUrl,
         start: Duration(milliseconds: startMs),
-        evenBitrate: raw.evenBitrate,
+        evenBitrate: rec.evenBitrate,
         // Untimed and resuming mid-surah: start once the rough position of
         // that verse is known (needs the audio's length).
         play:
@@ -351,11 +351,7 @@ class PlayerController extends Notifier<PlayerState>
     );
     final idx = _indexOfVerse(rough, w.startVerse);
     state = state.copyWith(
-      recitation: Recitation(
-        audioUrl: rec.audioUrl,
-        timings: rough.timings,
-        sync: SyncQuality.none,
-      ),
+      recitation: rough.copyWith(sync: SyncQuality.none),
       verseIndex: idx,
     );
     if (idx > 0 && clock.ms < 1500) {
@@ -375,8 +371,9 @@ class PlayerController extends Notifier<PlayerState>
   /// problem with a retry.
   void _onAudioError(String message) {
     if (kDebugMode) debugPrint('[audio] $message');
-    // While a new one loads, it's the old recording complaining.
-    if (state.loading) return;
+    // While a new one loads, it's the old recording complaining; after a
+    // problem, the one let go (mpv says twice that it can't open one).
+    if (!state.ready) return;
     if (_engine.isPlaying && !_holding) return;
     // Paused on a recording that had opened: the server let the idle
     // stream go. Not worth an error screen; play reopens it.
@@ -566,6 +563,7 @@ class PlayerController extends Notifier<PlayerState>
       rec.audioUrl,
       start: Duration(milliseconds: clock.ms),
       play: true,
+      evenBitrate: rec.evenBitrate,
     );
   }
 

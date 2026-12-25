@@ -395,6 +395,22 @@ void main() {
       expect(at, closeTo(1500000, 1000));
     });
 
+    test('and again, when that try fails to open too', () async {
+      final c = await stoppedAt(1500000);
+      final player = c.read(playerProvider.notifier);
+      await player.retry();
+      expect(engine.opened!.$2, closeTo(1500000, 1000));
+      // What mpv says for one failed open, a millisecond apart.
+      engine
+        ..emitPlaying(false)
+        ..emitError('tcp: Failed to resolve hostname')
+        ..emitError('Failed to open rec-7-3.');
+      await settle();
+      expect(c.read(playerProvider).problem, isNotNull);
+      await player.retry();
+      expect(engine.opened!.$2, closeTo(1500000, 1000));
+    });
+
     test('but another verse starts at its own place', () async {
       final c = await stoppedAt(1500000);
       await c.read(playerProvider.notifier).jumpTo(3, 1);
@@ -405,6 +421,20 @@ void main() {
       final c = await stoppedAt(3000000);
       expect(c.read(playerProvider).surah, 4);
     });
+  });
+
+  test('a dropped stream reopens as quickly as it opened', () async {
+    repo.evenBitrate = true;
+    final c = await opened(const AppSettings(surah: 2, verse: 2));
+    expect(engine.even, isTrue);
+    engine
+      ..emitDuration(3000)
+      ..emitPlaying(false)
+      ..emitError('tcp: ffurl_read returned 0xffffff99')
+      ..even = null;
+    await c.read(playerProvider.notifier).play();
+    expect(engine.opened, ('rec-7-2', 1000, true));
+    expect(engine.even, isTrue);
   });
 
   test('a jump inside the surah is where it resumes', () async {
@@ -493,6 +523,7 @@ class _Settings implements SettingsRepository {
 
 class _Repo implements QuranRepository {
   bool fail = false, failChapters = false, untimed = false;
+  bool evenBitrate = false;
   int? missingSurah;
   int verseCount = 3;
   Completer<void>? gate, translationGate;
@@ -540,6 +571,7 @@ class _Repo implements QuranRepository {
     if (surah == missingSurah) throw const ServerFailure(404);
     return Recitation(
       audioUrl: 'rec-$reciterId-$surah',
+      evenBitrate: evenBitrate,
       sync: untimed ? SyncQuality.none : SyncQuality.words,
       timings: [
         for (var v = 1; v <= (untimed ? 0 : verseCount); v++)
@@ -576,6 +608,7 @@ class _Engine implements AudioEngine {
   final _completed = StreamController<bool>.broadcast(sync: true);
   final _errors = StreamController<String>.broadcast(sync: true);
   (String, int, bool)? opened;
+  bool? even;
   final seeks = <int>[];
   Completer<void>? openGate;
   bool playing_ = false;
@@ -620,6 +653,7 @@ class _Engine implements AudioEngine {
     bool evenBitrate = false,
   }) async {
     opened = (url, start.inMilliseconds, play);
+    even = evenBitrate;
     _now = start;
     await openGate?.future;
     emitPlaying(play);
