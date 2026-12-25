@@ -19,7 +19,7 @@ Future<Map<int, VerseWordShape>> referenceShapesFor(
     for (final id in referenceReciters)
       if (id != reciterId)
         repo
-            .recitation(id, surah)
+            .recitation(id, surah, toPlay: false)
             .then<Recitation?>((r) => r, onError: (Object _) => null),
   ]);
   return referenceWordShapes(refs.nonNulls.toList(), verses);

@@ -477,7 +477,11 @@ class _FakeRepo implements QuranRepository {
   bool even = false;
 
   @override
-  Future<Recitation> recitation(int reciterId, int surah) async {
+  Future<Recitation> recitation(
+    int reciterId,
+    int surah, {
+    bool toPlay = true,
+  }) async {
     if (fail) throw const UnreachableFailure();
     // Reciter 134 is untimed (like Fatih Seferagic).
     if (reciterId == 134) {

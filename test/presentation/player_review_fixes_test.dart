@@ -531,7 +531,11 @@ class _Repo implements QuranRepository {
   }
 
   @override
-  Future<Recitation> recitation(int reciterId, int surah) async {
+  Future<Recitation> recitation(
+    int reciterId,
+    int surah, {
+    bool toPlay = true,
+  }) async {
     _check();
     if (surah == missingSurah) throw const ServerFailure(404);
     return Recitation(

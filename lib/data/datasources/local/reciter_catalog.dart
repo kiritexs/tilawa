@@ -35,12 +35,6 @@ const reciterCatalog = <Reciter>[
     style: 'Murattal',
   ),
   Reciter(
-    id: 8,
-    name: 'Mohamed Siddiq al-Minshawi',
-    arabicName: 'محمد صديق المنشاوي',
-    style: 'Mujawwad',
-  ),
-  Reciter(
     id: 6,
     name: 'Mahmoud Khalil Al-Husary',
     arabicName: 'محمود خليل الحصري',
@@ -99,12 +93,6 @@ const reciterCatalog = <Reciter>[
     id: 162,
     name: 'Abdullah al-Juhany',
     arabicName: 'عبد الله عواد الجهني',
-    sync: SyncQuality.verses,
-  ),
-  Reciter(
-    id: 163,
-    name: 'Abdullah Basfar',
-    arabicName: 'عبد الله بصفر',
     sync: SyncQuality.verses,
   ),
   Reciter(
@@ -179,13 +167,6 @@ const reciterCatalog = <Reciter>[
     arabicName: 'أحمد نعينع',
     sync: SyncQuality.verses,
   ),
-  Reciter(
-    id: 122,
-    name: 'Mahmoud Khalil Al-Husary',
-    arabicName: 'محمود خليل الحصري',
-    style: 'Radio',
-    sync: SyncQuality.verses,
-  ),
 
   // ── No timings (verses placed by length across the audio) ─────────────
   Reciter(
@@ -199,6 +180,26 @@ const reciterCatalog = <Reciter>[
     name: 'Maher al-Muaiqly',
     arabicName: 'ماهر المعيقلي',
     sync: SyncQuality.words,
+  ),
+  Reciter(
+    id: 8,
+    name: 'Mohamed Siddiq al-Minshawi',
+    arabicName: 'محمد صديق المنشاوي',
+    style: 'Mujawwad',
+    sync: SyncQuality.none,
+  ),
+  Reciter(
+    id: 122,
+    name: 'Mahmoud Khalil Al-Husary',
+    arabicName: 'محمود خليل الحصري',
+    style: 'Radio',
+    sync: SyncQuality.none,
+  ),
+  Reciter(
+    id: 163,
+    name: 'Abdullah Basfar',
+    arabicName: 'عبد الله بصفر',
+    sync: SyncQuality.none,
   ),
   Reciter(
     id: 134,
@@ -340,14 +341,47 @@ const audioSubstitutes = <int, int>{159: 65};
 /// quran.com (checked on surahs 2 and 67, every verse, 2026-10-09).
 const qulWordTimed = <int>{13, 14, 129, 159};
 
-/// Single surahs, as (reciter, surah), whose quran.com timings were made
-/// for another recording: AbdulBaset's murattal al-Baqarah has 8656 s of
-/// timings and 9685 s of audio. QUL's fit it to the second; his other 113
-/// surahs fit within 5 s on quran.com (checked 2026-12-24).
-const qulWordTimedSurahs = <(int, int)>{(2, 2)};
-
 /// Of those, the ones whose first word starts at 0 with the basmala inside
 /// it: Fares Abbad's and al-Banna's, in all 20 surahs checked (2026-12-23;
 /// "قل" of 112 lasts 6.3 s). Maher's verse 1 starts after it, and Ghamdi's
 /// recording has none.
 const qulFoldsBasmala = <int>{14, 129};
+
+/// Single surahs, as (reciter, surah), whose quran.com timings don't follow
+/// the voice while QUL's do: found by comparing the two verse by verse over
+/// all 114 surahs of the word-timed reciters, then checking which one's
+/// verses start on a pause in the sound (2026-12-25, documents/timing).
+/// Without QUL they play as audio only: no text is better than wrong text.
+const qulWordTimedSurahs = <(int, int)>{
+  (2, 2), // AbdulBaset, murattal
+  (3, 3), (3, 4), (3, 5), (3, 28), (3, 29), // Sudais
+  (4, 10), (4, 17), (4, 59), // Shatri
+  (7, 37), (7, 78), (7, 82), // Alafasy
+  (9, 13), // Minshawi, murattal
+  (161, 10), (161, 13), (161, 14), (161, 72), // Tunaiji
+};
+
+/// Reciters whose timings, on quran.com and QUL alike, belong to another
+/// recording: Basfar's run past the end of his audio in most surahs, and
+/// Husary's radio recording drifts away from his partway through all but
+/// the shortest (checked against the sound, 2026-12-25). Only their audio
+/// is used. Minshawi's mujawwad is one of them: of the surahs checked, only
+/// al-Fatihah fits.
+const wrongTimings = <int>{8, 122, 163};
+
+/// The same, for single surahs of reciters whose others fit.
+const wrongSurahTimings = <(int, int)>{
+  (19, 67), (19, 74), // Ajmy
+  (88, 74), // Mostafa Ismail
+  (97, 50), (97, 92), // Dosari
+  (104, 23), (104, 102), // Qatami
+  (162, 4), // Juhany
+  (169, 8), (169, 9), (169, 10), // Jibreel
+};
+
+/// Recordings quran.com still lists but whose files are gone, with where
+/// the same reciter's are: Minshawi's mujawwad (all 114 files answered 404
+/// on 2026-12-25).
+const audioFolders = <int, String>{
+  8: 'https://download.quranicaudio.com/quran/minshawi_mujawwad/',
+};

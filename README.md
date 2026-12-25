@@ -219,8 +219,8 @@ text and its recitation, isn't claimed by anyone here.
 
 ### Troubleshooting
 
-- **A reciter says "audio only".** No timings exist for that recording
-  yet. Make them with the [STT tool](tool/stt/README.md), or tap
+- **A reciter says "audio only".** No timings that fit exist for that
+  recording yet. Make them with the [STT tool](tool/stt/README.md), or tap
   "Show text" to follow along by hand.
 - **Nothing plays.** The text and audio stream from quran.com, so check
   your internet connection. Tilawa shows a retry button when it's

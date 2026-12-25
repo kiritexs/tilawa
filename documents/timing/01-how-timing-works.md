@@ -21,14 +21,41 @@ Every recitation ends up as a `Recitation` with a `SyncQuality`:
 2. **Tarteel QUL** — only for `qulWordTimed` (Maher 159, Ghamdi 13, Fares
    Abbad 14, al-Banna 129): word timings quran.com lacks. The audio played
    is the URL QUL returns (Ghamdi's is Tarteel's own copy).
-   And for `qulWordTimedSurahs`: AbdulBaset's murattal al-Baqarah, where
-   quran.com has 8656 s of timings for 9685 s of audio. QUL's end with the
-   audio, and 285 of its 285 verse starts after the first fall on a pause
-   in the sound (78 with quran.com's, 18% of moments picked at random;
-   2026-12-24). His other 113 surahs fit on quran.com within 5 s.
+   And for `qulWordTimedSurahs`, 17 single surahs whose quran.com timings
+   don't follow the voice (see "Timings checked against the sound" below).
+   If QUL is down, these are audio only.
 3. **quran.com** — `/chapter_recitations`. For Maher, if QUL is down,
    `audioSubstitutes` plays his `maher_256` recording (id 65), the one his
    quran.com timings actually fit.
+
+**Left out.** `wrongTimings` (Basfar, Husary's radio recording, Minshawi's
+mujawwad) and `wrongSurahTimings` (11 single surahs) have timings that
+belong to another recording: only the audio is used. Minshawi's mujawwad
+comes from `audioFolders`, because quran.com's 114 files for him answered
+404 on 2026-12-25.
+
+**Timings checked against the sound (2026-12-25).** A verse's start should
+fall on a pause. For a moment picked at random that is so 20–35% of the
+time.
+- Lengths: the timings of all 35 other timed reciters, 114 surahs each,
+  compared with the length of their audio.
+- quran.com against QUL, verse by verse, for 11 word-timed reciters, 114
+  surahs each; the surahs that differed most were measured. Examples, verse
+  starts on a pause:
+
+  | Surah | quran.com | QUL |
+  |---|---|---|
+  | Alafasy 78 | 15% | 97% |
+  | Alafasy 37 | 28% | 99% |
+  | Sudais 4 | 32% | 99% |
+  | Minshawi (murattal) 13 | 29% | 100% |
+  | Tunaiji 14 | 27% | 100% |
+
+- al-Mulk was measured for all 35, Yaseen and an-Naba too for the 17
+  verse-timed ones: 16 of them follow the voice in both. Juhany's an-Naba
+  is unclear (46%). Their other surahs were checked by length only.
+- AbdulBaset's mujawwad, on quran.com, starts most verses about a second
+  before he does (78, 93); QUL's are on the pause there.
 
 Results are cached for the app's lifetime, except one that settled for less
 because a better source couldn't be reached: that one is asked for again
@@ -77,9 +104,9 @@ Console (debug builds) prints one line per decision, e.g.
 
 | Group in the picker | Reciters |
 |---|---|
-| Word by word | Alafasy, Sudais, Yasser Al-Dosari, AbdulBaset ×2, Minshawi ×2, Husary ×2, Shuraym, Shatri, Hani ar-Rifai, Khalid al-Jalil, Khalifah Al-Tunaiji, Hadi Toure, **Maher, Ghamdi, Fares Abbad, al-Banna (via QUL)** |
-| Verse timed | Qatami, Ajmy, al-Qasim, Baleela, Juhany, Basfar, Ali Jaber, Jibreel, Budair, Bukhatir, Matroud, Sahl Yassin, Aziz Alili, Alaqmi, Souasi, Mostafa Ismail, Tablawi, Nauina, Husary (radio) |
-| Audio only | **Fatih Seferagic** (word timings per surah as they're made), Huthaify, Muhaisni, Thubaity, Ayyub, Kalbani, Qahtani, Abkar… |
+| Word by word | Alafasy, Sudais, Yasser Al-Dosari, AbdulBaset ×2, Minshawi, Husary ×2, Shuraym, Shatri, Hani ar-Rifai, Khalid al-Jalil, Khalifah Al-Tunaiji, Hadi Toure, **Maher, Ghamdi, Fares Abbad, al-Banna (via QUL)** |
+| Verse timed | Qatami, Ajmy, al-Qasim, Baleela, Juhany, Ali Jaber, Jibreel, Budair, Bukhatir, Matroud, Sahl Yassin, Aziz Alili, Alaqmi, Souasi, Mostafa Ismail, Tablawi, Nauina |
+| Audio only | **Fatih Seferagic** (word timings per surah as they're made), Minshawi (mujawwad), Husary (radio), Basfar, Huthaify, Muhaisni, Thubaity, Ayyub, Kalbani, Qahtani, Abkar… |
 
 Left out on purpose: non-Hafs riwayat (the text shown is Hafs),
 translation-interleaved recordings, kids-repeat editions, multi-imam

@@ -62,11 +62,21 @@ class Recitation {
   /// any moment of it instead of reading up to there.
   final bool evenBitrate;
 
-  Recitation withEvenBitrate() => Recitation(
-    audioUrl: audioUrl,
-    timings: timings,
-    sync: sync,
-    foldsBasmala: foldsBasmala,
-    evenBitrate: true,
+  Recitation copyWith({
+    String? audioUrl,
+    List<VerseTiming>? timings,
+    SyncQuality? sync,
+    bool? foldsBasmala,
+    bool? evenBitrate,
+  }) => Recitation(
+    audioUrl: audioUrl ?? this.audioUrl,
+    timings: timings ?? this.timings,
+    sync: sync ?? this.sync,
+    foldsBasmala: foldsBasmala ?? this.foldsBasmala,
+    evenBitrate: evenBitrate ?? this.evenBitrate,
   );
+
+  /// The sound alone: its timings are missing, or don't belong to it.
+  Recitation withoutTimings() =>
+      copyWith(timings: const [], sync: SyncQuality.none);
 }

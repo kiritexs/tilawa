@@ -103,9 +103,8 @@ Recitation carveOutBasmala(
         ),
     ];
   }
-  return Recitation(
-    audioUrl: rec.audioUrl,
-    sync: rec.sync,
+  return rec.copyWith(
+    foldsBasmala: false,
     timings: [
       VerseTiming(
         verseNumber: t.verseNumber,

@@ -125,6 +125,13 @@ void main() {
       expect(asked, hasLength(1));
     });
 
+    test("isn't asked when only the timings are wanted", () async {
+      final r = await repo.recitation(7, 2, toPlay: false);
+      expect((r.timings.length, r.evenBitrate), (2, false));
+      expect(asked, isEmpty);
+      expect((await repo.recitation(7, 2)).evenBitrate, isTrue);
+    });
+
     test('is no when it varies', () async {
       answer = false;
       expect((await repo.recitation(7, 2)).evenBitrate, isFalse);
@@ -154,6 +161,72 @@ void main() {
     up = false;
     time = time.add(QuranRepositoryImpl.retryAfter);
     expect((await repo.recitation(13, 1)).sync, SyncQuality.verses);
+  });
+
+  test("QUL's timings stay when only the probe is asked again", () async {
+    var up = true;
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api(quranCom)),
+      qul: QulRemoteDataSource(
+        api(
+          (_) => up
+              ? json({
+                  'audio': {'url': 'qul'},
+                  'segments': {
+                    '1:1': {
+                      'time_from': 0,
+                      'time_to': 7200000,
+                      'segments': [
+                        [1, 0, 7200000],
+                      ],
+                    },
+                  },
+                })
+              : down(),
+        ),
+      ),
+      evenBitrate: (_) async => null,
+    );
+    var time = DateTime(2026);
+    repo.now = () => time;
+    expect((await repo.recitation(13, 1)).audioUrl, 'qul');
+    up = false;
+    time = time.add(QuranRepositoryImpl.retryAfter);
+    expect((await repo.recitation(13, 1)).audioUrl, 'qul');
+  });
+
+  test('timings known to be wrong are left out, the sound is kept', () async {
+    final repo = QuranRepositoryImpl(
+      QuranRemoteDataSource(api(quranCom)),
+      qul: QulRemoteDataSource(api((_) => down())),
+    );
+    Future<(bool, SyncQuality)> of(int reciter, int surah) async {
+      final r = await repo.recitation(reciter, surah);
+      expect(r.audioUrl, '/chapter_recitations/$reciter/$surah');
+      return (r.timings.isEmpty, r.sync);
+    }
+
+    expect(await of(163, 1), (true, SyncQuality.none));
+    expect(await of(19, 67), (true, SyncQuality.none));
+    expect(await of(19, 68), (false, SyncQuality.verses));
+    // QUL has the right ones; without it, none is better than wrong.
+    expect(await of(3, 4), (true, SyncQuality.none));
+    expect(await of(3, 2), (false, SyncQuality.verses));
+  });
+
+  test("Minshawi's mujawwad plays from where it still is", () async {
+    final repo = QuranRepositoryImpl(QuranRemoteDataSource(api((_) => down())));
+    final r = await repo.recitation(8, 7);
+    expect(r.audioUrl, endsWith('/minshawi_mujawwad/007.mp3'));
+    expect((r.timings.isEmpty, r.sync), (true, SyncQuality.none));
+  });
+
+  test('the list promises no text for reciters whose timings are wrong', () {
+    final repo = QuranRepositoryImpl(QuranRemoteDataSource(api(quranCom)));
+    for (final id in [8, 122, 163]) {
+      final r = repo.reciters().firstWhere((r) => r.id == id);
+      expect(r.sync, SyncQuality.none, reason: '$id');
+    }
   });
 
   test("QUL times the one surah that quran.com's timings don't fit", () async {
@@ -216,7 +289,7 @@ void main() {
         ),
       ),
     );
-    final t = (await repo.recitation(8, 1)).timings;
+    final t = (await repo.recitation(9, 1)).timings;
     expect([for (final x in t) x.verseNumber], [1, 2, 3, 4]);
   });
 

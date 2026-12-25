@@ -24,8 +24,8 @@ class Mp3Probe {
   Future<bool?> evenBitrate(String url) async {
     try {
       return await _probe(Uri.parse(url)).timeout(timeout);
-    } on Exception {
-      return null;
+    } catch (_) {
+      return null; // an Error too: a path isn't something http can ask for
     }
   }
 

@@ -96,6 +96,11 @@ void main() {
       client: MockClient((_) async => throw http.ClientException('down')),
     );
     expect(await failing.evenBitrate('https://x/1'), isNull);
+    expect(
+      await Mp3Probe().evenBitrate(r'C:\my\1.mp3'),
+      isNull,
+      reason: "a listener's own file",
+    );
     final silent = Mp3Probe(
       client: MockClient((_) => Completer<http.Response>().future),
       timeout: const Duration(milliseconds: 20),

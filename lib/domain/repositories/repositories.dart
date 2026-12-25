@@ -6,7 +6,10 @@ import 'package:tilawa/domain/entities/recitation.dart';
 abstract interface class QuranRepository {
   Future<List<Surah>> chapters();
   Future<List<Verse>> verses(int surah);
-  Future<Recitation> recitation(int reciterId, int surah);
+
+  /// [toPlay] false: only its timings are needed, so nothing is asked about
+  /// the audio file ([Recitation.evenBitrate] stays false).
+  Future<Recitation> recitation(int reciterId, int surah, {bool toPlay = true});
 
   /// Reciters whose recitations carry word timings.
   List<Reciter> reciters();

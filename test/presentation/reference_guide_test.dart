@@ -12,7 +12,11 @@ class _Repo extends Fake implements QuranRepository {
   final answers = <int, Completer<Recitation>>{};
 
   @override
-  Future<Recitation> recitation(int reciterId, int surah) {
+  Future<Recitation> recitation(
+    int reciterId,
+    int surah, {
+    bool toPlay = true,
+  }) {
     asked.add(reciterId);
     return (answers[reciterId] = Completer<Recitation>()).future;
   }

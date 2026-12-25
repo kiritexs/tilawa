@@ -52,11 +52,7 @@ Recitation estimateVerseTimings(
     );
     at = end;
   }
-  return Recitation(
-    audioUrl: rec.audioUrl,
-    timings: timings,
-    sync: SyncQuality.none,
-  );
+  return rec.copyWith(timings: timings, sync: SyncQuality.none);
 }
 
 /// [SyncQuality.verses]: verse windows are known, words aren't. Spread the
@@ -78,10 +74,7 @@ Recitation withEstimatedWords(
   }
 
   if (rec.timings.every(kept)) return rec;
-  return Recitation(
-    audioUrl: rec.audioUrl,
-    sync: rec.sync,
-    foldsBasmala: rec.foldsBasmala,
+  return rec.copyWith(
     timings: [
       for (final t in rec.timings)
         if (kept(t))

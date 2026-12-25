@@ -86,7 +86,11 @@ class QuranRepositoryImpl implements QuranRepository {
   );
 
   @override
-  Future<Recitation> recitation(int reciterId, int surah) {
+  Future<Recitation> recitation(
+    int reciterId,
+    int surah, {
+    bool toPlay = true,
+  }) {
     final key = 'rec:$reciterId:$surah';
     // A better source that doesn't have this surah won't have it later; one
     // that couldn't be reached might, so what stands in for it is kept for
@@ -102,6 +106,14 @@ class QuranRepositoryImpl implements QuranRepository {
         final rec = local.toEntity();
         if (rec.sync == SyncQuality.words) return rec;
       }
+      final folder = audioFolders[reciterId];
+      if (folder != null) {
+        return Recitation(
+          audioUrl: '$folder${'$surah'.padLeft(3, '0')}.mp3',
+          timings: const [],
+          sync: SyncQuality.none,
+        );
+      }
       final q = qul;
       if (q != null &&
           (qulWordTimed.contains(reciterId) ||
@@ -109,9 +121,7 @@ class QuranRepositoryImpl implements QuranRepository {
         try {
           final rec = (await q.surahSegments(reciterId, surah)).toEntity();
           if (rec.sync == SyncQuality.words) {
-            return Recitation(
-              audioUrl: rec.audioUrl,
-              timings: rec.timings,
+            return rec.copyWith(
               foldsBasmala: qulFoldsBasmala.contains(reciterId),
             );
           }
@@ -121,30 +131,39 @@ class QuranRepositoryImpl implements QuranRepository {
         }
       }
       final own = (await _remote.chapterAudio(reciterId, surah)).toEntity();
+      if (wrongTimings.contains(reciterId) ||
+          wrongSurahTimings.contains((reciterId, surah)) ||
+          qulWordTimedSurahs.contains((reciterId, surah))) {
+        return own.withoutTimings();
+      }
       final alt = audioSubstitutes[reciterId];
       if (alt == null || own.timings.isEmpty) return own;
       try {
         final fitting = await _remote.chapterAudio(alt, surah);
-        return Recitation(
-          audioUrl: fitting.audioUrl,
-          timings: own.timings,
-          sync: own.sync,
-        );
+        return own.copyWith(audioUrl: fitting.audioUrl);
       } catch (e) {
         ifPassing(e);
         return own; // the app's fit check takes over
       }
     }
 
-    return _memo(key, () async {
-      final rec = await find();
-      final probe = evenBitrate;
-      if (probe == null) return rec;
-      if (rec.timings.isNotEmpty && rec.timings.last.toMs < _longMs) return rec;
+    final rec = _memo(key, find);
+    return toPlay ? rec.then(_probed) : rec;
+  }
+
+  /// Kept apart from the recitation: asking about the file again mustn't
+  /// ask for its timings again, and settle for lesser ones.
+  Future<Recitation> _probed(Recitation rec) async {
+    final probe = evenBitrate;
+    if (probe == null) return rec;
+    if (rec.timings.isNotEmpty && rec.timings.last.toMs < _longMs) return rec;
+    final key = 'even:${rec.audioUrl}';
+    final even = await _memo(key, () async {
       final even = await probe(rec.audioUrl);
       if (even == null) _passing[key] = now(); // plays; ask again later
-      return even ?? false ? rec.withEvenBitrate() : rec;
+      return even ?? false;
     });
+    return even ? rec.copyWith(evenBitrate: true) : rec;
   }
 
   @override
