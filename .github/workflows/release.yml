@@ -186,8 +186,9 @@ jobs:
   release:
     name: Draft the GitHub Release
     needs: [version, windows, macos, linux]
-    # The systems not ticked are skipped; any that failed stops the release.
-    if: ${{ !cancelled() && needs.version.result == 'success' && !contains(needs.*.result, 'failure') }}
+    # The systems not ticked are skipped; any that failed stops the release,
+    # and so does one GitHub gave up on (no free Mac: "cancelled").
+    if: ${{ !cancelled() && needs.version.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
