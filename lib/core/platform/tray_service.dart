@@ -44,6 +44,9 @@ class TrayService with TrayListener {
   }
 
   Future<void> init() async {
+    // Before the icon on Windows, which keeps the first name it's given:
+    // tray_manager 0.5.3 adds an icon without one under leftover memory.
+    if (Platform.isWindows) await _setName();
     // Windows wants an .ico; the macOS menu bar and Linux trays a PNG.
     await _guard(
       'setIcon',
@@ -51,20 +54,13 @@ class TrayService with TrayListener {
         Platform.isWindows ? 'assets/app_icon.ico' : 'assets/tray_icon.png',
       ),
     );
+    if (Platform.isMacOS) await _setName();
     trayManager.addListener(this);
   }
 
-  Future<void> setTooltip(String text) async {
-    // Linux AppIndicator trays have no tooltip.
-    if (Platform.isLinux) return;
-    // Windows caps tray tooltips at 127 characters.
-    await _guard(
-      'setToolTip',
-      () => trayManager.setToolTip(
-        text.length > 120 ? text.substring(0, 120) : text,
-      ),
-    );
-  }
+  /// The tooltip. Linux AppIndicator trays have none.
+  Future<void> _setName() =>
+      _guard('setToolTip', () => trayManager.setToolTip('Tilawa'));
 
   Future<void> setMenu(List<TrayEntry> entries) => _guard(
     'setContextMenu',

@@ -1,9 +1,11 @@
+import 'dart:ffi' show nullptr;
 import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tilawa/core/platform/window_service.dart';
+import 'package:win32/win32.dart';
 
 /// Where the window goes, against a stand-in for Windows: it moves the
 /// window as told, but a minimized one is at -32000, -32000 and stays there
@@ -16,6 +18,7 @@ void main() {
   late Rect bounds;
   late bool minimized;
   late Size workArea;
+  late int hwnd; // a real one, never shown
 
   Future<void> toLyrics() => window.enterOverlay(screenId: '');
   Future<void> back({bool mini = false}) => window.exitOverlay(
@@ -29,6 +32,11 @@ void main() {
     bounds = const Rect.fromLTWH(300, 200, 440, 580);
     minimized = false;
     workArea = const Size(1920, 1040);
+    hwnd = CreateWindowEx(
+      WS_EX_ACCEPTFILES, TEXT('STATIC'), nullptr, WS_OVERLAPPEDWINDOW, //
+      0, 0, 10, 10, NULL, NULL, NULL, nullptr,
+    );
+    addTearDown(() => DestroyWindow(hwnd));
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     Map<String, Object?> display() => {
@@ -44,6 +52,8 @@ void main() {
         call,
       ) async {
         switch (call.method) {
+          case 'getId':
+            return hwnd;
           case 'isMinimized':
             return minimized;
           case 'restore':
@@ -78,6 +88,16 @@ void main() {
           _ => display(),
         },
       );
+  });
+
+  test('the lyrics are out of Alt+Tab, the player is in it', () async {
+    int style() => GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+    final was = style();
+    expect(was & WS_EX_TOOLWINDOW, 0);
+    await toLyrics();
+    expect(style(), was | WS_EX_TOOLWINDOW);
+    await back();
+    expect(style(), was);
   });
 
   group('after the lyrics the player is back', () {

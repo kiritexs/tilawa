@@ -273,12 +273,6 @@ class DesktopWiring {
       ),
       (_, _) => _refreshTray(),
     );
-    // The verse changes every few seconds: tooltip only, never the menu
-    // (rebuilding an open menu would yank it from under the cursor).
-    container.listen(
-      playerProvider.select((p) => (p.surah, p.verseNumber, p.reciterId)),
-      (_, _) => _refreshTooltip(),
-    );
   }
 
   Future<void> _applyOverlay(OverlayMode from, OverlayMode to) async {
@@ -402,14 +396,6 @@ class DesktopWiring {
     );
   }
 
-  Future<void> _refreshTooltip() {
-    final p = container.read(playerProvider);
-    final l = l10nFor(container.read(settingsProvider).language);
-    final info = p.surahInfo;
-    final name = info == null ? '' : '${surahName(l, info)} ';
-    return _tray.setTooltip('Tilawa — $name${p.surah}:${p.verseNumber}');
-  }
-
   Future<void> _refreshTray() async {
     final s = container.read(settingsProvider);
     final l = l10nFor(s.language);
@@ -509,7 +495,6 @@ class DesktopWiring {
       const TrayEntry.separator(),
       TrayEntry(l.trayQuit, onClick: _quit),
     ]);
-    await _refreshTooltip();
   }
 
   /// Looks done at once: the sound stops and the window and the tray icon

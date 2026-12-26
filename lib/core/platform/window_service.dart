@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'package:tilawa/core/platform/window_switcher.dart';
+
 /// A side or corner of the window, to resize it from.
 enum WindowEdge {
   top,
@@ -199,10 +201,10 @@ class WindowService with WindowListener, ScreenListener {
         WindowEdge.bottomRight => ResizeEdge.bottomRight,
       });
 
-  /// Floating lyrics: frameless and see-through, above every window, out
-  /// of the taskbar, near the bottom of the screen. Shown without taking
-  /// focus from whatever the user is doing (a minimized window has to be
-  /// restored first, which does take it).
+  /// Floating lyrics: frameless and see-through, above every window, out of
+  /// the taskbar and Alt+Tab, near the bottom of the screen. Shown without
+  /// taking focus from whatever the user is doing (a minimized window has to
+  /// be restored first, which does take it).
   ///
   /// [screenId] picks the monitor (see [screens]); empty or unplugged means
   /// the one Tilawa's window is on. [frame] is where it was left on that
@@ -237,6 +239,9 @@ class WindowService with WindowListener, ScreenListener {
     // setSkipTaskbar would switch the activation policy under it, and
     // setAlwaysOnTop's floating level is below other apps' full screen.
     if (!Platform.isMacOS) {
+      if (Platform.isWindows) {
+        setInWindowSwitcher(await windowManager.getId(), shown: false);
+      }
       await windowManager.setSkipTaskbar(true);
       await windowManager.setAlwaysOnTop(true);
     }
@@ -462,6 +467,9 @@ class WindowService with WindowListener, ScreenListener {
         windowButtonVisibility: false,
       );
       await windowManager.setBackgroundColor(background);
+    }
+    if (Platform.isWindows) {
+      setInWindowSwitcher(await windowManager.getId(), shown: true);
     }
     if (!Platform.isMacOS) await windowManager.setSkipTaskbar(false);
     await windowManager.setAlwaysOnTop(alwaysOnTop);
