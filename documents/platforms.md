@@ -38,6 +38,16 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
   every screen. It is restored first now (tested 2026-12-23 with the old
   and new window code in a small test app: -32000, -32000 before, its own
   place after).
+- **Floating lyrics are out of the taskbar and Alt+Tab.** window_manager
+  only takes the taskbar button away; the Alt+Tab part is
+  `core/platform/window_switcher.dart` (`WS_EX_TOOLWINDOW`). Tested
+  2026-12-27 on a release build, twice in a row: the window has the style
+  with the lyrics on and loses it when the player returns.
+- **The tray icon's name** is set before the icon. tray_manager 0.5.3 adds
+  an icon without one under uninitialized memory, and Windows keeps the
+  first name (`HKCU\Control Panel\NotifyIconSettings`, `InitialTooltip`).
+  Tested 2026-12-27: a copy in a new folder is kept as "Tilawa". Entries
+  Windows saved before that stay as they were.
 - **Quitting** (the tray's Quit) ends the process about 0.1–0.3 s after
   the window goes (tested 2026-12-04: 7 quits, profile and release builds,
   3 to 15 s after start).
