@@ -147,6 +147,9 @@ class DesktopWiring {
       },
     );
 
+    window.onOpenedAgain = () {
+      if (_overlayOn) _overlay.close();
+    };
     await _tray.init();
     await _refreshTray();
     await _applyHotkeys(container.read(settingsProvider).shortcuts);

@@ -92,6 +92,10 @@ class WindowService with WindowListener, ScreenListener {
   /// tray menu opens without telling the app, so it can't refresh then.
   final screensChanged = ValueNotifier<int>(0);
 
+  /// Tilawa was started again while running (Windows): its window has been
+  /// brought up already.
+  VoidCallback? onOpenedAgain;
+
   Future<void> init({
     required bool mini,
     required bool alwaysOnTop,
@@ -128,6 +132,9 @@ class WindowService with WindowListener, ScreenListener {
     );
     windowManager.addListener(this);
     screenRetriever.addListener(this);
+    _native.setMethodCallHandler((call) async {
+      if (call.method == 'openedAgain') onOpenedAgain?.call();
+    });
   }
 
   Future<void> show() async {
@@ -141,12 +148,12 @@ class WindowService with WindowListener, ScreenListener {
     visible.value = false;
     // On macOS a hidden window leaves Tilawa the active app; hiding the app
     // gives focus back to the one the user was in.
-    if (Platform.isMacOS) await _optional(() => _mac.invokeMethod('hideApp'));
+    if (Platform.isMacOS) await _optional(() => _native.invokeMethod('hideApp'));
   }
 
-  /// macos/Runner/MainFlutterWindow.swift: what window_manager can't do
-  /// there.
-  static const _mac = MethodChannel('tilawa/window');
+  /// What window_manager can't do: macos/Runner/MainFlutterWindow.swift,
+  /// windows/runner/flutter_window.cpp.
+  static const _native = MethodChannel('tilawa/window');
 
   Future<void> toggle() async {
     final shown = await windowManager.isVisible();
@@ -228,7 +235,7 @@ class WindowService with WindowListener, ScreenListener {
       // Natively: it also drops the Dock icon meanwhile, which macOS
       // requires for that (window_manager's setVisibleOnAllWorkspaces and
       // setSkipTaskbar left the lyrics behind on the desktop).
-      await _mac.invokeMethod('floatEverywhere', true);
+      await _native.invokeMethod('floatEverywhere', true);
     } else {
       await windowManager.setAsFrameless();
     }
@@ -241,6 +248,9 @@ class WindowService with WindowListener, ScreenListener {
     if (!Platform.isMacOS) {
       if (Platform.isWindows) {
         setInWindowSwitcher(await windowManager.getId(), shown: false);
+        // Out of the taskbar and Alt+Tab, Windows minimizes a window to a
+        // stub of a title bar in the screen's corner.
+        await windowManager.setMinimizable(false);
       }
       await windowManager.setSkipTaskbar(true);
       await windowManager.setAlwaysOnTop(true);
@@ -253,9 +263,12 @@ class WindowService with WindowListener, ScreenListener {
     } else {
       await _placeOn(screen, overlaySize);
     }
-    // window_manager's macOS show() always takes focus; ours doesn't.
+    // window_manager's show() takes focus on macOS and Windows, whatever it
+    // is told; the next keys would go to the lyrics, not to the user's app.
     if (Platform.isMacOS) {
-      await _mac.invokeMethod('showInactive');
+      await _native.invokeMethod('showInactive');
+    } else if (Platform.isWindows) {
+      showWithoutFocus(await windowManager.getId());
     } else {
       await windowManager.show(inactive: true);
     }
@@ -441,7 +454,7 @@ class WindowService with WindowListener, ScreenListener {
       // Asked of the window itself: screen_retriever and window_manager
       // flip macOS's bottom-up coordinates against different screens, so
       // they disagree when the screens differ in height.
-      final p = await _mac.invokeMapMethod<String, double>('cursorInWindow');
+      final p = await _native.invokeMapMethod<String, double>('cursorInWindow');
       return Offset(p?['dx'] ?? -1, p?['dy'] ?? -1);
     }
     final cursor = await screenRetriever.getCursorScreenPoint();
@@ -457,7 +470,7 @@ class WindowService with WindowListener, ScreenListener {
   }) async {
     await _unminimize();
     await _optional(() => windowManager.setIgnoreMouseEvents(false));
-    if (Platform.isMacOS) await _mac.invokeMethod('floatEverywhere', false);
+    if (Platform.isMacOS) await _native.invokeMethod('floatEverywhere', false);
     if (Platform.isLinux) {
       await windowManager.setAsFrameless();
       await windowManager.setBackgroundColor(const Color(0x00000000));
@@ -470,6 +483,7 @@ class WindowService with WindowListener, ScreenListener {
     }
     if (Platform.isWindows) {
       setInWindowSwitcher(await windowManager.getId(), shown: true);
+      await windowManager.setMinimizable(true);
     }
     if (!Platform.isMacOS) await windowManager.setSkipTaskbar(false);
     await windowManager.setAlwaysOnTop(alwaysOnTop);

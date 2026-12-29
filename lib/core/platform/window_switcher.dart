@@ -10,3 +10,7 @@ void setInWindowSwitcher(int hwnd, {required bool shown}) {
     shown ? style & ~WS_EX_TOOLWINDOW : style | WS_EX_TOOLWINDOW,
   );
 }
+
+/// Windows only. Shows the window [hwnd]; the app the user is in keeps the
+/// keyboard.
+void showWithoutFocus(int hwnd) => ShowWindow(hwnd, SW_SHOWNA);

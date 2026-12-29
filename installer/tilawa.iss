@@ -48,6 +48,10 @@ WizardStyle=modern
 ; Close a running Tilawa (it lives in the tray) before replacing files.
 CloseApplications=force
 RestartApplications=no
+; A newer setup run by hand doesn't tick the first one's boxes again: that
+; would bring back a desktop icon or a sign-in start turned off since. An
+; unticked box takes nothing away.
+UsePreviousTasks=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -110,6 +114,28 @@ end;
 function ShouldRelaunch: Boolean;
 begin
   Result := HasSwitch('/UPDATE') and not HasSwitch('/NORELAUNCH');
+end;
+
+var
+  Installed: Boolean;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    Installed := True;
+end;
+
+// A silent update that fails (a locked file, a full disk) says nothing, and
+// Tilawa has quit for it: open the Tilawa that's there.
+procedure DeinitializeSetup;
+var
+  Dir: String;
+  Code: Integer;
+begin
+  if Installed or not ShouldRelaunch or CheckForMutexes('{#AppMutex}') then
+    Exit;
+  if RegQueryStringValue(HKCU, ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1'), 'InstallLocation', Dir) then
+    Exec(AddBackslash(Dir) + '{#AppExe}', '', Dir, SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 // An update waits (up to 60 seconds) for Tilawa to finish quitting, so it

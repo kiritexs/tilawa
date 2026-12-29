@@ -28,6 +28,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       ::ShowWindow(existing, SW_SHOW);
       ::ShowWindow(existing, SW_RESTORE);
       ::SetForegroundWindow(existing);
+      // Dart decides the rest: out of the floating lyrics.
+      ::PostMessageW(existing, FlutterWindow::OpenedAgainMessage(), 0, 0);
     }
     return EXIT_SUCCESS;
   }
