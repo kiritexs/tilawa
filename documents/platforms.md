@@ -43,6 +43,13 @@ also has `macos/` and `linux/` folders, and the code runs on all three.
   `core/platform/window_switcher.dart` (`WS_EX_TOOLWINDOW`). Tested
   2026-12-27 on a release build, twice in a row: the window has the style
   with the lyrics on and loses it when the player returns.
+- **Opening Tilawa again** (Start menu, a shortcut) while it runs brings its
+  window up, and out of the floating lyrics: the second launch posts a
+  message, and `windows/runner/flutter_window.cpp` tells Dart. Tested
+  2026-12-29 on a release build. macOS and Linux stay in the lyrics.
+- **A silent update that fails** opens the installed Tilawa again
+  (`installer/tilawa.iss`, `DeinitializeSetup`). Tested 2026-12-29 with a
+  stand-in app and a file the setup couldn't replace.
 - **The tray icon's name** is set before the icon. tray_manager 0.5.3 adds
   an icon without one under uninitialized memory, and Windows keeps the
   first name (`HKCU\Control Panel\NotifyIconSettings`, `InitialTooltip`).
