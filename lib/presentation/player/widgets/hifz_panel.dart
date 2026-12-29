@@ -51,7 +51,9 @@ class _HifzPanelState extends ConsumerState<HifzPanel> {
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(
-      playerProvider.select((s) => (s.surahInfo, s.surah, s.hifz != null)),
+      playerProvider.select(
+        (s) => (s.surahInfo, s.surah, s.hifz != null, s.verses?.length),
+      ),
     );
     // Another surah (it can move on by itself), or its verses are known
     // now: the range chosen before means nothing here.
@@ -60,7 +62,7 @@ class _HifzPanelState extends ConsumerState<HifzPanel> {
       (_, _) => setState(_startHere),
     );
     final player = ref.read(playerProvider.notifier);
-    final count = p.$1?.versesCount ?? 1;
+    final count = p.$1?.versesCount ?? p.$4 ?? 1;
     final can = ref.watch(playerProvider.select((s) => s.canPractise));
     final colors = context.colors;
     final l = context.l10n;
@@ -78,7 +80,10 @@ class _HifzPanelState extends ConsumerState<HifzPanel> {
         children: [
           Text(
             can
-                ? l.hifzIntro(p.$1 == null ? '' : surahName(l, p.$1!), count)
+                ? l.hifzIntro(
+                    p.$1 == null ? '${p.$2}' : surahName(l, p.$1!),
+                    count,
+                  )
                 : l.hifzNoTimings,
             style: AppTypography.ui(12, color: colors.textSecondary),
           ),
@@ -240,7 +245,7 @@ class _Stepper extends StatelessWidget {
             onTap: value > min ? () => onChanged(value - 1) : null,
           ),
           SizedBox(
-            width: 44,
+            width: MediaQuery.textScalerOf(context).scale(44),
             child: Text(
               show?.call(value) ?? '$value',
               textAlign: TextAlign.center,
@@ -322,38 +327,43 @@ class HifzStatusBar extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: h.$3
-                          ? colors.accent.withValues(alpha: 0.16)
-                          : colors.glass,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(
-                        color: h.$3
-                            ? colors.accent.withValues(alpha: 0.5)
-                            : colors.stroke,
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
                       ),
-                    ),
-                    child: Text(
-                      h.$3
-                          ? l.hifzYourTurn(at.verse)
-                          : [
-                              l.hifzRange(plan.fromVerse, plan.toVerse),
-                              if (plan.verseRepeats > 1)
-                                l.hifzHearing(at.hearing, plan.verseRepeats),
-                              if (plan.rangeRepeats != 1)
-                                plan.rangeRepeats == 0
-                                    ? l.hifzPass(at.pass)
-                                    : l.hifzPassOf(at.pass, plan.rangeRepeats),
-                            ].join(' · '),
-                      style: AppTypography.ui(
-                        11,
-                        weight: FontWeight.w600,
-                        color: h.$3 ? colors.accent : colors.textSecondary,
+                      decoration: BoxDecoration(
+                        color: h.$3
+                            ? colors.accent.withValues(alpha: 0.16)
+                            : colors.glass,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        border: Border.all(
+                          color: h.$3
+                              ? colors.accent.withValues(alpha: 0.5)
+                              : colors.stroke,
+                        ),
+                      ),
+                      child: Text(
+                        h.$3
+                            ? l.hifzYourTurn(at.verse)
+                            : [
+                                l.hifzRange(plan.fromVerse, plan.toVerse),
+                                if (plan.verseRepeats > 1)
+                                  l.hifzHearing(at.hearing, plan.verseRepeats),
+                                if (plan.rangeRepeats != 1)
+                                  plan.rangeRepeats == 0
+                                      ? l.hifzPass(at.pass)
+                                      : l.hifzPassOf(
+                                          at.pass,
+                                          plan.rangeRepeats,
+                                        ),
+                              ].join(' · '),
+                        style: AppTypography.ui(
+                          11,
+                          weight: FontWeight.w600,
+                          color: h.$3 ? colors.accent : colors.textSecondary,
+                        ),
                       ),
                     ),
                   ),

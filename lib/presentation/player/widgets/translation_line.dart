@@ -6,6 +6,7 @@ import 'package:tilawa/domain/entities/quran.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
+import 'package:tilawa/presentation/widgets/common/directed_tooltip.dart';
 import 'package:tilawa/presentation/widgets/common/wheel_stop.dart';
 
 /// The chosen translation (or tafsir) source; null when none is chosen.
@@ -116,8 +117,9 @@ class _TranslationLineState extends ConsumerState<TranslationLine> {
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
                     onTap: () => setState(() => _expanded = !_expanded),
-                    child: Tooltip(
+                    child: DirectedTooltip(
                       message: _expanded ? '' : text,
+                      rtl: source.rtl,
                       waitDuration: const Duration(milliseconds: 700),
                       child: _expanded
                           ? ConstrainedBox(

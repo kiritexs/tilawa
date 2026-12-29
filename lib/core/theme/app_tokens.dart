@@ -203,8 +203,8 @@ abstract final class OverlayStyle {
     required Color plate,
     required double opacity,
   }) {
-    final n = TilawaColors.night;
     final dark = text.computeLuminance() > 0.4;
+    final like = dark ? TilawaColors.night : TilawaColors.light;
     return TilawaColors(
       id: 'overlay',
       brightness: dark ? Brightness.dark : Brightness.light,
@@ -219,8 +219,8 @@ abstract final class OverlayStyle {
       glassStrong: text.withValues(alpha: 0.14),
       stroke: text.withValues(alpha: 0.12),
       panel: plate.withValues(alpha: opacity),
-      tooltip: n.tooltip,
-      accent: n.accent,
+      tooltip: like.tooltip,
+      accent: like.accent,
       playFill: text,
       playIcon: plate,
       auroraStrength: 0,

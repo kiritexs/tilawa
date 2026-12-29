@@ -64,33 +64,36 @@ class SettingsPanel extends ConsumerWidget {
           _Section(l.settingsSectionPlayback),
           _Row(
             label: l.settingsSpeed,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final r in playbackRates)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 4),
-                    child: Pressable(
-                      selected: s.rate == r,
-                      radius: AppRadius.pill,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      onTap: () => player.setRate(r),
-                      child: Text(
-                        rateLabel(r),
-                        style: AppTypography.ui(
-                          11.5,
-                          weight: FontWeight.w700,
-                          color: s.rate == r
-                              ? context.colors.textPrimary
-                              : context.colors.textSecondary,
+            child: _Fit(
+              maxWidth: 240,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final r in playbackRates)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 4),
+                      child: Pressable(
+                        selected: s.rate == r,
+                        radius: AppRadius.pill,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        onTap: () => player.setRate(r),
+                        child: Text(
+                          rateLabel(r),
+                          style: AppTypography.ui(
+                            11.5,
+                            weight: FontWeight.w700,
+                            color: s.rate == r
+                                ? context.colors.textPrimary
+                                : context.colors.textSecondary,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           _SliderRow(

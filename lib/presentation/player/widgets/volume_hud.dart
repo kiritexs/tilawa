@@ -77,7 +77,7 @@ class _VolumeHudState extends ConsumerState<VolumeHud> {
                   ),
                   const SizedBox(width: 10),
                   SizedBox(
-                    width: 26,
+                    width: MediaQuery.textScalerOf(context).scale(26),
                     child: Text(
                       '${v.round()}',
                       textAlign: TextAlign.end,

@@ -25,6 +25,14 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
   double? _hoverX;
   double? _dragFraction;
 
+  /// The label follows a drag that leaves the bar, then goes with it.
+  bool _over = false;
+
+  void _endDrag() => setState(() {
+    _dragFraction = null;
+    if (!_over) _hoverX = null;
+  });
+
   @override
   Widget build(BuildContext context) {
     final time = PlaybackTime.of(context);
@@ -37,6 +45,7 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
     final colors = context.colors;
     final glow = colors.glowFor(SurahPalette.forSurah(p.$3));
     final timeStyle = _timeStyle.copyWith(color: colors.textTertiary);
+    final labelWidth = MediaQuery.textScalerOf(context).scale(_labelWidth);
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -60,19 +69,25 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
         final hovering = _hoverX != null || _dragFraction != null;
         final bar = MouseRegion(
           cursor: SystemMouseCursors.click,
+          onEnter: (_) => _over = true,
           onHover: (e) => setState(() => _hoverX = e.localPosition.dx),
-          onExit: (_) => setState(() => _hoverX = null),
+          onExit: (_) {
+            _over = false;
+            if (_dragFraction == null) setState(() => _hoverX = null);
+          },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (e) => ref
                 .read(playerProvider.notifier)
                 .seekFraction(fracAt(e.localPosition.dx)),
-            onHorizontalDragUpdate: (e) =>
-                setState(() => _dragFraction = fracAt(e.localPosition.dx)),
-            onHorizontalDragCancel: () => setState(() => _dragFraction = null),
+            onHorizontalDragUpdate: (e) => setState(() {
+              _hoverX = e.localPosition.dx.clamp(0.0, w);
+              _dragFraction = fracAt(e.localPosition.dx);
+            }),
+            onHorizontalDragCancel: _endDrag,
             onHorizontalDragEnd: (_) {
               final f = _dragFraction;
-              setState(() => _dragFraction = null);
+              _endDrag();
               if (f != null) ref.read(playerProvider.notifier).seekFraction(f);
             },
             child: SizedBox(
@@ -109,11 +124,11 @@ class _ProgressScrubberState extends ConsumerState<ProgressScrubber> {
                 children: [
                   if (hoverLabel != null)
                     Positioned(
-                      left: (_hoverX! - _labelWidth / 2).clamp(
+                      left: (_hoverX! - labelWidth / 2).clamp(
                         0.0,
-                        w - _labelWidth,
+                        w - labelWidth,
                       ),
-                      width: _labelWidth,
+                      width: labelWidth,
                       child: Text(
                         hoverLabel,
                         textAlign: TextAlign.center,

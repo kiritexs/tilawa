@@ -5,6 +5,7 @@ import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
 import 'package:tilawa/domain/rules/sleep_timer.dart';
 import 'package:tilawa/presentation/l10n/l10n.dart';
+import 'package:tilawa/presentation/player/providers/player_actions.dart';
 import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
 import 'package:tilawa/presentation/widgets/common/keyboard_home.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
@@ -31,6 +32,8 @@ class _SleepButtonState extends ConsumerState<SleepButton> {
 
   @override
   Widget build(BuildContext context) {
+    // A panel opened by its key comes up under these choices.
+    ref.listen(panelProvider, (_, _) => _close());
     final timer = ref.watch(sleepProvider);
     final colors = context.colors;
     final active = timer != null;

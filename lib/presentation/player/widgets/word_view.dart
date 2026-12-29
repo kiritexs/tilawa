@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
 import 'package:tilawa/core/theme/app_typography.dart';
+import 'package:tilawa/presentation/widgets/common/directed_tooltip.dart';
 
 enum WordState { upcoming, active, past }
 
@@ -189,8 +190,9 @@ class WordView extends StatelessWidget {
     final m = meaning;
     return m == null || m.isEmpty
         ? word
-        : Tooltip(
+        : DirectedTooltip(
             message: m,
+            rtl: false,
             waitDuration: const Duration(milliseconds: 450),
             child: word,
           );

@@ -42,10 +42,13 @@ class _VersePickerPanelState extends ConsumerState<VersePickerPanel> {
   @override
   Widget build(BuildContext context) {
     final p = ref.watch(
-      playerProvider.select((s) => (s.surahInfo, s.verseNumber, s.surah)),
+      playerProvider.select(
+        (s) => (s.surahInfo, s.verseNumber, s.surah, s.verses?.length),
+      ),
     );
     final l = context.l10n;
-    final count = p.$1?.versesCount ?? 0;
+    // Without the surah list, the surah's own text says how many.
+    final count = p.$1?.versesCount ?? p.$4 ?? 0;
     final glow = context.colors.glowFor(SurahPalette.forSurah(p.$3));
     // In any digits: an Arabic keyboard types ٢٥٥ for 255.
     final q = westernDigits(_query.trim());

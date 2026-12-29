@@ -225,8 +225,12 @@ class _FullLayout extends ConsumerWidget {
                 ),
               ),
             ),
-            // Only when a newer release is on offer; the user chooses.
-            const UpdateBanner(),
+            // Only when a newer release is on offer; the user chooses. Large
+            // text in the smallest window scrolls.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: box.maxHeight * 0.3),
+              child: const SingleChildScrollView(child: UpdateBanner()),
+            ),
             const Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpace.sm,

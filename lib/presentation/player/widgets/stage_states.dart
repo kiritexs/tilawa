@@ -7,6 +7,7 @@ import 'package:tilawa/presentation/l10n/l10n.dart';
 import 'package:tilawa/presentation/player/player_labels.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/player/providers/player_state.dart';
+import 'package:tilawa/presentation/player/widgets/word_view.dart';
 import 'package:tilawa/presentation/settings/providers/settings_controller.dart';
 import 'package:tilawa/presentation/widgets/common/pressable.dart';
 
@@ -74,6 +75,7 @@ class _BasmalaCardState extends ConsumerState<BasmalaCard>
                     ),
                     blurRadius: widget.fontSize * 0.8,
                   ),
+                  ...WordOutline.of(context),
                 ],
               ),
         ),
@@ -317,24 +319,26 @@ class UntimedTextBar extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Tooltip(
-                    message: syncHelp(context.l10n, SyncQuality.none),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.colors.glass,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        border: Border.all(color: context.colors.stroke),
-                      ),
-                      child: Text(
-                        context.l10n.stageNotSynced,
-                        style: AppTypography.ui(
-                          11,
-                          weight: FontWeight.w600,
-                          color: context.colors.textSecondary,
+                  Flexible(
+                    child: Tooltip(
+                      message: syncHelp(context.l10n, SyncQuality.none),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.colors.glass,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          border: Border.all(color: context.colors.stroke),
+                        ),
+                        child: Text(
+                          context.l10n.stageNotSynced,
+                          style: AppTypography.ui(
+                            11,
+                            weight: FontWeight.w600,
+                            color: context.colors.textSecondary,
+                          ),
                         ),
                       ),
                     ),

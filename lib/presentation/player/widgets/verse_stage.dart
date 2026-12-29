@@ -133,7 +133,11 @@ class _VerseStageState extends ConsumerState<VerseStage> {
       return StageProblem(
         problem: p.$2!,
         onRetry: p.$2 == PlayerProblem.missing
-            ? () => ref.read(panelProvider.notifier).open(PlayerPanel.reciters)
+            ? () {
+                // The floating lyrics have no panels.
+                ref.read(overlayProvider.notifier).close();
+                ref.read(panelProvider.notifier).open(PlayerPanel.reciters);
+              }
             : ref.read(playerProvider.notifier).retry,
       );
     }
@@ -217,12 +221,13 @@ class _VerseStageState extends ConsumerState<VerseStage> {
               child: !showMeaning
                   ? const SizedBox(width: double.infinity)
                   : SizedBox(
-                      height: 28,
+                      height: 8 + MediaQuery.textScalerOf(context).scale(20),
                       child: AnimatedSwitcher(
                         duration: AppMotion.medium,
                         child: Text(
                           meaning ?? '',
                           key: ValueKey(meaning),
+                          textDirection: TextDirection.ltr, // English
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.ui(

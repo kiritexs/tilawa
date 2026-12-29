@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tilawa/core/theme/app_tokens.dart';
@@ -125,7 +127,9 @@ class WindowBar extends ConsumerWidget {
       onPanStart: (_) => window.startDragging(),
       child: SizedBox(
         // Two lines of text in the full view: as tall as they are.
-        height: compact ? 34 : 22 + MediaQuery.textScalerOf(context).scale(32),
+        height: compact
+            ? math.max(34, MediaQuery.textScalerOf(context).scale(20))
+            : 22 + MediaQuery.textScalerOf(context).scale(32),
         child: Padding(
           padding: const EdgeInsetsDirectional.only(
             start: AppSpace.sm,

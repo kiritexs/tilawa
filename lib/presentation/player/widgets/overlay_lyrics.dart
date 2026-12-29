@@ -83,7 +83,8 @@ class _OverlayLyricsState extends ConsumerState<OverlayLyrics> {
       child: WordOutline(
         shadows: outline,
         child: DefaultTextStyle.merge(
-          style: TextStyle(shadows: outline),
+          // Not the app theme's ink: the lyrics are on a plate of their own.
+          style: TextStyle(color: colors.textPrimary, shadows: outline),
           child: RevealArea(
             cursor: unlocked ? SystemMouseCursors.move : MouseCursor.defer,
             onChanged: (v) => setState(() => _hover = v),
