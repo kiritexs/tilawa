@@ -186,9 +186,14 @@ jobs:
   release:
     name: Draft the GitHub Release
     needs: [version, windows, macos, linux]
-    # The systems not ticked are skipped; any that failed stops the release,
-    # and so does one GitHub gave up on (no free Mac: "cancelled").
-    if: ${{ !cancelled() && needs.version.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # Every ticked system must have succeeded. Asked that way round: a Mac job
+    # GitHub found no machine for was neither 'failure' nor 'cancelled' here
+    # (1.2.1, 2026-12-29), and a draft was made without its file.
+    if: >-
+      ${{ !cancelled() && needs.version.result == 'success'
+      && (!inputs.windows || needs.windows.result == 'success')
+      && (!inputs.macos || needs.macos.result == 'success')
+      && (!inputs.linux || needs.linux.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -199,6 +204,16 @@ jobs:
           pattern: installer-*
           path: dist
           merge-multiple: true
+      - name: Every ticked system's file is here
+        working-directory: dist
+        env:
+          WINDOWS: ${{ inputs.windows }}
+          MACOS: ${{ inputs.macos }}
+          LINUX: ${{ inputs.linux }}
+        run: |
+          if [ "$WINDOWS" = true ]; then ls ./*.exe; fi
+          if [ "$MACOS" = true ]; then ls ./*.dmg; fi
+          if [ "$LINUX" = true ]; then ls ./*.tar.gz; fi
       # sha256sum format ("<hex>  <file name>"), for people checking a
       # download by hand, and what Tilawa 1.0.0's updater checks its
       # download against: without it, 1.0.0 offers no update. From 1.1.0
