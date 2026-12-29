@@ -279,8 +279,9 @@ lock screen, macOS's Control Center (Now Playing), and Linux desktops'
 media applets (MPRIS). Per-system details are in
 [../platforms.md](../platforms.md).
 
-- **What Windows shows:** the surah and verse ("Al-Mulk 67:5"), the
-  reciter, and "Tilawa", in Arabic when the interface is Arabic.
+- **What the system shows:** the surah ("Al-Mulk"), the reciter, and
+  "Tilawa", in Arabic when the interface is Arabic. Not the verse: a title
+  that changes every few seconds reads as a new track each time.
 - **What the buttons do:** next and previous move by **verse**, like the
   hotkeys.
 - **Code:** `MediaControlsService` (core/platform) picks a backend from

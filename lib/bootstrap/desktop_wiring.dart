@@ -158,11 +158,12 @@ class DesktopWiring {
     await _syncStartup();
 
     // Media keys and the Windows media flyout drive the same actions as
-    // the hotkeys; the flyout shows the surah, verse and reciter.
+    // the hotkeys. The flyout shows the surah and reciter, not the verse: to
+    // the system a new title is a new track.
     media.buttons.listen(_onMediaButton);
     container.listen(
       playerProvider.select(
-        (p) => (p.surah, p.verseNumber, p.reciterId, p.surahInfo != null),
+        (p) => (p.surah, p.reciterId, p.surahInfo != null),
       ),
       (_, _) => _refreshNowPlaying(),
       fireImmediately: true,
@@ -388,9 +389,7 @@ class DesktopWiring {
         .firstOrNull;
     final l = l10nFor(container.read(settingsProvider).language);
     return media.nowPlaying(
-      title: info == null
-          ? 'Tilawa'
-          : '${surahName(l, info)} ${p.surah}:${p.verseNumber}',
+      title: info == null ? 'Tilawa' : surahName(l, info),
       artist: reciter == null ? '' : reciterName(l, reciter),
       album: l.localeName == 'ar' ? 'تلاوة' : 'Tilawa',
     );

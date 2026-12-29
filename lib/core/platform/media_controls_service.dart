@@ -63,7 +63,7 @@ class MediaControlsService {
     }
   }
 
-  /// "Al-Mulk 67:5" by "Fatih Seferagic", in "Tilawa".
+  /// "Al-Mulk" by "Fatih Seferagic", in "Tilawa".
   Future<void> nowPlaying({
     required String title,
     required String artist,
