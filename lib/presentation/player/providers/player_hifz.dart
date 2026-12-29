@@ -53,7 +53,10 @@ mixin _HifzPractice on Notifier<PlayerState> {
 
   void stopHifz() {
     _hifzTurn?.cancel();
-    if (state.hifz != null) state = state.copyWith(clearHifz: true);
+    if (state.hifz == null) return;
+    // "Repeat verse" chosen while practising is for the verse heard now.
+    _loopIndex = null;
+    state = state.copyWith(clearHifz: true);
   }
 
   /// The listener moved to [verse] themselves: practise from there if it's
@@ -85,7 +88,10 @@ mixin _HifzPractice on Notifier<PlayerState> {
     }
     final t = timings[i];
     final recent = _hifzHold.isRunning && _hifzHold.elapsedMilliseconds < 600;
-    if (!ended && !recent && (ms < t.fromMs - 800 || ms > t.toMs + 1500)) {
+    // Some recordings have seconds of silence between two verses: the way
+    // to this one starts where the one before ended.
+    final since = i == 0 ? t.fromMs : math.min(t.fromMs, timings[i - 1].toMs);
+    if (!ended && !recent && (ms < since - 800 || ms > t.toMs + 1500)) {
       // The listener moved: follow them inside the range, stop outside it.
       final v = timings[verseIndexAt(timings, ms)].verseNumber;
       if (plan.contains(v)) {

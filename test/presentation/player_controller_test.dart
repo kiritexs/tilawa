@@ -12,6 +12,7 @@ import 'package:tilawa/domain/rules/hifz.dart';
 import 'package:tilawa/presentation/player/providers/player_controller.dart';
 import 'package:tilawa/presentation/player/providers/sleep_controller.dart';
 import 'package:tilawa/presentation/player/providers/player_state.dart';
+import 'package:tilawa/presentation/player/widgets/translation_line.dart';
 import 'package:tilawa/presentation/providers/app_providers.dart';
 
 void main() {
@@ -201,6 +202,47 @@ void main() {
       engine.emitPosition(1970); // range done
       expect(c.read(playerProvider).hifz, isNull);
       expect(engine.pauses, greaterThan(0));
+    });
+
+    test('a silence before the next verse is not going back', () async {
+      repo.silence = 2200; // verse 1: 0-1000, verse 2: 3200-4200
+      final c = make(const AppSettings(surah: 2, verse: 1));
+      c.read(playerProvider);
+      await settle();
+      await c
+          .read(playerProvider.notifier)
+          .startHifz(
+            const HifzPlan(surah: 2, fromVerse: 1, toVerse: 2, verseRepeats: 1),
+          );
+      await hold();
+      engine.emitPosition(970); // heard; verse 2 follows on
+      await hold();
+      final seeks = engine.seeks.length;
+      engine.emitPosition(1800); // still silent
+      expect(c.read(playerProvider).hifzAt!.verse, 2);
+      engine.emitPosition(100); // this is going back
+      expect(c.read(playerProvider).hifzAt!.verse, 1);
+      expect(engine.seeks.length, seeks);
+    });
+
+    test('repeat-verse chosen while practising stays where it stops', () async {
+      final c = await ready();
+      final player = c.read(playerProvider.notifier);
+      await player.startHifz(
+        const HifzPlan(surah: 2, fromVerse: 1, toVerse: 3, verseRepeats: 1),
+      );
+      player.setRepeat(LoopMode.verse); // on verse 1
+      await hold();
+      engine.emitPosition(970);
+      await hold();
+      engine.emitPosition(1970);
+      await hold();
+      engine.emitPosition(2500);
+      final seeks = engine.seeks.length;
+      player.stopHifz();
+      engine.emitPosition(2600); // verse 3 goes on
+      expect(c.read(playerProvider).verseNumber, 3);
+      expect(engine.seeks.length, seeks);
     });
 
     test("pauses for the listener's turn, then carries on", () async {
@@ -424,6 +466,25 @@ void main() {
     expect(c.read(playerProvider).recitation?.sync, SyncQuality.words);
   });
 
+  testWidgets('the meaning comes back with "Try again"', (tester) async {
+    final c = make(const AppSettings(surah: 2, translationId: 20));
+    c.read(playerProvider);
+    c.listen(surahTranslationProvider, (_, _) {});
+    await tester.pump();
+    expect(c.read(surahTranslationProvider), {1: 'surah 2'});
+    repo.fail = true;
+    unawaited(c.read(playerProvider.notifier).load(3));
+    await tester.pump(const Duration(minutes: 5)); // the retries give up
+    await tester.pump(const Duration(minutes: 5));
+    repo.fail = false;
+    unawaited(c.read(playerProvider.notifier).retry());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.read(playerProvider).ready, isTrue);
+    expect(c.read(surahTranslationProvider), {1: 'surah 3'});
+    await tester.pump(const Duration(minutes: 1));
+  });
+
   test('offline surfaces as a problem the stage can word', () async {
     repo.fail = true;
     final c = make(const AppSettings());
@@ -476,6 +537,9 @@ class _FakeRepo implements QuranRepository {
 
   bool even = false;
 
+  /// Between two verses, in ms.
+  int silence = 0;
+
   @override
   Future<Recitation> recitation(
     int reciterId,
@@ -499,14 +563,15 @@ class _FakeRepo implements QuranRepository {
       sync: verseTimed ? SyncQuality.verses : SyncQuality.words,
       timings: [
         for (var v = 1; v <= 3; v++)
-          VerseTiming(
-            verseNumber: v,
-            fromMs: (v - 1) * 1000,
-            toMs: v * 1000,
-            segments: verseTimed
-                ? const []
-                : [WordSegment(1, (v - 1) * 1000, v * 1000)],
-          ),
+          if ((v - 1) * (1000 + silence) case final from)
+            VerseTiming(
+              verseNumber: v,
+              fromMs: from,
+              toMs: from + 1000,
+              segments: verseTimed
+                  ? const []
+                  : [WordSegment(1, from, from + 1000)],
+            ),
       ],
     );
   }
@@ -515,12 +580,13 @@ class _FakeRepo implements QuranRepository {
   List<Reciter> reciters() => const [];
 
   @override
-  List<TranslationSource> translationSources() => const [];
+  List<TranslationSource> translationSources() => const [
+    TranslationSource(id: 20, language: 'en', name: 'x'),
+  ];
 
   @override
-  Future<Map<int, String>> translation(int source, int surah) async => {
-    1: 'meaning of verse 1',
-  };
+  Future<Map<int, String>> translation(int source, int surah) async =>
+      fail ? throw const UnreachableFailure() : {1: 'surah $surah'};
 }
 
 class _FakeEngine implements AudioEngine {

@@ -28,6 +28,9 @@ final _loadedTranslationProvider =
     ) async {
       final source = ref.watch(translationSourceProvider);
       final surah = ref.watch(playerProvider.select((p) => p.surah));
+      // Asked again with each load: "Try again" after an outage brings the
+      // meaning back too. The repository keeps what it has.
+      ref.watch(playerProvider.select((p) => p.ready));
       if (source == null) return null;
       final texts = await ref
           .read(quranRepositoryProvider)
